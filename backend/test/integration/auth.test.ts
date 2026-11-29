@@ -176,7 +176,7 @@ describe('sign-in and sessions', () => {
     expect((await idle.get('/v1/auth/session').expect(401)).body.error.code).toBe('SESSION_EXPIRED')
 
     const old = await createVerifiedUser(ctx, 'old@clinic.test')
-    await ctx.prisma.session.updateMany({ where: { revokedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } })
+    await ctx.prisma.session.updateMany({ where: { revokedAt: null }, data: { createdAt: new Date(Date.now() - 60_000), expiresAt: new Date(Date.now() - 1000) } })
     expect((await old.get('/v1/auth/session').expect(401)).body.error.code).toBe('SESSION_EXPIRED')
   })
 
