@@ -25,6 +25,8 @@ const ACTION_TEXT = {
   'staff.invited': 'Invited to ClinicOS',
   'staff.account_linked': 'Linked to a ClinicOS account',
   'staff.attendance_recorded': 'Attendance recorded',
+  'staff.checked_in': 'Checked in from the app',
+  'staff.checked_out': 'Checked out from the app',
   'staff.attendance_corrected': 'Attendance corrected',
   'staff.leave_created': 'Leave or block added',
   'staff.leave_cancelled': 'Leave or block cancelled',

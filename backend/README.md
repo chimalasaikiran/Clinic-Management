@@ -188,7 +188,7 @@ Never run `migrate dev` or `migrate reset` against the production branch.
 | Table | Holds |
 | --- | --- |
 | `staff_members`, `staff_branches` | people who work for the organisation (login optional), their branches and primary branch |
-| `attendance_records`, `attendance_corrections` | one record per person, branch and day; every correction keeps the previous values |
+| `attendance_records`, `attendance_corrections` | one record per person, branch and day, with check-in and check-out times; every correction keeps the previous values |
 | `staff_leaves` | leave and time blocks; while scheduled they remove the person's bookable slots |
 | `encounters` | consultations: complaint, SOAP, in progress → signed (locked) |
 | `vital_signs`, `diagnoses`, `allergies` | chart entries, with range and format checks |
@@ -607,8 +607,11 @@ Times are in `CLINIC_TIMEZONE` (default `Asia/Kolkata`). Therapists without `boo
 | `PUT /staff/:id/branches` | `staff.create` | `branchIds, primaryBranchId` | |
 | `POST /staff/:id/invite` | `staff.credentials` | `email, roleIds` | `result: 'invited'` (record links when accepted) or `'linked'` (existing member) |
 | `GET /staff/:id/attendance` | `staff.view` | `month (YYYY-MM), branchId?` | records with corrections, counts |
-| `POST /staff/:id/attendance` | `staff.attendance` | `branchId, date, status, time?, note?` | `409 ATTENDANCE_EXISTS` for a second record that day |
-| `PATCH /staff/:id/attendance/:recordId` | `staff.attendance` | `status, time?, reason (≥10), version` | correction kept in history |
+| `POST /staff/:id/attendance` | `staff.attendance` | `branchId, date, status, time?, checkOutTime?, note?` | `409 ATTENDANCE_EXISTS` for a second record that day |
+| `PATCH /staff/:id/attendance/:recordId` | `staff.attendance` | `status, time?, checkOutTime?, reason (≥10), version` | correction kept in history; `checkOutTime: null` removes it, leaving it out keeps it |
+| `GET /me/attendance/today` | any member | | own branches, today’s records and `open` shifts that can be checked out |
+| `POST /me/attendance/check-in` | any member | `branchId` | server time; late after 15 minutes past own hours; `409 ATTENDANCE_EXISTS`, `409 CHECK_OUT_FIRST` |
+| `POST /me/attendance/check-out` | any member | `recordId` | own record, within 16 hours of check-in; `409 ALREADY_CHECKED_OUT`, `422 CHECK_OUT_CLOSED` |
 | `GET /staff/:id/leaves` | `staff.view` | | |
 | `POST /staff/:id/leaves` | `staff.leave` | `kind, title, startDate, endDate, startTime?, endTime?, branchId?, reason` | `{ leave, affectedAppointments }` |
 | `DELETE /staff/:id/leaves/:leaveId` | `staff.leave` | | cancels it; slots reopen |

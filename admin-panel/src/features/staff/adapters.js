@@ -1,6 +1,6 @@
 import { formatMobile } from '../patients/adapters'
 import { formatDate, initialsOf } from '../patients/format'
-import { to12Hour } from './time'
+import { formatDuration, to12Hour } from './time'
 
 export const STATUS_LABELS = { active: 'Active', draft: 'Draft', inactive: 'Inactive' }
 export const STATUS_VALUES = { Active: 'active', Draft: 'draft', Inactive: 'inactive', 'On Leave': 'on_leave' }
@@ -56,7 +56,11 @@ export function toLedgerRow(record) {
     status: ATTENDANCE_LABELS[record.status],
     time: record.time ? to12Hour(record.time) : '—',
     rawTime: record.time ?? '',
-    source: 'Manual entry',
+    checkOut: record.checkOutTime ? to12Hour(record.checkOutTime) : record.missingCheckOut ? 'Missing' : '—',
+    rawCheckOut: record.checkOutTime ?? '',
+    missingCheckOut: Boolean(record.missingCheckOut),
+    hours: record.workedMinutes == null ? '—' : formatDuration(record.workedMinutes),
+    source: record.source === 'app' ? 'Staff app' : 'Manual entry',
     by: record.recordedBy,
     note: record.note,
     corrections: record.corrections,

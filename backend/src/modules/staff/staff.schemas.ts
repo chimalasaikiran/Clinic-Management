@@ -59,6 +59,7 @@ export const recordAttendanceSchema = z
     date: isoDate,
     status: z.enum(['present', 'late', 'absent', 'leave', 'unavailable']),
     time: clockTime.optional(),
+    checkOutTime: clockTime.optional(),
     note: optionalText(500),
   })
   .superRefine((value, ctx) => {
@@ -70,6 +71,8 @@ export const correctAttendanceSchema = z
   .object({
     status: z.enum(['present', 'late', 'absent', 'leave', 'unavailable']),
     time: clockTime.optional(),
+    // Left out, the check-out stays as it is; null removes it.
+    checkOutTime: clockTime.nullable().optional(),
     reason: z.string({ error: 'Explain the correction.' }).trim().min(10, 'Explain the correction (at least 10 characters) for the audit trail.').max(500),
     version: z.number().int().min(1),
   })
@@ -82,6 +85,10 @@ export const attendanceQuerySchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use the format YYYY-MM.'),
   branchId: uuid.optional(),
 })
+
+// The times come from the server's clock; the app only says where to check in, or which record to close.
+export const checkInSchema = z.object({ branchId: uuid })
+export const checkOutSchema = z.object({ recordId: uuid })
 
 export const createLeaveSchema = z
   .object({

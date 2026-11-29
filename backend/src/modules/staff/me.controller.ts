@@ -1,11 +1,13 @@
-import { Controller, Get, Header, Query } from '@nestjs/common'
-import type { AccessContext } from '../../common/utils/request'
+import { Body, Controller, Get, Header, HttpCode, Post, Query } from '@nestjs/common'
+import { Client } from '../../common/decorators/client.decorator'
+import type { AccessContext, AuthContext, ClientInfo } from '../../common/utils/request'
 import { parse } from '../../common/validation/validation'
 import { PrismaService } from '../../database/prisma.service'
+import { CurrentAuth } from '../auth/auth.decorators'
 import { minuteToTime } from '../scheduling/clinic-time'
 import { CurrentAccess, OrgMember } from '../permissions/access.decorators'
 import { AttendanceService } from './attendance.service'
-import { attendanceQuerySchema } from './staff.schemas'
+import { attendanceQuerySchema, checkInSchema, checkOutSchema } from './staff.schemas'
 
 // The signed-in person's own records in the organisation. Any member may read their own; nothing about anyone else.
 @Controller({ path: 'me', version: '1' })
@@ -29,6 +31,30 @@ export class MeController {
     const staffId = await this.ownStaffId(access)
     if (!staffId) return { data: { linked: false, month, counts: { present: 0, late: 0, absent: 0, leave: 0, unavailable: 0 }, records: [] } }
     return { data: { linked: true, ...(await this.attendance.month(access.orgId, staffId, month, branchId)) } }
+  }
+
+  @Get('attendance/today')
+  @OrgMember()
+  @Header('Cache-Control', 'no-store')
+  async myDay(@CurrentAccess() access: AccessContext) {
+    return { data: await this.attendance.today(access.orgId, access.membershipId) }
+  }
+
+  // Self check-in and check-out. Both act only on the caller's own staff record.
+  @Post('attendance/check-in')
+  @HttpCode(201)
+  @OrgMember()
+  async checkIn(@Body() body: unknown, @CurrentAuth() auth: AuthContext, @CurrentAccess() access: AccessContext, @Client() client: ClientInfo) {
+    const { branchId } = parse(checkInSchema, body)
+    return { data: await this.attendance.checkIn(access.orgId, access.membershipId, auth.userId, branchId, client) }
+  }
+
+  @Post('attendance/check-out')
+  @HttpCode(200)
+  @OrgMember()
+  async checkOut(@Body() body: unknown, @CurrentAuth() auth: AuthContext, @CurrentAccess() access: AccessContext, @Client() client: ClientInfo) {
+    const { recordId } = parse(checkOutSchema, body)
+    return { data: await this.attendance.checkOut(access.orgId, access.membershipId, auth.userId, recordId, client) }
   }
 
   // The member's own leave and blocked time, as recorded by an authorised person.

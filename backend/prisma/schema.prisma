@@ -950,18 +950,22 @@ enum AttendanceStatus {
 // What actually happened on a day at a branch, recorded by an authorised person. One record per person, branch
 // and date; corrections keep the previous values in attendance_corrections.
 model AttendanceRecord {
-  id            String           @id @default(uuid(7)) @db.Uuid
-  staffId       String           @map("staff_id") @db.Uuid
-  branchId      String           @map("branch_id") @db.Uuid
-  date          DateTime         @db.Date
-  status        AttendanceStatus
+  id              String           @id @default(uuid(7)) @db.Uuid
+  staffId         String           @map("staff_id") @db.Uuid
+  branchId        String           @map("branch_id") @db.Uuid
+  date            DateTime         @db.Date
+  status          AttendanceStatus
   // Arrival time on the local clock, minutes after midnight; only for present and late.
-  arrivalMinute Int?             @map("arrival_minute") @db.SmallInt
-  note          String?          @db.VarChar(500)
-  recordedById  String           @map("recorded_by") @db.Uuid
-  version       Int              @default(1)
-  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  arrivalMinute   Int?             @map("arrival_minute") @db.SmallInt
+  // Check-out on the local clock. Earlier than the arrival means after midnight.
+  departureMinute Int?             @map("departure_minute") @db.SmallInt
+  // Set only when the person checked in from the app.
+  checkedInAt     DateTime?        @map("checked_in_at") @db.Timestamptz(6)
+  note            String?          @db.VarChar(500)
+  recordedById    String           @map("recorded_by") @db.Uuid
+  version         Int              @default(1)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   staff       StaffMember            @relation(fields: [staffId], references: [id], onDelete: Cascade)
   branch      Branch                 @relation(fields: [branchId], references: [id])
@@ -974,15 +978,17 @@ model AttendanceRecord {
 }
 
 model AttendanceCorrection {
-  id            String           @id @default(uuid(7)) @db.Uuid
-  attendanceId  String           @map("attendance_id") @db.Uuid
-  fromStatus    AttendanceStatus @map("from_status")
-  toStatus      AttendanceStatus @map("to_status")
-  fromMinute    Int?             @map("from_minute") @db.SmallInt
-  toMinute      Int?             @map("to_minute") @db.SmallInt
-  reason        String           @db.VarChar(500)
-  correctedById String           @map("corrected_by") @db.Uuid
-  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  attendanceId        String           @map("attendance_id") @db.Uuid
+  fromStatus          AttendanceStatus @map("from_status")
+  toStatus            AttendanceStatus @map("to_status")
+  fromMinute          Int?             @map("from_minute") @db.SmallInt
+  toMinute            Int?             @map("to_minute") @db.SmallInt
+  fromDepartureMinute Int?             @map("from_departure_minute") @db.SmallInt
+  toDepartureMinute   Int?             @map("to_departure_minute") @db.SmallInt
+  reason              String           @db.VarChar(500)
+  correctedById       String           @map("corrected_by") @db.Uuid
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
 
   attendance  AttendanceRecord @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
   correctedBy User             @relation("AttendanceCorrectedBy", fields: [correctedById], references: [id])

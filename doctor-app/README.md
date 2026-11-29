@@ -55,6 +55,12 @@ Every role also has its own **attendance, leave, salary and advances**, notifica
 the signed-in person's records. Staff can confirm they received a salary advance, which starts its recovery from
 pay.
 
+On the attendance screen, staff **check in and check out** at a branch they are assigned to. The server sets the
+date and time; the phone's location is not checked. There is one check-in and check-out per branch per day, and a
+shift can be closed up to 16 hours after it began, so a night shift can end after midnight. A check-in more than
+15 minutes after the person's own consulting hours start is marked Late; people without personal hours are marked
+Present. A forgotten check-out is shown as missing until an administrator adds it.
+
 Workspace screens update on their own when records change on another device or in the admin panel. Attendance,
 leave and pay reload when you open them.
 

@@ -6,12 +6,18 @@ import { Sheet } from '@/components/ui/Sheet';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { clock, dayLabel, localToday, weekdayOf } from '@/features/reception/desk';
-import { ATTENDANCE, monthLabel, shiftMonth, useMyAttendance, type AttendanceRecord, type AttendanceStatus } from '@/features/me/records';
-import { Card, CardTitle, Line, MeScreen, Notice, Pill, Txt } from '@/features/me/ui';
+import { CheckInCard } from '@/features/me/CheckInCard';
+import { ATTENDANCE, duration, monthLabel, shiftMonth, useMyAttendance, useMyDay, type AttendanceRecord, type AttendanceStatus } from '@/features/me/records';
+import { Card, CardTitle, Line, MeScreen, Pill, Txt } from '@/features/me/ui';
 import { cn } from '@/lib/cn';
 
 const SUMMARY: AttendanceStatus[] = ['present', 'late', 'leave', 'absent'];
-const recordTitle = (record: AttendanceRecord) => `${ATTENDANCE[record.status].label}${record.time ? ` · arrived ${clock(record.time)}` : ''}`;
+
+/** In 09:02 AM · Out 05:30 PM · 8h 28m */
+const timesOf = (record: AttendanceRecord) =>
+  record.time
+    ? [`In ${clock(record.time)}`, record.checkOutTime ? `Out ${clock(record.checkOutTime)}` : record.missingCheckOut ? 'No check-out' : null, record.workedMinutes === null ? null : duration(record.workedMinutes)].filter(Boolean).join(' · ')
+    : null;
 
 export default function Attendance() {
   const today = localToday();
@@ -19,12 +25,12 @@ export default function Attendance() {
   const [filter, setFilter] = useState<AttendanceStatus | 'all'>('all');
   const [openDay, setOpenDay] = useState<string | null>(null);
   const attendance = useMyAttendance(month);
+  const myDay = useMyDay();
 
   const data = attendance.data;
   const records = data?.records ?? [];
   const byDay = new Map<string, AttendanceRecord[]>();
   for (const record of records) byDay.set(record.date, [...(byDay.get(record.date) ?? []), record]);
-  const todays = month === today.slice(0, 7) ? (byDay.get(today) ?? []) : [];
   const shown = records.filter((record) => filter === 'all' || record.status === filter);
   const [year, index] = month.split('-').map(Number) as [number, number];
   const days = new Date(Date.UTC(year, index, 0)).getUTCDate();
@@ -33,24 +39,13 @@ export default function Attendance() {
 
   return (
     <MeScreen title="Attendance">
-      <Card className="border-[#e0e3e5]">
-        <View className="flex-row items-start justify-between gap-2">
-          <View className="flex-1">
-            <View className="flex-row items-center gap-1.5">
-              <Glyph name="schedule" size={13} color="#45464d" />
-              <Txt className="font-in-sb text-[#45464d]">Today</Txt>
-            </View>
-            <Txt className="font-in-bd text-[18px] leading-6">{dayLabel(today, true)}</Txt>
-          </View>
-          {todays[0] ? <Pill label={ATTENDANCE[todays[0].status].label} tone={ATTENDANCE[todays[0].status].tone} dot /> : <Pill label="Not recorded" />}
-        </View>
-        {todays.map((record) => (
-          <Txt key={record.id} className="text-[#45464d]">
-            {recordTitle(record)} · {record.branch.name}
-          </Txt>
-        ))}
-        <Notice text="Your administrator records attendance. Checking in and out from the app is not available yet." />
-      </Card>
+      <CheckInCard
+        day={myDay}
+        onChanged={() => {
+          myDay.reload();
+          attendance.reload();
+        }}
+      />
 
       <View className="flex-row items-center gap-2">
         <RoundButton icon="chevron-left" label="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} className="rounded-lg bg-white" />
@@ -123,10 +118,8 @@ export default function Attendance() {
                 </View>
                 <View className="flex-1 gap-1">
                   <Pill label={ATTENDANCE[record.status].label} tone={ATTENDANCE[record.status].tone} />
-                  <Txt className="text-[#45464d]">
-                    {record.time ? `Arrived ${clock(record.time)} · ` : ''}
-                    {record.branch.name}
-                  </Txt>
+                  {record.time ? <Txt>{timesOf(record)}</Txt> : null}
+                  <Txt className="text-[#45464d]">{record.branch.name}</Txt>
                 </View>
                 <Glyph name="chevron-right" size={16} color="#76777d" />
               </Pressable>
@@ -140,9 +133,12 @@ export default function Attendance() {
         {dayRecords.map((record) => (
           <View key={record.id} className="gap-2 pb-3">
             <Line label="Status" value={ATTENDANCE[record.status].label} />
-            {record.time ? <Line label="Arrived" value={clock(record.time)} /> : null}
+            {record.time ? <Line label="Checked in" value={clock(record.time)} /> : null}
+            {record.checkOutTime ? <Line label="Checked out" value={clock(record.checkOutTime)} /> : null}
+            {record.missingCheckOut ? <Line label="Checked out" value="Not checked out" valueClassName="text-[#b45309]" /> : null}
+            {record.workedMinutes !== null ? <Line label="Time worked" value={duration(record.workedMinutes)} /> : null}
             <Line label="Branch" value={record.branch.name} />
-            <Line label="Recorded by" value={record.recordedBy} />
+            <Line label="Recorded by" value={record.source === 'app' ? `${record.recordedBy} (staff app)` : record.recordedBy} />
             {record.note ? <Line label="Note" value={record.note} /> : null}
             {record.corrections.map((entry) => (
               <Txt key={entry.id} className="text-[#45464d]">

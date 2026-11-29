@@ -48,7 +48,7 @@ function PersonHeader({ person }) {
 }
 
 export function RecordAttendanceDrawer({ open, person, branches, onClose, onSave }) {
-  const initial = { date: localToday(), status: 'Present', time: '', note: '', branchId: branches[0]?.id ?? '' }
+  const initial = { date: localToday(), status: 'Present', time: '', checkOutTime: '', note: '', branchId: branches[0]?.id ?? '' }
   const [values, setValues] = useState(initial)
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -69,7 +69,7 @@ export function RecordAttendanceDrawer({ open, person, branches, onClose, onSave
     if (Object.keys(validateAttendance(values)).length) return
     setSaving(true)
     try {
-      await onSave({ branchId: values.branchId || branches[0]?.id, date: values.date, status: ATTENDANCE_VALUES[values.status], time: timed(values.status) ? values.time : undefined, note: values.note.trim() })
+      await onSave({ branchId: values.branchId || branches[0]?.id, date: values.date, status: ATTENDANCE_VALUES[values.status], time: timed(values.status) ? values.time : undefined, checkOutTime: (timed(values.status) && values.checkOutTime) || undefined, note: values.note.trim() })
       setSaving(false)
       finish()
     } catch (error) {
@@ -101,6 +101,7 @@ export function RecordAttendanceDrawer({ open, person, branches, onClose, onSave
           <StatusChips value={values.status} onChange={(status) => setValues((current) => ({ ...current, status }))} />
         </div>
         {timed(values.status) && <TextInput label="Arrival time" name="time" type="time" required hint="Clinic local time" value={values.time} onChange={update} error={errors.time} />}
+        {timed(values.status) && <TextInput label="Check-out time" name="checkOutTime" type="time" hint="Optional" value={values.checkOutTime} onChange={update} />}
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-slate-800">Operational note <span className="font-normal text-outline">(optional)</span></span>
           <textarea name="note" rows={3} value={values.note} onChange={update} className="rounded-md border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
@@ -135,13 +136,14 @@ export function AttendanceDetailDrawer({ record, person, staffId, onClose, onCor
         <section>
           <h3 className="mb-2 text-[11px] font-bold tracking-wide text-on-surface-variant uppercase">01. Attendance record information</h3>
           <dl className="grid gap-3 text-xs sm:grid-cols-2">
-            {[['Calendar date', record.isoDate], ['Branch', record.facility], ['Attendance status', record.status], ['Arrival time', record.time], ['Source', record.source], ['Recorded by', record.by]].map(([label, value]) => (
+            {[['Calendar date', record.isoDate], ['Branch', record.facility], ['Attendance status', record.status], ['Arrival time', record.time], ['Check-out time', record.checkOut], ['Hours worked', record.hours], ['Source', record.source], ['Recorded by', record.by]].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-outline">{label}</dt>
                 <dd className="font-medium text-on-surface">{value}</dd>
               </div>
             ))}
           </dl>
+          {record.missingCheckOut && <InfoNote tone="warning" className="mt-3">They checked in from the app and did not check out. Correct the record to add the time they left.</InfoNote>}
           {record.note && <p className="mt-3 rounded-md bg-surface-lowest p-2 text-xs text-on-surface-variant">{record.note}</p>}
         </section>
         <section>
@@ -151,6 +153,7 @@ export function AttendanceDetailDrawer({ record, person, staffId, onClose, onCor
               {record.corrections.map((entry) => (
                 <li key={entry.id} className="rounded-md border border-slate-200 p-2">
                   <p className="font-semibold text-on-surface">{ATTENDANCE_LABELS[entry.fromStatus]}{entry.fromTime ? ` (${entry.fromTime})` : ''} → {ATTENDANCE_LABELS[entry.toStatus]}{entry.toTime ? ` (${entry.toTime})` : ''}</p>
+                  {(entry.fromCheckOutTime ?? null) !== (entry.toCheckOutTime ?? null) && <p className="text-on-surface">Check-out: {entry.fromCheckOutTime ?? 'none'} → {entry.toCheckOutTime ?? 'none'}</p>}
                   <p className="text-on-surface-variant">{entry.reason}</p>
                   <p className="text-[11px] text-outline">By {entry.by}</p>
                 </li>
@@ -169,13 +172,18 @@ export function AttendanceDetailDrawer({ record, person, staffId, onClose, onCor
 export function EditAttendanceDrawer({ record, person, onClose, onSave }) {
   const [status, setStatus] = useState(record.status)
   const [time, setTime] = useState(record.rawTime)
+  const [checkOut, setCheckOut] = useState(record.rawCheckOut)
   const [reason, setReason] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState('')
 
   const errors = submitted ? { ...validateCorrection({ reason }), ...(timed(status) && !time ? { time: 'Enter the arrival time.' } : {}) } : {}
-  const changes = [status !== record.status && ['Attendance status', record.status, status], timed(status) && time !== record.rawTime && ['Arrival time', record.time, to12Hour(time)]].filter(Boolean)
+  const changes = [
+    status !== record.status && ['Attendance status', record.status, status],
+    timed(status) && time !== record.rawTime && ['Arrival time', record.time, to12Hour(time)],
+    timed(status) && checkOut !== record.rawCheckOut && ['Check-out time', record.rawCheckOut ? record.checkOut : 'None', checkOut ? to12Hour(checkOut) : 'None'],
+  ].filter(Boolean)
 
   const submit = async () => {
     setSubmitted(true)
@@ -183,7 +191,7 @@ export function EditAttendanceDrawer({ record, person, onClose, onSave }) {
     if (Object.keys(validateCorrection({ reason })).length || changes.length === 0 || (timed(status) && !time)) return
     setSaving(true)
     try {
-      await onSave(record, { status: ATTENDANCE_VALUES[status], time: timed(status) ? time : undefined, reason: reason.trim(), version: record.version })
+      await onSave(record, { status: ATTENDANCE_VALUES[status], time: timed(status) ? time : undefined, checkOutTime: timed(status) && checkOut !== record.rawCheckOut ? checkOut || null : undefined, reason: reason.trim(), version: record.version })
     } catch (error) {
       setSaving(false)
       setFailure(error.message)
@@ -217,6 +225,7 @@ export function EditAttendanceDrawer({ record, person, onClose, onSave }) {
           <StatusChips value={status} onChange={setStatus} />
         </div>
         {timed(status) && <TextInput label="Arrival time" type="time" required value={time} onChange={(event) => setTime(event.target.value)} error={errors.time} />}
+        {timed(status) && <TextInput label="Check-out time" type="time" hint="Leave empty if there is none" value={checkOut} onChange={(event) => setCheckOut(event.target.value)} />}
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-slate-800">Correction reason <span className="text-rose-500">*</span></span>
           <textarea rows={4} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Correction reason" aria-invalid={errors.reason ? true : undefined} className={cn('rounded-md border px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15', errors.reason ? 'border-rose-400' : 'border-slate-200')} />

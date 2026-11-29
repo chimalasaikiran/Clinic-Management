@@ -10,13 +10,23 @@ export type AttendanceRecord = {
   date: string;
   status: AttendanceStatus;
   time: string | null;
+  checkOutTime: string | null;
+  workedMinutes: number | null;
+  source: 'app' | 'manual';
+  /** They checked in from the app, never checked out, and it is too late to do it there. */
+  missingCheckOut: boolean;
   note: string | null;
   branch: { id: string; name: string };
   recordedBy: string;
-  corrections: { id: string; fromStatus: AttendanceStatus; toStatus: AttendanceStatus; fromTime: string | null; toTime: string | null; reason: string; by: string; at: string }[];
+  corrections: { id: string; fromStatus: AttendanceStatus; toStatus: AttendanceStatus; fromTime: string | null; toTime: string | null; fromCheckOutTime: string | null; toCheckOutTime: string | null; reason: string; by: string; at: string }[];
 };
 
 export type AttendanceMonth = { linked: boolean; month: string; counts: Record<AttendanceStatus, number>; records: AttendanceRecord[] };
+
+export type DayBranch = { id: string; name: string; primary: boolean; expectedStart: string | null; record: AttendanceRecord | null };
+
+/** What can be done now. `open` holds shifts that can still be checked out, including a night shift from yesterday. */
+export type AttendanceDay = { linked: boolean; active: boolean; date: string; timeZone: string; lateAfterMinutes: number; branches: DayBranch[]; open: AttendanceRecord[] };
 
 export type Leave = {
   id: string;
@@ -83,6 +93,7 @@ export type MyPay = {
 };
 
 export const useMyAttendance = (month: string) => useResource<AttendanceMonth>(`/v1/me/attendance?month=${month}`);
+export const useMyDay = () => useResource<AttendanceDay>('/v1/me/attendance/today');
 export const useMyLeaves = () => useResource<{ linked: boolean; leaves: Leave[] }>('/v1/me/leaves');
 export const useMyPay = () => useResource<MyPay>('/v1/me/pay');
 
@@ -107,6 +118,17 @@ export function rupees(amount: number) {
   const last = whole.slice(-3);
   const rest = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
   return `${amount < 0 ? '−' : ''}₹${rest ? `${rest},${last}` : last}${fraction !== '00' ? `.${fraction}` : ''}`;
+}
+
+/** 510 → 8h 30m. */
+export const duration = (minutes: number) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+
+/** Minutes since an open shift began, from the clinic's clock. Null if this phone's clock makes no sense of it. */
+export function minutesOnShift(record: Pick<AttendanceRecord, 'time'>, clinicMinuteNow: number) {
+  if (!record.time) return null;
+  const [hours, minutes] = record.time.split(':').map(Number) as [number, number];
+  const elapsed = (clinicMinuteNow - (hours * 60 + minutes) + 1440) % 1440;
+  return elapsed <= 16 * 60 ? elapsed : null;
 }
 
 export const ATTENDANCE: Record<AttendanceStatus, { label: string; color: string; tone: 'green' | 'amber' | 'red' | 'indigo' | 'grey' }> = {

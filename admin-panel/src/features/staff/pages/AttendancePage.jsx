@@ -68,7 +68,7 @@ function Ledger({ record }) {
     data.reload()
     setOverlay({ type: 'detail', id: row.id })
   }
-  const download = () => exportCsv(`attendance-${record.staffCode}-${month}.csv`, [['Date', 'Branch', 'Status', 'Arrival', 'Recorded by', 'Corrections'], ...rows.map((row) => [row.isoDate, row.facility, row.status, row.time, row.by, row.corrections.length])])
+  const download = () => exportCsv(`attendance-${record.staffCode}-${month}.csv`, [['Date', 'Branch', 'Status', 'Arrival', 'Check-out', 'Hours', 'Source', 'Recorded by', 'Corrections'], ...rows.map((row) => [row.isoDate, row.facility, row.status, row.time, row.checkOut, row.hours, row.source, row.by, row.corrections.length])])
 
   return (
     <WorkspacePage>
@@ -131,13 +131,15 @@ function Ledger({ record }) {
           <h2 className="flex items-center gap-2 text-base font-semibold text-on-surface">Recorded daily attendance ledger <StatusPill>{rows.length} records</StatusPill></h2>
           <ActionButton size="sm" icon={Download} onClick={download} disabled={rows.length === 0}>Export CSV</ActionButton>
         </div>
-        <Table headings={['Date', 'Facility', 'Attendance status', 'Arrival', 'Source', 'Recorded by', 'Actions']} minWidth={960} empty={visible.length ? null : data.loading ? 'Loading…' : `No attendance recorded at ${branchName} in ${monthLabel(month)}.`}>
+        <Table headings={['Date', 'Facility', 'Attendance status', 'Arrival', 'Check-out', 'Hours', 'Source', 'Recorded by', 'Actions']} minWidth={1120} empty={visible.length ? null : data.loading ? 'Loading…' : `No attendance recorded at ${branchName} in ${monthLabel(month)}.`}>
           {visible.map((row) => (
             <Row key={row.id}>
               <Cell className={cn('font-mono font-semibold', rowTint(row))}>{formatLedgerDate(row.isoDate)}</Cell>
               <Cell className={rowTint(row)}>{row.facility}</Cell>
               <Cell className={rowTint(row)}><StatusPill tone={attendanceTone(row.status)}>{row.status}</StatusPill>{row.corrections.length > 0 && <span className="ml-2 text-[10px] text-outline">Corrected</span>}</Cell>
               <Cell className={cn('font-mono text-xs', rowTint(row))}>{row.time}</Cell>
+              <Cell className={cn('font-mono text-xs', rowTint(row))}>{row.missingCheckOut ? <StatusPill tone="warning">Missing</StatusPill> : row.checkOut}</Cell>
+              <Cell className={cn('font-mono text-xs', rowTint(row))}>{row.hours}</Cell>
               <Cell className={cn('text-xs', rowTint(row))}>{row.source}</Cell>
               <Cell className={cn('text-xs text-on-surface-variant', rowTint(row))}>{row.by}</Cell>
               <Cell className={rowTint(row)}>

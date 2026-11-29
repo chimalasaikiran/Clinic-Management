@@ -209,6 +209,22 @@ describe('leave & availability', () => {
 })
 
 describe('attendance & work records', () => {
+  it('flags a missing check-out and lets the administrator add it', async () => {
+    const today = localToday()
+    install({ attendance: { 's-1': [{ id: 'att-1', date: today, status: 'present', time: '09:00', checkOutTime: null, workedMinutes: null, source: 'app', missingCheckOut: true, note: null, branch: { id: 'b-main', name: 'Main Clinic' }, recordedBy: 'Dr. Ananya Rao', recordedAt: `${today}T03:30:00.000Z`, version: 1, corrections: [] }] } })
+    const user = setup()
+    renderRoute(pathFor(ROUTES.staffAttendance, rao))
+    expect(await screen.findByText('Missing')).toBeInTheDocument()
+    expect(screen.getByText('Staff app')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: `Correct ${today}` }))
+    const drawer = screen.getByRole('dialog')
+    await fill(user, within(drawer).getByLabelText(/Check-out time/), '17:30')
+    await fill(user, within(drawer).getByLabelText('Correction reason'), 'Confirmed with the shift supervisor.')
+    await user.click(within(drawer).getByRole('button', { name: /Save Changes/ }))
+    await waitFor(() => expect(staffCalls('staff.correctAttendance')[0]).toEqual(['s-1', 'att-1', expect.objectContaining({ time: '09:00', checkOutTime: '17:30', version: 1 })]))
+  })
+
   it('records attendance and updates the summary', async () => {
     const user = setup()
     renderRoute(pathFor(ROUTES.staffAttendance, rao))

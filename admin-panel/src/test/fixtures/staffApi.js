@@ -104,7 +104,7 @@ export function createStaffApi({ people = [apiStaff()], attendance = {}, leaves 
       if (body.date > localToday()) throw new ApiError(422, 'DATE_IN_FUTURE', 'Attendance can only be recorded for today or earlier.')
       if (recordsOf(id).some((entry) => entry.date === body.date && entry.branch.id === body.branchId)) throw new ApiError(409, 'ATTENDANCE_EXISTS', 'Attendance is already recorded for this person, branch and date.')
       const branch = person.branches.find((entry) => entry.id === body.branchId)
-      const row = { id: `att-${recordsOf(id).length + 1}`, date: body.date, status: body.status, time: timed(body.status) ? body.time : null, note: body.note || null, branch: { id: branch.id, name: branch.name }, recordedBy: 'Siddharth Verma', recordedAt: new Date().toISOString(), version: 1, corrections: [] }
+      const row = { id: `att-${recordsOf(id).length + 1}`, date: body.date, status: body.status, time: timed(body.status) ? body.time : null, checkOutTime: body.checkOutTime ?? null, note: body.note || null, branch: { id: branch.id, name: branch.name }, recordedBy: 'Siddharth Verma', recordedAt: new Date().toISOString(), version: 1, corrections: [] }
       recordsOf(id).unshift(row)
       return clone(row)
     },
@@ -112,7 +112,7 @@ export function createStaffApi({ people = [apiStaff()], attendance = {}, leaves 
       record('staff.correctAttendance', id, recordId, body)
       const row = recordsOf(id).find((entry) => entry.id === recordId)
       row.corrections.unshift({ id: `c-${row.corrections.length + 1}`, fromStatus: row.status, toStatus: body.status, fromTime: row.time, toTime: timed(body.status) ? body.time : null, reason: body.reason, by: 'Siddharth Verma', at: new Date().toISOString() })
-      Object.assign(row, { status: body.status, time: timed(body.status) ? body.time : null, version: row.version + 1 })
+      Object.assign(row, { status: body.status, time: timed(body.status) ? body.time : null, checkOutTime: timed(body.status) ? (body.checkOutTime ?? null) : null, version: row.version + 1 })
       return clone(row)
     },
     leaves: async (id) => (find(id), clone(leavesOf(id))),

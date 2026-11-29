@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { PrismaService, Tx } from '../../database/prisma.service'
+import { Db, PrismaService, Tx } from '../../database/prisma.service'
 import type { AttendanceStatus, LeaveKind, Prisma } from '../../generated/prisma/client'
 
 export const attendanceSelect = {
@@ -7,6 +7,8 @@ export const attendanceSelect = {
   date: true,
   status: true,
   arrivalMinute: true,
+  departureMinute: true,
+  checkedInAt: true,
   note: true,
   version: true,
   createdAt: true,
@@ -14,7 +16,7 @@ export const attendanceSelect = {
   recordedBy: { select: { fullName: true } },
   corrections: {
     orderBy: { createdAt: 'desc' },
-    select: { id: true, fromStatus: true, toStatus: true, fromMinute: true, toMinute: true, reason: true, createdAt: true, correctedBy: { select: { fullName: true } } },
+    select: { id: true, fromStatus: true, toStatus: true, fromMinute: true, toMinute: true, fromDepartureMinute: true, toDepartureMinute: true, reason: true, createdAt: true, correctedBy: { select: { fullName: true } } },
   },
 } satisfies Prisma.AttendanceRecordSelect
 
@@ -55,22 +57,50 @@ export class AttendanceRepository {
     return this.prisma.attendanceRecord.findFirst({ where: { id, staffId }, select: attendanceSelect })
   }
 
-  create(data: { staffId: string; branchId: string; date: Date; status: AttendanceStatus; arrivalMinute: number | null; note: string | null; recordedById: string }) {
-    return this.prisma.attendanceRecord.create({ data, select: { id: true } })
+  create(data: Prisma.AttendanceRecordUncheckedCreateInput, db: Db = this.prisma) {
+    return db.attendanceRecord.create({ data, select: { id: true } })
   }
 
   // Optimistic locking: the correction applies only to the version the person was looking at.
-  async correct(tx: Tx, id: string, version: number, change: { status: AttendanceStatus; arrivalMinute: number | null }) {
+  async correct(tx: Tx, id: string, version: number, change: { status: AttendanceStatus; arrivalMinute: number | null; departureMinute: number | null }) {
     const { count } = await tx.attendanceRecord.updateMany({ where: { id, version }, data: { ...change, version: { increment: 1 } } })
     return count
   }
 
-  addCorrection(tx: Tx, data: { attendanceId: string; fromStatus: AttendanceStatus; toStatus: AttendanceStatus; fromMinute: number | null; toMinute: number | null; reason: string; correctedById: string }) {
+  addCorrection(tx: Tx, data: { attendanceId: string; fromStatus: AttendanceStatus; toStatus: AttendanceStatus; fromMinute: number | null; toMinute: number | null; fromDepartureMinute: number | null; toDepartureMinute: number | null; reason: string; correctedById: string }) {
     return tx.attendanceCorrection.create({ data, select: { id: true } })
   }
 
   staffBranch(staffId: string, branchId: string) {
     return this.prisma.staffBranch.findUnique({ where: { staffId_branchId: { staffId, branchId } }, select: { branchId: true } })
+  }
+
+  between(staffId: string, from: Date, to: Date, db: Db = this.prisma) {
+    return db.attendanceRecord.findMany({ where: { staffId, date: { gte: from, lte: to } }, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], select: attendanceSelect })
+  }
+
+  // Serialises one person's check-ins, so two taps or two phones cannot both open a shift.
+  async lockStaff(tx: Tx, staffId: string) {
+    await tx.$queryRaw`select id from staff_members where id = ${staffId}::uuid for update`
+  }
+
+  // Closes the shift only if nobody has closed or corrected it since it was read.
+  async checkOut(tx: Tx, id: string, version: number, departureMinute: number) {
+    const { count } = await tx.attendanceRecord.updateMany({ where: { id, version, departureMinute: null }, data: { departureMinute, version: { increment: 1 } } })
+    return count
+  }
+
+  // The staff record behind a membership, with its assigned branches, the primary one first.
+  ownStaff(orgId: string, membershipId: string) {
+    return this.prisma.staffMember.findFirst({
+      where: { orgId, membershipId },
+      select: { id: true, status: true, branches: { orderBy: { isPrimary: 'desc' }, select: { isPrimary: true, branch: { select: { id: true, name: true, status: true } } } } },
+    })
+  }
+
+  // The member's own consulting hours on one weekday; none unless they have an active therapist profile.
+  hoursOn(membershipId: string, weekday: number) {
+    return this.prisma.practitionerAvailability.findMany({ where: { weekday, practitioner: { membershipId, status: 'active' } }, select: { branchId: true, startMinute: true } })
   }
 
   leaves(staffId: string) {

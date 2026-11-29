@@ -15,6 +15,9 @@ export function to12Hour(value) {
   return `${String(hours % 12 || 12).padStart(2, '0')}:${match[2]} ${suffix}`
 }
 
+// 510 → "8h 30m".
+export const formatDuration = (minutes) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+
 export function formatLedgerDate(isoDate) {
   const [year, month, day] = isoDate.split('-').map(Number)
   return new Date(year, month - 1, day).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
