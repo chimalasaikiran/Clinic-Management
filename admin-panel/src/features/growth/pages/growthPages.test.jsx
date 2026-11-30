@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pathFor, ROUTES } from '../../../config/routes'
 import { authState } from '../../../test/auth'
 import { renderBillingRoute, renderRoute } from '../../../test/renderRoute'
@@ -38,6 +38,7 @@ beforeEach(() => {
   localStorage.clear()
   fake.api = createPatientsApi({ patients: [ANANYA] }).api
 })
+afterEach(() => vi.useRealTimers())
 
 const SCREENS = [
   ['GO-01 Growth OS', ROUTES.growth, 'Growth OS'],
@@ -349,13 +350,33 @@ describe('campaigns and audiences', () => {
 })
 
 describe('content', () => {
-  it('shows live posts on the calendar and switches to the list view', async () => {
+  // The sample post is scheduled for the day after today, so it is built once the date is set.
+  const openCalendarOn = (today) => {
+    vi.setSystemTime(new Date(`${today}T10:00:00+05:30`))
+    billingFake.useContent(createContentApi())
     const user = setup()
     renderRoute(ROUTES.content)
+    return user
+  }
+
+  it('shows live posts on the calendar and switches to the list view', async () => {
+    const user = openCalendarOn('2026-11-18')
 
     expect(await screen.findByRole('button', { name: 'Plan your preventive health check Draft' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^list/i }))
     expect(screen.getByRole('button', { name: 'Plan your preventive health check' })).toBeInTheDocument()
+  })
+
+  it("keeps next month's post out of this month's list", async () => {
+    const user = openCalendarOn('2026-11-30')
+
+    // The month grid still shows it, among the first days of December that finish the last week.
+    expect(await screen.findByRole('button', { name: 'Plan your preventive health check Draft' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^list/i }))
+    expect(screen.getByText('No posts this month match these filters.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Next/ }))
+    expect(await screen.findByRole('button', { name: 'Plan your preventive health check' })).toBeInTheDocument()
   })
 
   it('starts a draft from a template with the template copy filled in', async () => {

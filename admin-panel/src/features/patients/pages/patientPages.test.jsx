@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pathFor, ROUTES } from '../../../config/routes'
 import { ApiError } from '../../../lib/api'
 import { apiPatient, apiPractitioner, createPatientsApi, tomorrow } from '../../../test/fixtures/patientsApi'
@@ -27,6 +27,7 @@ function install(options = {}) {
 const calls = (name) => fake.state.calls.filter(([call]) => call === name).map(([, ...args]) => args)
 
 beforeEach(() => install())
+afterEach(() => vi.useRealTimers())
 
 const setup = () => userEvent.setup({ delay: null })
 // Multi-page flows wait on several API round trips; give them room when the whole suite runs in parallel.
@@ -274,11 +275,18 @@ describe('appointment lifecycle', () => {
     expect(await screen.findByText('Lifecycle closed — Cancelled')).toBeInTheDocument()
   })
 
-  it('reschedules into another free slot', async () => {
+  // The calendar opens on today's month, so on a month's last day tomorrow's appointment is on the next one.
+  it.each([
+    { when: 'later this month', today: '2026-11-18', nextMonth: false },
+    { when: 'next month', today: '2026-11-30', nextMonth: true },
+  ])('reschedules into another free slot when the appointment is $when', async ({ today, nextMonth }) => {
+    // Set before install(): the fake API books the appointment for the day after today.
+    vi.setSystemTime(new Date(`${today}T10:00:00+05:30`))
     install({ patients: [ANANYA], appointments: [{ time: '10:00' }] })
     const user = setup()
     const router = renderRoute(pathFor(ROUTES.appointmentReschedule, detail))
     const day = Number(tomorrow().slice(8))
+    if (nextMonth) await user.click(await screen.findByRole('button', { name: 'Next month' }))
     // The day becomes selectable once its open slots have loaded; it is the appointment's current day.
     await user.click(await screen.findByRole('button', { name: new RegExp(`^${day} .*, Current$`) }))
     await user.click(await screen.findByRole('button', { name: '11:00 AM available' }))
