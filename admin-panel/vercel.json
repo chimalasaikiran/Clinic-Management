@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/v1/:path*", "destination": "https://clinic-api-k6c8.onrender.com/v1/:path*" },
+    { "source": "/health/ready", "destination": "https://clinic-api-k6c8.onrender.com/health/ready" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
