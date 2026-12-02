@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { goBack } from '@/components/layout/AppHeader';
@@ -11,18 +11,25 @@ import { useToast } from '@/components/ui/Toast';
 import { apiRequest, ApiError, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { deviceName } from '@/lib/device';
+import { confirmCode, endPhoneVerification, isWrongCode, onPhoneVerified, phoneAuthMessage, RESEND_SECONDS, sendCode } from '@/lib/phoneAuth';
 import { useSession, type SignedInPayload } from '@/state/SessionState';
 import { signInDraft } from '@/state/signInDraft';
 
 const CODE_LENGTH = 6;
 const MAX_ATTEMPTS = 5;
-const RESEND_SECONDS = 30;
+
+/** The API's own answers keep their message; anything else came from Firebase. */
+const failureMessage = (failure: unknown) => (failure instanceof ApiError ? errorMessage(failure) : phoneAuthMessage(failure));
 
 export default function VerifyIdentity() {
   const toast = useToast();
   const { signIn } = useSession();
   const params = useLocalSearchParams<{ ticket?: string; sentTo?: string }>();
-  const [ticket, setTicket] = useState(params.ticket ?? '');
+  // A ref, so a verification that finishes during a resend uses the newest ticket.
+  const ticket = useRef(params.ticket ?? '');
+  // A typed code and Android's own verification can finish together; only one may sign in.
+  const busy = useRef(false);
+  const [resending, setResending] = useState(false);
   const sentTo = params.sentTo ?? 'your mobile';
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [code, setCode] = useState('');
@@ -50,41 +57,67 @@ export default function VerifyIdentity() {
       goBack();
       return;
     }
+    if (resending) return;
+    setResending(true);
     try {
       const sent = await apiRequest<{ ticket: string }>('/v1/auth/app/login', { method: 'POST', body: { ...draft, deviceName: deviceName() } });
-      setTicket(sent.ticket);
+      ticket.current = sent.ticket;
+      await sendCode(draft.mobile, { resend: true });
       setCode('');
       setError('');
       setAttempts(MAX_ATTEMPTS);
       setSeconds(RESEND_SECONDS);
       toast('A new code was sent by SMS.');
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(failureMessage(failure));
+    } finally {
+      setResending(false);
     }
   };
 
-  const verify = async () => {
-    if (remaining > 0) {
-      setError(`Enter the remaining ${remaining} digits.`);
+  const signInWithCode = async (entered: string) => {
+    const draft = signInDraft.get();
+    if (!draft) {
+      goBack();
       return;
     }
+    if (busy.current) return;
+    busy.current = true;
     setVerifying(true);
     try {
-      const payload = await apiRequest<SignedInPayload>('/v1/auth/app/verify', { method: 'POST', body: { ticket, code } });
+      const idToken = await confirmCode(draft.mobile, entered);
+      const payload = await apiRequest<SignedInPayload>('/v1/auth/app/verify', { method: 'POST', body: { ticket: ticket.current, idToken } });
+      await endPhoneVerification();
       signInDraft.clear();
       await signIn(payload);
       if (router.canDismiss()) router.dismissAll();
       // The sign-in screen opens the workspace this person's permissions give them.
       router.replace('/');
     } catch (failure) {
-      const left = failure instanceof ApiError && failure.code === 'CODE_INVALID' ? attempts - 1 : attempts;
+      if (failure instanceof ApiError && (failure.code === 'PHONE_PROOF_INVALID' || failure.code === 'SIGN_IN_EXPIRED')) await endPhoneVerification();
+      const left = isWrongCode(failure) ? attempts - 1 : attempts;
       setAttempts(left);
       setCode('');
-      setError(left > 0 ? errorMessage(failure) : 'Too many wrong codes. Ask for a new code, or go back and sign in again.');
+      setError(left > 0 ? failureMessage(failure) : 'Too many wrong codes. Ask for a new code, or go back and sign in again.');
     } finally {
+      busy.current = false;
       setVerifying(false);
     }
   };
+
+  const verify = () => {
+    if (remaining > 0) {
+      setError(`Enter the remaining ${remaining} digits.`);
+      return;
+    }
+    void signInWithCode(code);
+  };
+
+  const verifiedByPhone = useEffectEvent(() => void signInWithCode(code));
+  useEffect(() => {
+    const draft = signInDraft.get();
+    return draft ? onPhoneVerified(draft.mobile, () => verifiedByPhone()) : undefined;
+  }, []);
 
   return (
     <Screen
@@ -234,8 +267,8 @@ export default function VerifyIdentity() {
           <View className="flex-row items-center gap-3">
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: seconds > 0 }}
-              disabled={seconds > 0}
+              accessibilityState={{ disabled: seconds > 0 || resending }}
+              disabled={seconds > 0 || resending}
               hitSlop={8}
               onPress={() => resend('SMS')}>
               <Text
@@ -243,7 +276,7 @@ export default function VerifyIdentity() {
                   'font-pj-sb text-[13px] leading-4',
                   seconds > 0 ? 'text-line' : 'text-ink',
                 )}>
-                Resend SMS
+                {resending ? 'Sending…' : 'Resend SMS'}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => resend('WhatsApp')}>

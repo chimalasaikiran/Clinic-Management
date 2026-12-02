@@ -8,6 +8,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
+      "entitlements": {
+        "aps-environment": "development"
+      },
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      },
       "bundleIdentifier": "com.clinicos.patient"
     },
     "android": {
@@ -33,11 +41,30 @@
           "microphonePermission": false
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          },
+          "android": {
+            "kotlinVersion": "2.3.20"
+          }
+        }
+      ]
     ],
     "scheme": "clinicos",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0982f977-ec81-4fc6-972f-4f17362a9f41"
+      }
+    },
+    "owner": "saikiran85229"
   }
 }

@@ -19,26 +19,68 @@ to use the admin panel. Reception screens never receive clinical detail.
 
 ## Run it
 
-Needs Node 22.13 or newer, and the API running (see `../backend/README.md`).
+Needs Node 22.13 or newer, and the API running (see `../backend/README.md`). Phone sign-in uses Firebase's native
+libraries, so the app **does not run in Expo Go**. It needs its own development build.
+
+**Before the first build:** finish the Firebase console steps in `../backend/README.md` ("Phone sign-in") and put this
+app's `google-services.json` and `GoogleService-Info.plist` in this folder. They identify the Firebase project and are
+not secrets; commit them so cloud builds receive them (or give EAS the paths as file variables named
+`GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICES_PLIST`).
+
+| Phone | Build the development app |
+|---|---|
+| Android, on this computer | `npm run android` (needs Android Studio; or `npx eas-cli build --profile development --platform android`) |
+| iPhone, from Windows | a paid Apple Developer account, then `npx eas-cli device:create` once for the phone and `npx eas-cli build --profile development --platform ios` |
+
+`app.json` builds Android with Kotlin 2.3: Firebase's Android library cannot be read by the Kotlin 2.2 that Expo SDK 58
+uses by default. A local Android build also needs well over 10 GB of free disk space.
+
+Rebuild only when native packages or `app.json` change. For everyday work, start the bundler and open the installed
+app:
 
 ```bash
 npm install
-EXPO_PUBLIC_API_URL=http://<your-computer-ip>:4000 npm start   # then scan the QR code with Expo Go
-npm run android    # the Android emulator reaches the computer at http://10.0.2.2:4000
+# the API address: a phone needs your computer's network address; the Android emulator uses 10.0.2.2
+echo EXPO_PUBLIC_API_URL=http://192.168.1.10:4000 > .env.local
+npm start          # then open the installed development app
 npm run typecheck
 npx expo lint
 ```
 
-Without `EXPO_PUBLIC_API_URL` the app uses `http://localhost:4000`, which only works on the same machine.
+### Testing without real SMS, then switching to SMS
+
+Firebase's **phone numbers for testing** work on the free Spark plan and send nothing. Add up to 10 under
+Authentication, Sign-in method, Phone, each with a fixed 6-digit code. Then add this line to the app's `.env` and
+restart `npm start`:
+
+```
+EXPO_PUBLIC_FIREBASE_TEST_NUMBERS=true
+```
+
+The setting also skips Firebase's genuine-app check, so only the test numbers work while it is on. It has no effect in
+`preview` or `production` builds. The codes live only in the Firebase console, never in this code. Anyone who knows a
+test number and its code can sign in as that number, so use them for test accounts only.
+
+**Expo Go:** it has no Firebase native code, so in test mode only it signs in through Firebase's HTTPS service
+instead (`src/lib/phoneAuthExpoGo.ts`). Add the project's API key (`API_KEY` in `GoogleService-Info.plist`) to `.env`
+as `EXPO_PUBLIC_FIREBASE_API_KEY`, keep `EXPO_PUBLIC_FIREBASE_TEST_NUMBERS=true`, and start with
+`npx expo start --go`. Only test numbers work, no SMS is sent, and `preview` and `production` builds never use this.
+It tests the screens and the API, not the native library: test that in the installed app.
+
+**To send real SMS later**, with no change to the code or the sign-in screens: switch the Firebase project to the
+Blaze plan, allow India in the SMS region policy, add the build's SHA-1 and SHA-256 fingerprints to the Android app in
+the console (for iPhone, upload the APNs key), remove the line above, and remove the test numbers from the console.
+
+Cloud `preview` and `production` builds contain the code, so give EAS `EXPO_PUBLIC_API_URL` (the https API address) for
+them. Neither app has a web version.
 
 ## Signing in
 
 1. In the admin panel, add the person under Staff with their **mobile number**, give them a branch and invite
    them with a role. They accept the invitation and set a password.
-2. In the app, they enter that mobile number and password, then the 6-digit code sent by SMS.
+2. In the app, they enter that mobile number and password, then the 6-digit code Firebase sends to that number.
 
-Without MSG91 keys, a development API prints the code in its console instead of sending it. The app's sign-in
-routes refuse web browsers. Sessions end after 12 hours idle or 7 days. If two people share a mobile number,
+The app's sign-in routes refuse web browsers. Sessions end after 12 hours idle or 7 days. If two people share a mobile number,
 neither can sign in with it until the staff records are corrected.
 
 ## What each workspace does

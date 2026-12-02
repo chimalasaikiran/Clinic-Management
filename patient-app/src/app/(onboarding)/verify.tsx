@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,16 +10,18 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
 import { Keypad } from '@/features/onboarding/Keypad';
-import { apiRequest, errorMessage } from '@/lib/api';
+import { apiRequest, ApiError, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { deviceDetails } from '@/lib/device';
+import { confirmCode, endPhoneVerification, onPhoneVerified, phoneAuthMessage, RESEND_SECONDS, sendCode } from '@/lib/phoneAuth';
 import { formatMobile } from '@/lib/validation';
 import { useOnboarding } from '@/state/OnboardingState';
 import { useSession, type SignedIn } from '@/state/SessionState';
 
 const CODE_LENGTH = 6;
-/** The server's wait between two codes. */
-const RESEND_SECONDS = 30;
+
+/** The API's own answers keep their message; anything else came from Firebase. */
+const failureMessage = (failure: unknown) => (failure instanceof ApiError ? errorMessage(failure) : phoneAuthMessage(failure));
 
 type Verified =
   | ({ status: 'signed_in' } & SignedIn)
@@ -33,6 +35,9 @@ export default function VerifyPhone() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+  // A typed code and Android's own verification can finish together; only one may sign in.
+  const busy = useRef(false);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
 
   useEffect(() => {
@@ -47,30 +52,31 @@ export default function VerifyPhone() {
   };
 
   const resend = async () => {
+    if (resending) return;
     edit('');
+    setResending(true);
     try {
-      const sent = await apiRequest<{ resendInSeconds: number }>('/v1/patient/auth/otp/request', {
-        method: 'POST',
-        body: { mobile: phone },
-      });
-      setSecondsLeft(sent.resendInSeconds);
+      await sendCode(phone, { resend: true });
+      setSecondsLeft(RESEND_SECONDS);
       toast('A new code was sent by SMS.');
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(failureMessage(failure));
+    } finally {
+      setResending(false);
     }
   };
 
-  const verify = async () => {
-    if (code.length < CODE_LENGTH) {
-      setError('Enter all 6 digits of the code.');
-      return;
-    }
+  const signInWithCode = async (entered: string) => {
+    if (busy.current) return;
+    busy.current = true;
     setVerifying(true);
     try {
-      const result = await apiRequest<Verified>('/v1/patient/auth/otp/verify', {
+      const idToken = await confirmCode(phone, entered);
+      const result = await apiRequest<Verified>('/v1/patient/auth/phone', {
         method: 'POST',
-        body: { mobile: phone, code, ...deviceDetails() },
+        body: { idToken, ...deviceDetails() },
       });
+      await endPhoneVerification();
       // The server decides: a known number signs in, a new one creates its account.
       if (result.status === 'registration_required') {
         setRegistrationToken(result.registrationToken);
@@ -81,12 +87,25 @@ export default function VerifyPhone() {
       router.dismissAll();
       router.replace(result.account.dateOfBirth ? '/home' : '/about-you');
     } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 'PHONE_PROOF_INVALID') await endPhoneVerification();
       setCode('');
-      setError(errorMessage(failure));
+      setError(failureMessage(failure));
     } finally {
+      busy.current = false;
       setVerifying(false);
     }
   };
+
+  const verify = () => {
+    if (code.length < CODE_LENGTH) {
+      setError('Enter all 6 digits of the code.');
+      return;
+    }
+    void signInWithCode(code);
+  };
+
+  const verifiedByPhone = useEffectEvent(() => void signInWithCode(code));
+  useEffect(() => onPhoneVerified(phone, () => verifiedByPhone()), [phone]);
 
   return (
     <View className="flex-1 bg-white">
@@ -159,9 +178,9 @@ export default function VerifyPhone() {
               </Text>
             </Text>
           ) : (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={resend}>
+            <Pressable accessibilityRole="button" disabled={resending} hitSlop={8} onPress={resend}>
               <Text className="font-pj-bd text-[14px] leading-5 text-ink underline">
-                Resend code via SMS
+                {resending ? 'Sending a new code…' : 'Resend code via SMS'}
               </Text>
             </Pressable>
           )}
@@ -177,7 +196,7 @@ export default function VerifyPhone() {
             </Text>
           </Pressable>
           <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.55px] text-muted">
-            Code expires in 5 min
+            Code expires shortly
           </Text>
         </View>
 

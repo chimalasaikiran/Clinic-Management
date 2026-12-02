@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "594251460179",
+    "project_id": "clinicos-fbe91",
+    "storage_bucket": "clinicos-fbe91.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:594251460179:android:05c0df5ab2cbb65d28e0a6",
+        "android_client_info": {
+          "package_name": "com.clinicos.patient"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXfF1N7KKnhOqEJU1KDtT0OZ45nwBOzDw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:594251460179:android:676fd26152dd742028e0a6",
+        "android_client_info": {
+          "package_name": "com.clinicos.staff"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXfF1N7KKnhOqEJU1KDtT0OZ45nwBOzDw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

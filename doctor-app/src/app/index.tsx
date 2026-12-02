@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { apiRequest, ApiError, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { deviceName } from '@/lib/device';
+import { phoneAuthMessage, sendCode } from '@/lib/phoneAuth';
 import { isMobileNumber } from '@/lib/validation';
 import { homeOf } from '@/data/staff';
 import { useSession } from '@/state/SessionState';
@@ -65,6 +66,7 @@ export default function SignIn() {
         body: { mobile: digits, password, deviceName: deviceName() },
       });
       signInDraft.set({ mobile: digits, password });
+      await sendCode(digits);
       router.push({ pathname: '/verify', params: { ticket: sent.ticket, sentTo: sent.sentTo } });
     } catch (error) {
       const code = error instanceof ApiError ? error.code : '';
@@ -74,7 +76,7 @@ export default function SignIn() {
       } else if (code === 'MOBILE_SHARED') {
         setErrors({ phone: errorMessage(error), password: '' });
       } else {
-        setErrors({ phone: '', password: errorMessage(error) });
+        setErrors({ phone: '', password: error instanceof ApiError ? errorMessage(error) : phoneAuthMessage(error) });
       }
     } finally {
       setLoading(false);

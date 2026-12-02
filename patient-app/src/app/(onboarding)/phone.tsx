@@ -9,8 +9,8 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
 import { Keypad } from '@/features/onboarding/Keypad';
-import { apiRequest, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { phoneAuthMessage, sendCode } from '@/lib/phoneAuth';
 import { formatMobile, isMobileNumber } from '@/lib/validation';
 import { useOnboarding } from '@/state/OnboardingState';
 
@@ -44,10 +44,10 @@ export default function MobileNumber() {
     }
     setSending(true);
     try {
-      await apiRequest('/v1/patient/auth/otp/request', { method: 'POST', body: { mobile: phone } });
+      await sendCode(phone);
       router.push('/verify');
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError(phoneAuthMessage(failure));
     } finally {
       setSending(false);
     }
