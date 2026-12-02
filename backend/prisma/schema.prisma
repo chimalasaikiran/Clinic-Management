@@ -4197,20 +4197,16 @@ model PatientAccount {
   @@map("patient_accounts")
 }
 
-// One-time sign-in codes, and the short-lived ticket that lets a verified new number create an account.
-model PatientOtp {
-  id         String    @id @default(uuid(7)) @db.Uuid
-  mobile     String    @db.VarChar(10)
-  codeHash   String    @map("code_hash") @db.Char(64)
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
-  attempts   Int       @default(0)
-  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(6)
-  ticketHash String?   @unique @map("ticket_hash") @db.Char(64)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+// The short-lived, single-use ticket that lets a newly verified mobile number create an account.
+model PatientRegistrationTicket {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  mobile     String   @db.VarChar(10)
+  ticketHash String   @unique @map("ticket_hash") @db.Char(64)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  @@index([mobile, createdAt(sort: Desc)])
   @@index([expiresAt])
-  @@map("patient_otps")
+  @@map("patient_registration_tickets")
 }
 
 model PatientSession {
@@ -4424,17 +4420,15 @@ model SupportMessage {
   @@map("support_messages")
 }
 
-// The second step of signing in to the staff app: a code sent by SMS to the mobile on the staff record, after the
-// password was right. The app holds a random ticket for it; only hashes are stored.
+// The second step of signing in to the staff app: after the password, Firebase must verify the mobile on the staff
+// record. The app holds a random ticket for this step; only its hash is stored.
 model StaffAppChallenge {
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
   mobile     String    @db.VarChar(10)
   ticketHash String    @unique @map("ticket_hash") @db.Char(64)
-  codeHash   String    @map("code_hash") @db.Char(64)
   deviceName String    @map("device_name") @db.VarChar(120)
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
-  attempts   Int       @default(0)
   consumedAt DateTime? @map("consumed_at") @db.Timestamptz(6)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 

@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common'
 import request from 'supertest'
 import { inject } from 'vitest'
 import { createTestApp } from '../../src/app.factory'
+import { phoneIdentity, PhoneIdentityVerifier } from '../../src/common/firebase/phone-identity'
 import { MailMessage, MailSender } from '../../src/common/mail/mail.service'
 import { loadEnv } from '../../src/config/env'
 import { PrismaService } from '../../src/database/prisma.service'
@@ -51,6 +52,17 @@ export class CaptureMailSender extends MailSender {
   }
 }
 
+// Stands in for the proof Firebase gives after it has checked an SMS code. The real claim rules (phone sign-in, Indian
+// number, how old the proof is) still apply; only Google's signature is left out.
+export const phoneProof = (mobile: string, verifiedAt = Date.now()) => `proof:${mobile}:${verifiedAt}`
+
+export class FakePhoneVerifier extends PhoneIdentityVerifier {
+  async verify(idToken: string) {
+    const [, mobile, verifiedAt] = /^proof:(\d{10}):(\d+)$/.exec(idToken) ?? []
+    return phoneIdentity({ phone_number: mobile ? `+91${mobile}` : undefined, auth_time: Math.floor(Number(verifiedAt) / 1000), firebase: { sign_in_provider: 'phone' } } as never)
+  }
+}
+
 // A browser: keeps cookies between requests and sends the admin panel's Origin, as fetch would.
 export type Browser = ReturnType<typeof request.agent>
 
@@ -64,7 +76,7 @@ export interface TestContext {
 // `overrides` replace further providers, for example the messaging transport with fake WhatsApp / SMS / email.
 export async function startApp(overrides: Array<{ provide: unknown; useValue: unknown }> = []): Promise<TestContext> {
   const mail = new CaptureMailSender()
-  const app = await createTestApp(testEnv(), [{ provide: MailSender, useValue: mail }, ...overrides])
+  const app = await createTestApp(testEnv(), [{ provide: MailSender, useValue: mail }, { provide: PhoneIdentityVerifier, useValue: new FakePhoneVerifier() }, ...overrides])
   return {
     app,
     mail,
@@ -79,7 +91,7 @@ export async function stopApp(ctx: TestContext) {
 
 export async function resetState(ctx: TestContext) {
   await ctx.prisma.$executeRaw`
-    truncate table staff_app_challenges, support_messages, support_tickets, refill_requests, notifications, saved_clinics, patient_consents, patient_link_codes, patient_links, patient_sessions, patient_otps, patient_accounts,
+    truncate table staff_app_challenges, support_messages, support_tickets, refill_requests, notifications, saved_clinics, patient_consents, patient_link_codes, patient_links, patient_sessions, patient_registration_tickets, patient_accounts,
       insurance_agreement_branches, insurance_agreements, insurance_documents, insurance_partners, department_branches, departments, branch_closures, branch_hours,
       escalations, review_notes, review_responses, reviews, special_hours, branch_profiles, content_events, content_publications, content_posts, content_templates, media_assets, growth_integrations,
       workflow_runs, workflows, broadcast_recipients, campaign_broadcasts, campaign_events, campaign_spend, campaigns, audience_versions, audiences,

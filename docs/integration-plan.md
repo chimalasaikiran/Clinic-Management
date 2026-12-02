@@ -184,7 +184,7 @@ All changes are additive migrations. IDs are UUIDv7, times are `timestamptz`, an
 | Table | Key columns | Rules |
 | --- | --- | --- |
 | `patient_accounts` | mobile, full_name, email, date_of_birth, gender, blood_group, address fields, emergency contact, language, photo_media_id, status, deleted_at | unique mobile among live accounts |
-| `patient_otps` | mobile_hash, code_hash, purpose, expires_at, attempts, consumed_at | rate-limited by number and IP; codes stored hashed |
+| `patient_registration_tickets` | mobile, ticket_hash, expires_at | single use; no codes are stored (Firebase checks them) |
 | `patient_sessions` | account_id, token_hash, device_name, platform, last_seen_at, expires_at, revoked_at | unique token_hash |
 | `patient_links` | account_id, org_id, patient_id, status, method, verified_at, revoked_by | unique (account_id, patient_id); one active link per patient |
 | `patient_link_codes` | patient_id, code_hash, expires_at, used_at, issued_by | single use |
@@ -241,7 +241,7 @@ Conventions stay as today: `/v1`, Zod validation, `{ data }` or `{ error: { code
 
 | Area | Routes |
 | --- | --- |
-| Auth | `POST otp/request`, `POST otp/verify`, `POST register`, `POST logout`, `GET sessions`, `DELETE sessions/:id`, `POST sessions/revoke-others` |
+| Auth | `POST phone`, `POST register`, `POST logout`, `GET sessions`, `DELETE sessions/:id`, `POST sessions/revoke-others` |
 | Profile | `GET/PATCH me`, `PUT/DELETE me/photo`, `GET/PUT consents`, `DELETE me` (account deletion request) |
 | Clinic links | `GET links`, `POST links/code`, `DELETE links/:id` |
 | Discovery | `GET clinics`, `GET clinics/:branchId`, `GET clinics/:branchId/services`, `PUT/DELETE clinics/:branchId/saved` |
@@ -355,7 +355,7 @@ Built with the existing components, fonts, colours and navigation pattern.
 ## 7. Security
 
 - Server-side authorisation on every route; tests that try to cross patients, organisations, branches and realms.
-- OTP: 6 digits, 5 minutes, 5 attempts, limits per number and IP, identical responses whether or not an account exists.
+- Phone codes: sent, limited and checked by Firebase Authentication. The API accepts only a fresh, signed Firebase phone token, and limits sign-ins per number and IP.
 - Linking: a phone number alone never opens a record, because families share numbers. See decision D2.
 - Audit entries for patient-record reads from the staff app, and for link, consent and session changes.
 - Uploads: type and size checks; private media served only through authorised or short-lived signed links.

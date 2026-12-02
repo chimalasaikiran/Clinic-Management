@@ -1,30 +1,14 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { LiveEvent, LiveService } from '../../src/common/realtime/live.service'
-import { SmsSender } from '../../src/common/sms/sms.service'
 import { addDays, localDate } from '../../src/modules/scheduling/clinic-time'
-import { createOwner, resetState, startApp, stopApp, TestContext } from './helpers'
+import { createOwner, phoneProof, resetState, startApp, stopApp, TestContext } from './helpers'
 
-class CaptureSmsSender extends SmsSender {
-  private readonly codes = new Map<string, string>()
-
-  async sendCode(mobile: string, code: string) {
-    this.codes.set(mobile, code)
-  }
-
-  code(mobile: string) {
-    const code = this.codes.get(mobile)
-    if (!code) throw new Error(`No code sent to ${mobile}`)
-    return code
-  }
-}
-
-const sms = new CaptureSmsSender()
 let ctx: TestContext
 let baseUrl: string
 
 beforeAll(async () => {
-  ctx = await startApp([{ provide: SmsSender, useValue: sms }])
+  ctx = await startApp()
   // A real port, for the event streams: a stream never ends, so it cannot be read through supertest.
   await ctx.app.listen(0)
   baseUrl = (await ctx.app.getUrl()).replace('[::1]', '127.0.0.1')
@@ -52,8 +36,7 @@ function phone(token?: string) {
 }
 
 async function signUp(mobile = MOBILE, fullName = 'Asha Rao', profile: Record<string, string> | null = { dateOfBirth: BIRTH, gender: 'female', pinCode: '500084' }) {
-  await phone().post('/v1/patient/auth/otp/request').send({ mobile }).expect(202)
-  const verified = await phone().post('/v1/patient/auth/otp/verify').send({ mobile, code: sms.code(mobile), deviceName: 'Test phone' }).expect(200)
+  const verified = await phone().post('/v1/patient/auth/phone').send({ idToken: phoneProof(mobile), deviceName: 'Test phone' }).expect(200)
   const res = await phone()
     .post('/v1/patient/auth/register')
     .send({ registrationToken: verified.body.data.registrationToken, fullName, email: 'asha@example.com', password: 'Patient#2026' })

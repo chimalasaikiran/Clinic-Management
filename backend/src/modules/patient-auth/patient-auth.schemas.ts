@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { email, indianMobile, isoDate, optionalText, otpCode, personName } from '../../common/validation/validation'
+import { email, firebaseIdToken, indianMobile, isoDate, optionalText, personName } from '../../common/validation/validation'
 import { BLOOD_GROUPS } from '../patients/patients.schemas'
 
 const device = {
@@ -7,8 +7,7 @@ const device = {
   platform: z.enum(['ios', 'android', 'web']).default('android'),
 }
 
-export const otpRequestSchema = z.object({ mobile: indianMobile })
-export const otpVerifySchema = z.object({ mobile: indianMobile, code: otpCode, ...device })
+export const phoneSignInSchema = z.object({ idToken: firebaseIdToken, ...device })
 
 // The same rules the app's "Create Password" checklist shows.
 const patientPassword = z
@@ -73,7 +72,7 @@ export const redeemLinkCodeSchema = z.object({
     .pipe(z.string().regex(/^[A-HJ-NP-Z2-9]{8}$/, 'Enter the 8-character code from your clinic.')),
 })
 
-export type OtpVerifyInput = z.infer<typeof otpVerifySchema>
+export type PhoneSignInInput = z.infer<typeof phoneSignInSchema>
 export type RegisterPatientInput = z.infer<typeof registerPatientSchema>
 export type UpdatePatientProfileInput = z.infer<typeof updatePatientProfileSchema>
 export type ConsentInput = z.infer<typeof consentSchema>

@@ -1,29 +1,13 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { LiveEvent, LiveService } from '../../src/common/realtime/live.service'
-import { SmsSender } from '../../src/common/sms/sms.service'
 import { addDays, localDate } from '../../src/modules/scheduling/clinic-time'
-import { createOwner, resetState, startApp, stopApp, TestContext } from './helpers'
+import { createOwner, phoneProof, resetState, startApp, stopApp, TestContext } from './helpers'
 
-class CaptureSmsSender extends SmsSender {
-  private readonly codes = new Map<string, string>()
-
-  async sendCode(mobile: string, code: string) {
-    this.codes.set(mobile, code)
-  }
-
-  code(mobile: string) {
-    const code = this.codes.get(mobile)
-    if (!code) throw new Error(`No code sent to ${mobile}`)
-    return code
-  }
-}
-
-const sms = new CaptureSmsSender()
 let ctx: TestContext
 
 beforeAll(async () => {
-  ctx = await startApp([{ provide: SmsSender, useValue: sms }])
+  ctx = await startApp()
 })
 beforeEach(() => resetState(ctx))
 afterAll(() => stopApp(ctx))
@@ -41,8 +25,7 @@ function phone(token: string) {
 
 async function signUp(mobile: string, dateOfBirth: string, fullName = 'Ananya Sharma') {
   const anon = request(ctx.app.getHttpServer())
-  await anon.post('/v1/patient/auth/otp/request').send({ mobile }).expect(202)
-  const verified = await anon.post('/v1/patient/auth/otp/verify').send({ mobile, code: sms.code(mobile), deviceName: 'Test phone' }).expect(200)
+  const verified = await anon.post('/v1/patient/auth/phone').send({ idToken: phoneProof(mobile), deviceName: 'Test phone' }).expect(200)
   const res = await anon.post('/v1/patient/auth/register').send({ registrationToken: verified.body.data.registrationToken, fullName, email: 'ananya@example.com', password: 'Patient#2026' }).expect(201)
   const token = res.body.data.token as string
   await request(ctx.app.getHttpServer()).patch('/v1/patient/me').set('Authorization', `Bearer ${token}`).send({ dateOfBirth }).expect(200)

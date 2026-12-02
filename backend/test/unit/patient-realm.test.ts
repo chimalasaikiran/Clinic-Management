@@ -100,8 +100,8 @@ describe('patient and staff realms', () => {
     for (const header of [undefined, '', TOKEN, 'Bearer short', `Basic ${TOKEN}`, `Bearer ${TOKEN} extra`]) expect(bearerToken(header)).toBeNull()
   })
 
-  it('validates a sign-in number before doing anything else', async () => {
-    const response = await http().post('/v1/patient/auth/otp/request').send({ mobile: '12345' }).expect(400)
+  it('validates a phone sign-in before doing anything else', async () => {
+    const response = await http().post('/v1/patient/auth/phone').send({}).expect(400)
     expect(response.body.error.code).toBe('VALIDATION_FAILED')
   })
 })

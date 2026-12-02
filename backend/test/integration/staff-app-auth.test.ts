@@ -1,27 +1,11 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { SmsSender } from '../../src/common/sms/sms.service'
-import { createOwner, PASSWORD, resetState, startApp, stopApp, TestContext, WEB_ORIGIN } from './helpers'
+import { createOwner, PASSWORD, phoneProof, resetState, startApp, stopApp, TestContext, WEB_ORIGIN } from './helpers'
 
-class CaptureSmsSender extends SmsSender {
-  readonly sent: Array<{ mobile: string; code: string }> = []
-
-  async sendCode(mobile: string, code: string) {
-    this.sent.push({ mobile, code })
-  }
-
-  last(mobile: string) {
-    const entry = [...this.sent].reverse().find((item) => item.mobile === mobile)
-    if (!entry) throw new Error(`No code sent to ${mobile}`)
-    return entry.code
-  }
-}
-
-const sms = new CaptureSmsSender()
 let ctx: TestContext
 
 beforeAll(async () => {
-  ctx = await startApp([{ provide: SmsSender, useValue: sms }])
+  ctx = await startApp()
 })
 beforeEach(() => resetState(ctx))
 afterAll(() => stopApp(ctx))
@@ -45,18 +29,18 @@ async function staffMember(email = 'owner@aura.test', mobile = MOBILE) {
 
 async function signIn(mobile = MOBILE, password = PASSWORD) {
   const login = await phone().post('/v1/auth/app/login').send({ mobile, password, deviceName: 'Test phone' }).expect(200)
-  const verified = await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, code: sms.last(mobile) }).expect(200)
+  const verified = await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, idToken: phoneProof(mobile) }).expect(200)
   return verified.body.data as { token: string; memberships: Array<{ organisation: { id: string }; permissions: string[] }> }
 }
 
 describe('staff app sign-in', () => {
-  it('takes mobile, password and an SMS code, and returns a bearer session that works on staff routes', async () => {
+  it('takes mobile, password and a verified phone, and returns a bearer session that works on staff routes', async () => {
     const { orgId } = await staffMember()
     const login = await phone().post('/v1/auth/app/login').send({ mobile: MOBILE, password: PASSWORD, deviceName: 'Pixel 9' }).expect(200)
-    expect(login.body.data).toMatchObject({ sentTo: '98••••••02', expiresInSeconds: 300 })
+    expect(login.body.data).toMatchObject({ sentTo: '98••••••02', expiresInSeconds: 600 })
     expect(login.headers['set-cookie']).toBeUndefined()
 
-    const verified = await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, code: sms.last(MOBILE) }).expect(200)
+    const verified = await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, idToken: phoneProof(MOBILE) }).expect(200)
     const { token, memberships } = verified.body.data
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/)
     expect(memberships[0]).toMatchObject({ organisation: { id: orgId }, permissions: expect.arrayContaining(['bookings.create']) })
@@ -67,8 +51,8 @@ describe('staff app sign-in', () => {
     const sessions = (await phone().get('/v1/auth/sessions').set('Authorization', `Bearer ${token}`).expect(200)).body.data
     expect(sessions).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'app', deviceName: 'Pixel 9' })]))
 
-    // The code works once.
-    await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, code: sms.last(MOBILE) }).expect(400)
+    // The sign-in step works once.
+    await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, idToken: phoneProof(MOBILE) }).expect(400)
   })
 
   it('keeps app tokens and browser cookies apart', async () => {
@@ -83,18 +67,33 @@ describe('staff app sign-in', () => {
     expect((await phone().post('/v1/auth/app/login').set('Origin', WEB_ORIGIN).send({ mobile: MOBILE, password: PASSWORD }).expect(403)).body.error.code).toBe('APP_ONLY')
   })
 
-  it('refuses a wrong password, an unknown number and repeated wrong codes, without sending a code', async () => {
+  it('refuses a wrong password and an unknown number without starting a sign-in', async () => {
     await staffMember()
-    const before = sms.sent.length
     expect((await phone().post('/v1/auth/app/login').send({ mobile: MOBILE, password: 'not-the-password' }).expect(401)).body.error.code).toBe('INVALID_CREDENTIALS')
     await phone().post('/v1/auth/app/login').send({ mobile: '9876500099', password: PASSWORD }).expect(401)
-    expect(sms.sent.length).toBe(before)
+    expect(await ctx.prisma.staffAppChallenge.count()).toBe(0)
+  })
 
-    const login = await phone().post('/v1/auth/app/login').send({ mobile: MOBILE, password: PASSWORD }).expect(200)
-    const right = sms.last(MOBILE)
-    const wrong = right === '111111' ? '222222' : '111111'
-    for (let attempt = 0; attempt < 5; attempt += 1) await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, code: wrong }).expect(400)
-    expect((await phone().post('/v1/auth/app/verify').send({ ticket: login.body.data.ticket, code: right }).expect(400)).body.error.code).toBe('CODE_INVALID')
+  it('needs proof of the staff mobile, newer than the password step, on an unexpired sign-in', async () => {
+    await staffMember()
+    const start = async () => (await phone().post('/v1/auth/app/login').send({ mobile: MOBILE, password: PASSWORD }).expect(200)).body.data.ticket as string
+    const attempt = (ticket: string, idToken: string) => phone().post('/v1/auth/app/verify').send({ ticket, idToken })
+
+    const ticket = await start()
+    // Someone else's verified phone is no use, and neither is a proof from before the password was entered.
+    expect((await attempt(ticket, phoneProof('9876500099')).expect(400)).body.error.code).toBe('SIGN_IN_EXPIRED')
+    expect((await attempt(ticket, phoneProof(MOBILE, Date.now() - 2 * 60_000)).expect(400)).body.error.code).toBe('SIGN_IN_EXPIRED')
+    expect((await attempt(ticket, 'not-a-token').expect(400)).body.error.code).toBe('PHONE_PROOF_INVALID')
+    await attempt('x'.repeat(43), phoneProof(MOBILE)).expect(400)
+
+    // Asking for a new code replaces the earlier sign-in.
+    const newer = await start()
+    await attempt(ticket, phoneProof(MOBILE)).expect(400)
+    await ctx.prisma.staffAppChallenge.updateMany({ where: { consumedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } })
+    expect((await attempt(newer, phoneProof(MOBILE)).expect(400)).body.error.code).toBe('SIGN_IN_EXPIRED')
+
+    const results = await Promise.all([start()]).then(([last]) => Promise.all([attempt(last!, phoneProof(MOBILE)), attempt(last!, phoneProof(MOBILE))]))
+    expect(results.map((res) => res.status).sort()).toEqual([200, 400])
   })
 
   it('refuses a number shared by two accounts, and ends the session on sign-out', async () => {

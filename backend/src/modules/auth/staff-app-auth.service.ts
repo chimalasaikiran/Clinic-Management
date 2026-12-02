@@ -3,10 +3,10 @@ import { z } from 'zod'
 import { AuditService } from '../../common/audit/audit.service'
 import { badRequest, conflict, forbidden, tooManyRequests, unauthorized } from '../../common/errors/app-error'
 import { RateLimitService } from '../../common/security/rate-limit.service'
-import { SmsService } from '../../common/sms/sms.service'
-import { generateCode, generateToken, hashesMatch, keyedHash } from '../../common/utils/crypto'
+import { PhoneIdentityVerifier } from '../../common/firebase/phone-identity'
+import { generateToken, keyedHash } from '../../common/utils/crypto'
 import type { ClientInfo } from '../../common/utils/request'
-import { indianMobile } from '../../common/validation/validation'
+import { firebaseIdToken, indianMobile } from '../../common/validation/validation'
 import { ENV, Env } from '../../config/env'
 import { PrismaService } from '../../database/prisma.service'
 import { UsersRepository } from '../users/users.repository'
@@ -15,8 +15,10 @@ import { LOGIN_LOCK } from './auth.limits'
 import { PasswordService } from './password.service'
 import { SessionService } from './session.service'
 
-const CODE_TTL_MS = 5 * 60_000
-const MAX_ATTEMPTS = 5
+// How long the person has, after their password, to receive the SMS and enter the code.
+const CHALLENGE_TTL_MS = 10 * 60_000
+// The phone proof must come after the password step; this allows for the two clocks differing.
+const CLOCK_SKEW_MS = 60_000
 
 const MINUTE = 60
 export const STAFF_APP_LIMITS = {
@@ -27,15 +29,16 @@ export const STAFF_APP_LIMITS = {
 
 const deviceName = z.string().trim().min(1).max(120).catch('Phone')
 export const staffAppLoginSchema = z.object({ mobile: indianMobile, password: z.string().min(1, 'Enter your password.').max(200), deviceName })
-export const staffAppVerifySchema = z.object({ ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Start signing in again.'), code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.') })
+export const staffAppVerifySchema = z.object({ ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Start signing in again.'), idToken: firebaseIdToken })
 
 const invalidCredentials = () => unauthorized('INVALID_CREDENTIALS', 'Mobile number or password is incorrect.')
-const invalidCode = () => badRequest('CODE_INVALID', 'That code is incorrect or has expired. Sign in again to get a new one.')
+const signInExpired = () => badRequest('SIGN_IN_EXPIRED', 'This sign-in has expired. Request a new code.')
 
 export const maskMobile = (mobile: string) => `${mobile.slice(0, 2)}••••••${mobile.slice(-2)}`
 
-// Signing in to the staff app: the mobile on the person's staff record and their password, then a code sent by SMS
-// to that mobile. Only then is an app session (a bearer token, never a cookie) issued.
+// Signing in to the staff app: the mobile on the person's staff record and their password, then proof from Firebase
+// that the person received an SMS code on that mobile. Only then is an app session (a bearer token, never a cookie)
+// issued.
 @Injectable()
 export class StaffAppAuthService {
   constructor(
@@ -44,7 +47,7 @@ export class StaffAppAuthService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly auth: AuthService,
-    private readonly sms: SmsService,
+    private readonly phones: PhoneIdentityVerifier,
     private readonly limits: RateLimitService,
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
@@ -82,31 +85,28 @@ export class StaffAppAuthService {
     if (user.status !== 'active') throw forbidden('ACCOUNT_DISABLED', 'This account is disabled. Contact your clinic administrator.')
     if (!user.emailVerifiedAt) throw forbidden('EMAIL_NOT_VERIFIED', 'Verify your email address in the ClinicOS admin panel first.')
 
-    const code = generateCode()
     const ticket = generateToken()
     await this.prisma.transaction(async (tx) => {
-      // A new code replaces any earlier one for this person.
+      // A new sign-in replaces any earlier unfinished one for this person.
       await tx.staffAppChallenge.updateMany({ where: { userId: user.id, consumedAt: null }, data: { consumedAt: new Date() } })
       await tx.staffAppChallenge.create({
-        data: { userId: user.id, mobile: input.mobile, ticketHash: this.hash('ticket', ticket), codeHash: this.hash('code', `${ticket}:${code}`), deviceName: input.deviceName, expiresAt: new Date(Date.now() + CODE_TTL_MS) },
+        data: { userId: user.id, mobile: input.mobile, ticketHash: this.ticketHash(ticket), deviceName: input.deviceName, expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS) },
       })
     })
-    await this.sms.sendCode(input.mobile, code)
-    return { ticket, sentTo: maskMobile(input.mobile), expiresInSeconds: CODE_TTL_MS / 1000 }
+    return { ticket, sentTo: maskMobile(input.mobile), expiresInSeconds: CHALLENGE_TTL_MS / 1000 }
   }
 
   async verify(input: z.infer<typeof staffAppVerifySchema>, client: ClientInfo) {
     await this.limits.consume(STAFF_APP_LIMITS.verifyIp, client.ip ?? 'unknown')
-    const ticketHash = this.hash('ticket', input.ticket)
+    const proof = await this.phones.verify(input.idToken)
+    const ticketHash = this.ticketHash(input.ticket)
     const session = await this.prisma.transaction(async (tx) => {
-      // Locks the challenge so two guesses at once cannot both count as the last allowed attempt.
+      // Locks the challenge so two requests at once cannot both start a session from it.
       const rows = await tx.$queryRaw<Array<{ id: string }>>`select id from staff_app_challenges where ticket_hash = ${ticketHash} for update`
       const challenge = rows[0] ? await tx.staffAppChallenge.findUnique({ where: { id: rows[0].id } }) : null
-      if (!challenge || challenge.consumedAt || challenge.expiresAt.getTime() <= Date.now() || challenge.attempts >= MAX_ATTEMPTS) return null
-      if (!hashesMatch(challenge.codeHash, this.hash('code', `${input.ticket}:${input.code}`))) {
-        await tx.staffAppChallenge.update({ where: { id: challenge.id }, data: { attempts: { increment: 1 } } })
-        return null
-      }
+      if (!challenge || challenge.consumedAt || challenge.expiresAt.getTime() <= Date.now()) return null
+      // The proof must be for this person's staff mobile, and newer than their password step.
+      if (proof.mobile !== challenge.mobile || proof.verifiedAt.getTime() < challenge.createdAt.getTime() - CLOCK_SKEW_MS) return null
       await tx.staffAppChallenge.update({ where: { id: challenge.id }, data: { consumedAt: new Date() } })
       const user = await tx.user.findUniqueOrThrow({ where: { id: challenge.userId }, select: { id: true, status: true } })
       if (user.status !== 'active') throw forbidden('ACCOUNT_DISABLED', 'This account is disabled. Contact your clinic administrator.')
@@ -115,11 +115,11 @@ export class StaffAppAuthService {
       await this.audit.record({ action: 'auth.app_signed_in', entityType: 'user', entityId: user.id, actorUserId: user.id, details: { sessionId: started.sessionId, device: challenge.deviceName } }, client, tx)
       return { ...started, userId: user.id }
     })
-    if (!session) throw invalidCode()
+    if (!session) throw signInExpired()
     return { token: session.token, expiresAt: session.expiresAt.toISOString(), ...(await this.auth.sessionPayload(session.userId)) }
   }
 
-  private hash(kind: 'ticket' | 'code', value: string) {
-    return keyedHash(this.env.TOKEN_PEPPER, `staff-app-${kind}:${value}`)
+  private ticketHash(ticket: string) {
+    return keyedHash(this.env.TOKEN_PEPPER, `staff-app-ticket:${ticket}`)
   }
 }

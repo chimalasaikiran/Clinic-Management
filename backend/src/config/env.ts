@@ -47,10 +47,11 @@ const schema = z
     EMAILJS_PUBLIC_KEY: z.string().optional(),
     EMAILJS_PRIVATE_KEY: z.string().optional(),
 
-    // Patient app sign-in codes (MSG91 Flow with a DLT template that takes the code as var1). Without them, codes are
-    // printed to the console in development and patient sign-in answers "not set up" in production.
-    MSG91_AUTH_KEY: z.string().optional(),
-    MSG91_OTP_TEMPLATE_ID: z.string().optional(),
+    // Phone sign-in for both apps: the Firebase project that sends and checks the SMS codes. The API uses the id to check
+    // the tokens that project signs. Without it, app sign-in answers "not set up".
+    FIREBASE_PROJECT_ID: z.string().regex(/^[a-z][a-z0-9-]{4,29}$/, 'is the project ID from the Firebase console, such as my-clinic-1a2b3').optional(),
+    // Development only: the local Firebase Authentication emulator, whose tokens are not signed.
+    FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
     // Patient app sessions: how long an unused phone stays signed in, and the most any sign-in lasts.
     // Staff app sessions: long enough for a shift, short enough that a lost phone stops working within days.
     STAFF_APP_SESSION_IDLE_HOURS: z.coerce.number().int().min(1).max(72).default(12),
@@ -90,16 +91,14 @@ const schema = z
 
     if (env.COOKIE_SAMESITE === 'none' && !env.COOKIE_SECURE) problem('COOKIE_SAMESITE', '"none" requires COOKIE_SECURE=true')
 
-    if (Boolean(env.MSG91_AUTH_KEY) !== Boolean(env.MSG91_OTP_TEMPLATE_ID)) {
-      problem(env.MSG91_AUTH_KEY ? 'MSG91_OTP_TEMPLATE_ID' : 'MSG91_AUTH_KEY', 'is required when the other MSG91_ setting is set')
-    }
-
     const emailJs = EMAILJS_KEYS.filter((key) => env[key])
     if (emailJs.length > 0 && emailJs.length < EMAILJS_KEYS.length) {
       for (const key of EMAILJS_KEYS) if (!env[key]) problem(key, 'is required when any EMAILJS_ setting is set')
     }
     if (env.NODE_ENV !== 'production') return
 
+    // With the emulator variable set, the Firebase library accepts unsigned tokens: anyone could claim any number.
+    if (env.FIREBASE_AUTH_EMULATOR_HOST) problem('FIREBASE_AUTH_EMULATOR_HOST', 'must not be set in production')
     if (!env.COOKIE_SECURE) problem('COOKIE_SECURE', 'must be true in production')
     if (emailJs.length === 0) {
       if (!env.SMTP_URL) problem('SMTP_URL', 'is required in production (or configure the EMAILJS_ settings)')

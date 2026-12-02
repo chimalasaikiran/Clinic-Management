@@ -1,27 +1,11 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { SmsSender } from '../../src/common/sms/sms.service'
-import { createOwner, resetState, startApp, stopApp, TestContext } from './helpers'
+import { createOwner, phoneProof, resetState, startApp, stopApp, TestContext } from './helpers'
 
-class CaptureSmsSender extends SmsSender {
-  private readonly codes = new Map<string, string>()
-
-  async sendCode(mobile: string, code: string) {
-    this.codes.set(mobile, code)
-  }
-
-  code(mobile: string) {
-    const code = this.codes.get(mobile)
-    if (!code) throw new Error(`No code sent to ${mobile}`)
-    return code
-  }
-}
-
-const sms = new CaptureSmsSender()
 let ctx: TestContext
 
 beforeAll(async () => {
-  ctx = await startApp([{ provide: SmsSender, useValue: sms }])
+  ctx = await startApp()
 })
 beforeEach(() => resetState(ctx))
 afterAll(() => stopApp(ctx))
@@ -45,8 +29,7 @@ function phone(token?: string) {
 }
 
 async function verify(mobile: string) {
-  await phone().post('/v1/patient/auth/otp/request').send({ mobile }).expect(202)
-  const res = await phone().post('/v1/patient/auth/otp/verify').send({ mobile, code: sms.code(mobile), deviceName: 'Test phone' }).expect(200)
+  const res = await phone().post('/v1/patient/auth/phone').send({ idToken: phoneProof(mobile), deviceName: 'Test phone' }).expect(200)
   return res.body.data
 }
 
@@ -84,7 +67,7 @@ const setBirthDate = (token: string, dateOfBirth: string) => phone(token).patch(
 const linkedNames = async (token: string) => (await phone(token).get('/v1/patient/links').expect(200)).body.data.map((link: { patientName: string }) => link.patientName)
 
 describe('patient sign-in', () => {
-  it('registers a new number, then signs it in again with a code', async () => {
+  it('registers a new verified number, then signs it in again', async () => {
     const token = await signUp(MOBILE)
     const me = (await phone(token).get('/v1/patient/me').expect(200)).body.data
     expect(me).toMatchObject({ mobile: MOBILE, fullName: 'Asha Rao', dateOfBirth: null })
@@ -103,24 +86,26 @@ describe('patient sign-in', () => {
     expect((await phone(token).get('/v1/patient/me').expect(401)).body.error.code).toBe('SESSION_INVALID')
   })
 
-  it('locks a code after five wrong attempts and lets a registration ticket be used once', async () => {
-    await phone().post('/v1/patient/auth/otp/request').send({ mobile: MOBILE }).expect(202)
-    const right = sms.code(MOBILE)
-    const wrong = right === '111111' ? '222222' : '111111'
-    for (let attempt = 0; attempt < 5; attempt += 1) await phone().post('/v1/patient/auth/otp/verify').send({ mobile: MOBILE, code: wrong }).expect(400)
-    await phone().post('/v1/patient/auth/otp/verify').send({ mobile: MOBILE, code: right }).expect(400)
-
-    const verified = await verify('9812345678')
+  it('refuses a missing, unverifiable or old phone proof, and lets a registration ticket be used once', async () => {
+    await phone().post('/v1/patient/auth/phone').send({}).expect(400)
+    for (const idToken of ['not-a-token', phoneProof(MOBILE, Date.now() - 6 * 60_000)]) {
+      expect((await phone().post('/v1/patient/auth/phone').send({ idToken }).expect(400)).body.error.code).toBe('PHONE_PROOF_INVALID')
+    }
+    // The number comes only from the proof: a number typed into the request is ignored.
+    const verified = (await phone().post('/v1/patient/auth/phone').send({ idToken: phoneProof('9812345678'), mobile: MOBILE }).expect(200)).body.data
     const account = { registrationToken: verified.registrationToken, fullName: 'Ravi', email: 'ravi@example.com', password: PASSWORD }
     await phone().post('/v1/patient/auth/register').send(account).expect(201)
+    expect((await ctx.prisma.patientAccount.findMany({ select: { mobile: true } })).map((row) => row.mobile)).toEqual(['9812345678'])
     expect((await phone().post('/v1/patient/auth/register').send(account).expect(400)).body.error.code).toBe('REGISTRATION_EXPIRED')
+    expect(await ctx.prisma.patientRegistrationTicket.count()).toBe(0)
   })
 
-  it('does not send a second code inside the resend wait', async () => {
-    await phone().post('/v1/patient/auth/otp/request').send({ mobile: MOBILE }).expect(202)
-    const again = await phone().post('/v1/patient/auth/otp/request').send({ mobile: MOBILE }).expect(202)
-    expect(again.body.data.resendInSeconds).toBeGreaterThan(0)
-    expect(await ctx.prisma.patientOtp.count()).toBe(1)
+  it('creates one account when two registrations race for the same ticket', async () => {
+    const verified = await verify(MOBILE)
+    const account = { registrationToken: verified.registrationToken, fullName: 'Asha Rao', email: 'asha@example.com', password: PASSWORD }
+    const results = await Promise.all([phone().post('/v1/patient/auth/register').send(account), phone().post('/v1/patient/auth/register').send(account)])
+    expect(results.map((res) => res.status).sort()).toEqual([201, 400])
+    expect(await ctx.prisma.patientAccount.count()).toBe(1)
   })
 
   it('keeps one patient out of another patient’s sessions', async () => {

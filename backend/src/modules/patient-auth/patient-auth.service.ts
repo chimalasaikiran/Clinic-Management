@@ -1,26 +1,26 @@
 import { Injectable } from '@nestjs/common'
 import { AuditService } from '../../common/audit/audit.service'
 import { badRequest, conflict } from '../../common/errors/app-error'
+import { PhoneIdentityVerifier } from '../../common/firebase/phone-identity'
 import { RateLimitService } from '../../common/security/rate-limit.service'
 import type { ClientInfo } from '../../common/utils/request'
 import { isUniqueViolation } from '../../database/prisma-errors'
 import { PrismaService } from '../../database/prisma.service'
 import { PasswordService } from '../auth/password.service'
 import { PatientAccountService } from './patient-account.service'
-import type { OtpVerifyInput, RegisterPatientInput } from './patient-auth.schemas'
+import type { PhoneSignInInput, RegisterPatientInput } from './patient-auth.schemas'
 import { PatientLinksService } from './patient-links.service'
-import { PatientOtpService } from './patient-otp.service'
+import { PatientRegistrationTickets } from './patient-registration-tickets.service'
 import { PatientSessionsService, patientSessionEnded } from './patient-sessions.service'
 import { PATIENT_LIMITS } from './patient.limits'
 
-const wrongCode = () => badRequest('CODE_INVALID', 'That code is incorrect or has expired. Request a new code.')
-
-// Sign-in by mobile number and one-time code, and account creation for a number seen for the first time.
+// Sign-in by a mobile number Firebase has verified, and account creation for a number seen for the first time.
 @Injectable()
 export class PatientAuthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly otp: PatientOtpService,
+    private readonly phones: PhoneIdentityVerifier,
+    private readonly tickets: PatientRegistrationTickets,
     private readonly sessions: PatientSessionsService,
     private readonly accounts: PatientAccountService,
     private readonly links: PatientLinksService,
@@ -29,24 +29,13 @@ export class PatientAuthService {
     private readonly audit: AuditService,
   ) {}
 
-  async requestCode(mobile: string, client: ClientInfo) {
-    await this.limits.consumeAll([
-      [PATIENT_LIMITS.codeIp, client.ip],
-      [PATIENT_LIMITS.codeMobile, mobile],
-    ])
-    return this.otp.send(mobile)
-  }
+  async signInWithPhone(input: PhoneSignInInput, client: ClientInfo) {
+    await this.limits.consumeAll([[PATIENT_LIMITS.verifyIp, client.ip]])
+    const { mobile } = await this.phones.verify(input.idToken)
+    await this.limits.consumeAll([[PATIENT_LIMITS.verifyMobile, mobile]])
 
-  async verifyCode(input: OtpVerifyInput, client: ClientInfo) {
-    await this.limits.consumeAll([
-      [PATIENT_LIMITS.verifyIp, client.ip],
-      [PATIENT_LIMITS.verifyMobile, input.mobile],
-    ])
-    const proof = await this.otp.consume(input.mobile, input.code)
-    if (!proof) throw wrongCode()
-
-    const account = await this.prisma.patientAccount.findUnique({ where: { mobile: input.mobile }, select: { id: true, status: true } })
-    if (!account) return { status: 'registration_required' as const, registrationToken: await this.otp.issueTicket(proof.id) }
+    const account = await this.prisma.patientAccount.findUnique({ where: { mobile }, select: { id: true, status: true } })
+    if (!account) return { status: 'registration_required' as const, registrationToken: await this.tickets.issue(mobile) }
     if (account.status !== 'active') throw patientSessionEnded.disabled()
 
     const session = await this.sessions.start(account.id, input, client)
@@ -61,7 +50,7 @@ export class PatientAuthService {
     const passwordHash = await this.passwords.hash(input.password)
     try {
       const { accountId, session } = await this.prisma.transaction(async (tx) => {
-        const mobile = await this.otp.claimTicket(input.registrationToken, tx)
+        const mobile = await this.tickets.claim(input.registrationToken, tx)
         if (!mobile) throw badRequest('REGISTRATION_EXPIRED', 'Your verification has expired. Verify your mobile number again.')
         const created = await tx.patientAccount.create({ data: { mobile, fullName: input.fullName, email: input.email, passwordHash }, select: { id: true } })
         await this.audit.record({ action: 'patient_app.registered', entityType: 'patient_account', entityId: created.id }, client, tx)

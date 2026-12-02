@@ -5,7 +5,7 @@ import { RateLimitService } from '../../common/security/rate-limit.service'
 import type { ClientInfo, PatientContext } from '../../common/utils/request'
 import { parse, uuid } from '../../common/validation/validation'
 import { PatientAccountService } from './patient-account.service'
-import { consentSchema, otpRequestSchema, otpVerifySchema, redeemLinkCodeSchema, registerPatientSchema, updatePatientProfileSchema } from './patient-auth.schemas'
+import { consentSchema, phoneSignInSchema, redeemLinkCodeSchema, registerPatientSchema, updatePatientProfileSchema } from './patient-auth.schemas'
 import { PatientAuthService } from './patient-auth.service'
 import { PatientLinksService } from './patient-links.service'
 import { PatientSessionsService } from './patient-sessions.service'
@@ -21,17 +21,10 @@ export class PatientAuthController {
   ) {}
 
   @PatientPublic()
-  @Post('otp/request')
-  @HttpCode(202)
-  async requestCode(@Body() body: unknown, @Client() client: ClientInfo) {
-    return { data: await this.auth.requestCode(parse(otpRequestSchema, body).mobile, client) }
-  }
-
-  @PatientPublic()
-  @Post('otp/verify')
+  @Post('phone')
   @HttpCode(200)
-  async verifyCode(@Body() body: unknown, @Client() client: ClientInfo) {
-    return { data: await this.auth.verifyCode(parse(otpVerifySchema, body), client) }
+  async phoneSignIn(@Body() body: unknown, @Client() client: ClientInfo) {
+    return { data: await this.auth.signInWithPhone(parse(phoneSignInSchema, body), client) }
   }
 
   @PatientPublic()

@@ -385,6 +385,48 @@ configured option at startup and logs which one is active:
 A failed send is logged (`Failed to send ...` with the provider's reason) but the API response stays the
 same, so it never reveals whether an email address has an account.
 
+### Phone sign-in (Firebase)
+
+Both phone apps verify a mobile number with Firebase Authentication. Firebase sends the SMS and checks the code; the
+API never sees or stores it. The app sends the resulting Firebase ID token to the API, which checks Google's signature,
+that it came from a phone sign-in, that the number is an Indian mobile and that the code was entered in the last 5
+minutes. The API then starts its own session, and the app signs out of Firebase.
+
+| Route | Body | Result |
+|---|---|---|
+| `POST /v1/patient/auth/phone` | `idToken`, `deviceName`, `platform` | a session, or a 30-minute single-use `registrationToken` for a new number |
+| `POST /v1/patient/auth/register` | `registrationToken` and the account details | the new account and a session |
+| `POST /v1/auth/app/login` | `mobile`, `password`, `deviceName` | a `ticket`, valid 10 minutes. No SMS is sent by the API |
+| `POST /v1/auth/app/verify` | `ticket`, `idToken` | a staff app session. The verified number must be the staff mobile, verified after the password step |
+
+Checking tokens needs only `FIREBASE_PROJECT_ID`; no service-account key is stored.
+
+**Firebase console, once:**
+
+1. Create a project. Switch it to the **Blaze** (pay as you go) plan: Firebase sends real SMS only on Blaze. Check
+   Google's current SMS price for India, and set a budget alert.
+2. Authentication, Sign-in method: turn on **Phone**.
+3. Authentication, Settings, **SMS region policy**: allow **India**. New projects allow no region, so no code is sent
+   until this is set.
+4. Add two Android apps, `com.clinicos.patient` and `com.clinicos.staff`, each with the SHA-1 **and** SHA-256
+   fingerprints of every key that signs it (debug, the cloud build key, and Google Play's key once published).
+   Download each `google-services.json` into its app folder.
+5. Add two iOS apps with the same ids. Download each `GoogleService-Info.plist` into its app folder.
+6. Project settings, Cloud Messaging: upload an **APNs authentication key** from the Apple Developer account. Without
+   it an iPhone shows a browser security check before each code.
+7. Put the project ID in `FIREBASE_PROJECT_ID`, in `backend.env` and in the Render service.
+
+For trials without SMS, add up to 10 fictional **phone numbers for testing** with fixed codes under the Phone provider.
+Do not use real people's numbers.
+
+**The local emulator** needs no Firebase account and sends nothing. Run
+`firebase emulators:start --only auth --project demo-clinicos` from a folder with a `firebase.json` that enables the
+Auth emulator on port 9099, set `FIREBASE_PROJECT_ID=demo-clinicos` and `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`
+for the API, and set `EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` for a development build of an app (the Android emulator
+reaches the computer at `10.0.2.2:9099`). Codes are listed at
+`http://127.0.0.1:9099/emulator/v1/projects/demo-clinicos/verificationCodes`. The emulator's tokens are not signed, so
+the API refuses to start in production with `FIREBASE_AUTH_EMULATOR_HOST` set.
+
 ### Deploying on Render
 
 Layout: the API at `https://api.<your-domain>` and the admin panel at `https://app.<your-domain>`. Both must be
@@ -483,6 +525,8 @@ version keeps serving. Never run `migrate dev` or `migrate reset` against the ma
 | `COOKIE_SAMESITE` | | `lax` | `lax`, `strict` or `none` (needs `COOKIE_SECURE=true`) |
 | `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY` | production (or SMTP) | | EmailJS delivery; all four together |
 | `SMTP_URL`, `MAIL_FROM` | production (or EmailJS) | | SMTP delivery; with neither option set, emails print to the console |
+| `FIREBASE_PROJECT_ID` | for app sign-in | | the Firebase project that verifies phone numbers (see Phone sign-in). Without it, app sign-in answers `503 PHONE_SIGN_IN_NOT_CONFIGURED` |
+| `FIREBASE_AUTH_EMULATOR_HOST` | | | development only: the local Firebase Auth emulator. Refused in production |
 | `TRUST_PROXY` | | `0` | number of proxies in front (set `1` behind a load balancer) |
 | `CLINIC_TIMEZONE` | | `Asia/Kolkata` | IANA zone used for appointment dates, slots and daily queue tokens |
 | `MESSAGING_SECRET_KEY` | to connect channels | | 32 random bytes, base64: encrypts each organisation's WhatsApp, SMS and email credentials. Changing it makes saved credentials unreadable |

@@ -38,6 +38,9 @@ export const personName = z.string({ error: 'Enter your full name.' }).trim().mi
 
 export const otpCode = z.string({ error: 'Enter the 6-digit code.' }).regex(/^\d{6}$/, 'Enter the 6-digit code.')
 
+// The signed token the app gets from Firebase once a phone number is verified.
+export const firebaseIdToken = z.string({ error: 'Verify your mobile number again.' }).min(1, 'Verify your mobile number again.').max(4096, 'Verify your mobile number again.')
+
 export const uuid = z.uuid('Invalid identifier.')
 
 // Signing in checks only presence and length: the strength rule applies when a password is set, and older
