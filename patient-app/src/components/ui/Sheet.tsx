@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
+import { useT } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -13,6 +14,7 @@ type Props = {
 
 /** Bottom sheet used for pickers, confirmations and detail previews. */
 export function Sheet({ visible, onClose, title, children }: Props) {
+  const { t } = useT();
   const { bottom } = useSafeAreaInsets();
   return (
     <Modal
@@ -21,10 +23,11 @@ export function Sheet({ visible, onClose, title, children }: Props) {
       animationType="slide"
       statusBarTranslucent
       onRequestClose={onClose}>
-      <View className="flex-1 justify-end">
+      {/* Lifts the sheet above the keyboard, which would otherwise cover its fields and buttons. */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('Close')}
           className="absolute inset-0 bg-black/40"
           onPress={onClose}
         />
@@ -40,7 +43,7 @@ export function Sheet({ visible, onClose, title, children }: Props) {
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

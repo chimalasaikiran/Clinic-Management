@@ -16,8 +16,10 @@ import { cn } from '@/lib/cn';
 import { dateTime } from '@/lib/dates';
 import { useSession } from '@/state/SessionState';
 import type { SupportTicket } from '@/types';
+import { useT } from '@/i18n';
 
 export default function HelpRequestThread() {
+  const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { call } = useSession();
   const ticket = useResource<SupportTicket>(`/v1/patient/support-tickets/${encodeURIComponent(id)}`, ['requests', 'app_access']);
@@ -29,7 +31,7 @@ export default function HelpRequestThread() {
   if (!data) {
     const missing = ticket.error?.code === 'NOT_FOUND' || ticket.error?.code === 'VALIDATION_FAILED';
     return (
-      <Screen inTabs header={<AppHeader title="Help Request" />}>
+      <Screen inTabs header={<AppHeader title={t('Help Request')} />}>
         {ticket.error ? (
           <ErrorState
             title={missing ? 'Request not found' : 'Could not load this request'}
@@ -66,18 +68,18 @@ export default function HelpRequestThread() {
       footer={
         data.status === 'resolved' ? (
           <View className="gap-2">
-            <Text className="text-center text-[12px] leading-[18px] text-slate">This request is resolved. Send a new one if you still need help.</Text>
-            <Button label="Send a New Request" variant="soft" onPress={() => router.push('/profile/help/request')} />
+            <Text className="text-center text-[12px] leading-[18px] text-slate">{t('This request is resolved. Send a new one if you still need help.')}</Text>
+            <Button label={t('Send a New Request')} variant="soft" onPress={() => router.push('/profile/help/request')} />
           </View>
         ) : (
           <View className="gap-2">
-            <TextField label="Reply" placeholder="Write a reply to the clinic" value={reply} onChangeText={setReply} maxLength={2000} multiline inputClassName="min-h-[56px] text-[14px]" />
+            <TextField label={t('Reply')} placeholder={t('Write a reply to the clinic')} value={reply} onChangeText={setReply} maxLength={2000} multiline inputClassName="min-h-[56px] text-[14px]" />
             {failure ? (
               <Text accessibilityRole="alert" className="text-[12px] leading-4 text-[#ba1a1a]">
                 {failure}
               </Text>
             ) : null}
-            <Button label="Send Reply" loading={sending} disabled={!reply.trim()} onPress={send} />
+            <Button label={t('Send Reply')} loading={sending} disabled={!reply.trim()} onPress={send} />
           </View>
         )
       }

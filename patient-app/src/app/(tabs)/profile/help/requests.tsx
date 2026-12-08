@@ -12,8 +12,10 @@ import { TICKET_STATUS } from '@/features/profile/TicketParts';
 import { useList } from '@/hooks/useResource';
 import { dateTime } from '@/lib/dates';
 import type { SupportTicket } from '@/types';
+import { useT } from '@/i18n';
 
 export default function HelpRequests() {
+  const { t } = useT();
   const tickets = useList<SupportTicket>('/v1/patient/support-tickets?pageSize=50', ['requests', 'app_access']);
   const items = tickets.data?.data ?? [];
 
@@ -21,13 +23,13 @@ export default function HelpRequests() {
     <Screen
       inTabs
       className="bg-sky-50"
-      header={<AppHeader title="Your Help Requests" subtitle="Requests you sent to your clinics" />}
-      footer={<Button label="Send a New Request" onPress={() => router.push('/profile/help/request')} />}
+      header={<AppHeader title={t('Your Help Requests')} subtitle={t('Requests you sent to your clinics')} />}
+      footer={<Button label={t('Send a New Request')} onPress={() => router.push('/profile/help/request')} />}
       contentClassName="gap-3 pt-4 pb-6">
       {!tickets.data ? (
         tickets.error ? <ErrorState message={tickets.error.message} onAction={tickets.reload} /> : <LoadingState />
       ) : items.length === 0 ? (
-        <EmptyState title="No requests yet" message="Requests you send to your clinics appear here, with their replies." />
+        <EmptyState title={t('No requests yet')} message={t('Requests you send to your clinics appear here, with their replies.')} />
       ) : (
         items.map((ticket) => (
           <Pressable

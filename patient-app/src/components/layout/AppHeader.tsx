@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { cn } from '@/lib/cn';
 import type { IconName } from '@/theme/icons';
+import { useT } from '@/i18n';
 
 /** Returns to the previous screen, or to Home when the screen was opened directly. */
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -43,9 +44,10 @@ type Props = {
 };
 
 export function AppHeader({ title, subtitle, back = true, badge, right }: Props) {
+  const { t } = useT();
   return (
     <View className="min-h-[60px] flex-row items-center gap-2 border-b border-line/30 bg-white px-4 py-2">
-      {back ? <IconButton icon="arrow-back" label="Go back" size={15} onPress={goBack} /> : null}
+      {back ? <IconButton icon="arrow-back" label={t('Go back')} size={15} onPress={goBack} /> : null}
       <View className="flex-1">
         <View className="flex-row items-center gap-2">
           <Text

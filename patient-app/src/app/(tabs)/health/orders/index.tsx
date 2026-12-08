@@ -10,27 +10,29 @@ import { useList } from '@/hooks/useResource';
 import { ORDER_STATUS, stampText } from '@/lib/records';
 import { useAccount } from '@/state/SessionState';
 import type { DiagnosticOrder } from '@/types';
+import { useT } from '@/i18n';
 
 type Filter = 'all' | 'open' | 'reviewed' | 'cancelled';
 const isOpen = (order: DiagnosticOrder) => ['ordered', 'processing', 'awaiting_review'].includes(order.status);
 
 function OrderCard({ order }: { order: DiagnosticOrder }) {
+  const { t } = useT();
   const status = ORDER_STATUS[order.status];
   return (
     <View className={recordCard}>
       <View className="flex-row flex-wrap gap-1.5">
         <Pill label={status.label} tone={status.tone} />
-        {order.urgent ? <Pill label="Urgent" tone="red" /> : null}
+        {order.urgent ? <Pill label={t('Urgent')} tone="red" /> : null}
       </View>
       <View>
         <Text className={recordTitle}>{order.title}</Text>
         <Text className={recordMeta}>{order.category}</Text>
       </View>
       <View className="gap-1.5 rounded-xl bg-[#f4f7f6] p-3">
-        <Row label="Order reference:" value={`#${order.reference}`} />
-        <Row label="Ordered:" value={stampText(order.ordered)} />
-        <Row label="Ordered by:" value={order.orderingName} />
-        <Row label="Where:" value={order.performing} />
+        <Row label={t('Order reference:')} value={`#${order.reference}`} />
+        <Row label={t('Ordered:')} value={stampText(order.ordered)} />
+        <Row label={t('Ordered by:')} value={order.orderingName} />
+        <Row label={t('Where:')} value={order.performing} />
       </View>
       <Button
         label={order.result ? 'View Result' : 'View Order Details'}
@@ -43,12 +45,13 @@ function OrderCard({ order }: { order: DiagnosticOrder }) {
 }
 
 export default function DiagnosticOrders() {
+  const { t } = useT();
   const account = useAccount();
   const records = useList<DiagnosticOrder>('/v1/patient/orders?pageSize=50', ['records', 'app_access']);
   return (
     <RecordListScreen<DiagnosticOrder, Filter>
-      title="Diagnostic Orders"
-      subtitle="Tests your doctor has ordered"
+      title={t('Diagnostic Orders')}
+      subtitle={t('Tests your doctor has ordered')}
       records={records}
       summary={(items) => (
         <>
@@ -72,10 +75,10 @@ export default function DiagnosticOrders() {
       searchText={(order) => `${order.title} ${order.category} ${order.reference}`}
       matches={(order, filter) => filter === 'all' || (filter === 'open' ? isOpen(order) : order.status === filter)}
       renderItems={(items) => items.map((order) => <OrderCard key={order.id} order={order} />)}
-      emptyMessage="Tests your doctor orders appear here, with their progress."
+      emptyMessage={t('Tests your doctor orders appear here, with their progress.')}
       footer={
         <RecordNotice
-          title="When results are released"
+          title={t('When results are released')}
           body="A result is shown here only after your doctor has reviewed it. To change a test appointment, contact the clinic."
         />
       }

@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 /** Shared building blocks of the health record screens. */
 
@@ -39,6 +40,7 @@ export function PatientStrip({ name, detail, badge }: { name: string; detail: st
 
 /** The clinic a record comes from. */
 export function ClinicContext({ clinicName, branchName, note }: { clinicName: string; branchName?: string; note?: string }) {
+  const { t } = useT();
   return (
     <View className="gap-3 rounded-[18px] border border-teal-200 bg-white p-3.5">
       <View className="flex-row items-center gap-2.5">
@@ -46,7 +48,7 @@ export function ClinicContext({ clinicName, branchName, note }: { clinicName: st
           <Icon name="clinic-context" color="#006a61" />
         </View>
         <View className="flex-1">
-          <Text className="font-pj-bd text-[11px] leading-4 text-teal">ISSUED BY</Text>
+          <Text className="font-pj-bd text-[11px] leading-4 text-teal">{t('ISSUED BY')}</Text>
           <Text className={recordTitle}>{clinicName}</Text>
           {branchName ? <Text className={recordMeta}>{branchName}</Text> : null}
         </View>

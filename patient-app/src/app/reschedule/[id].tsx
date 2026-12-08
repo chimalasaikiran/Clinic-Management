@@ -19,6 +19,7 @@ import { addressText, clinicToday, clock, doctorLine } from '@/lib/visit';
 import { useSession } from '@/state/SessionState';
 import type { Appointment, Slots } from '@/types';
 import type { IconName } from '@/theme/icons';
+import { useT } from '@/i18n';
 
 const card = 'gap-3 rounded-2xl border border-line/40 bg-white p-4';
 const sectionTitle = 'font-pj-sb text-[18px] leading-6 text-ink';
@@ -38,14 +39,16 @@ function CurrentRow({ icon, title, body }: { icon: IconName; title: string; body
 }
 
 export default function Reschedule() {
+  const { t } = useT();
   return (
-    <AppointmentGate title="Reschedule" inTabs={false}>
+    <AppointmentGate title={t('Reschedule')} inTabs={false}>
       {(appointment) => <RescheduleForm appointment={appointment} />}
     </AppointmentGate>
   );
 }
 
 function RescheduleForm({ appointment }: { appointment: Appointment }) {
+  const { t } = useT();
   const { call } = useSession();
   const [date, setDate] = useState(() => (appointment.date > clinicToday() ? appointment.date : addDays(clinicToday(), 1)));
   const [time, setTime] = useState<string | null>(null);
@@ -58,11 +61,11 @@ function RescheduleForm({ appointment }: { appointment: Appointment }) {
 
   if (!appointment.canReschedule) {
     return (
-      <Screen header={<AppHeader title="Reschedule" />}>
+      <Screen header={<AppHeader title={t('Reschedule')} />}>
         <ErrorState
-          title="This visit cannot be moved here"
-          message="Call the clinic to change this appointment."
-          actionLabel="My appointments"
+          title={t('This visit cannot be moved here')}
+          message={t('Call the clinic to change this appointment.')}
+          actionLabel={t('My appointments')}
           onAction={() => router.dismissTo('/appointments')}
         />
       </Screen>
@@ -91,7 +94,7 @@ function RescheduleForm({ appointment }: { appointment: Appointment }) {
   return (
     <Screen
       className="bg-sky-50"
-      header={<AppHeader title="Reschedule" subtitle={`${appointment.branch.name} · #${appointment.reference}`} />}
+      header={<AppHeader title={t('Reschedule')} subtitle={`${appointment.branch.name} · #${appointment.reference}`} />}
       footer={
         <View className="gap-2">
           {failure ? (
@@ -100,9 +103,9 @@ function RescheduleForm({ appointment }: { appointment: Appointment }) {
             </Text>
           ) : null}
           <View className="flex-row gap-3">
-            <Button label="Keep Current" variant="outline" onPress={goBack} />
+            <Button label={t('Keep Current')} variant="outline" onPress={goBack} />
             <Button
-              label="Confirm Slot"
+              label={t('Confirm Slot')}
               iconRight="arrow-forward-white"
               className="flex-1"
               textClassName="font-pj-bd"
@@ -119,7 +122,7 @@ function RescheduleForm({ appointment }: { appointment: Appointment }) {
           {(appointment.serviceName ?? appointment.practitioner.department).toUpperCase()}
         </Text>
         <Text accessibilityRole="header" className="pt-1 font-pj-bd text-[22px] leading-7 text-ink">
-          Select New Slot
+          {t('Select New Slot')}
         </Text>
         <Text className="text-[13px] leading-[18px] text-slate">
           For patient <Text className="font-pj-md text-[13px] text-ink">{appointment.patientName}</Text>
@@ -129,7 +132,7 @@ function RescheduleForm({ appointment }: { appointment: Appointment }) {
       <View className={cn(card, 'bg-sky-50')}>
         <View className="flex-row items-center gap-2 border-b border-line/20 pb-2">
           <View className="size-2 rounded-full bg-slate" />
-          <Text className="font-pj-bd text-[11px] leading-[14px] text-slate">CURRENT APPOINTMENT</Text>
+          <Text className="font-pj-bd text-[11px] leading-[14px] text-slate">{t('CURRENT APPOINTMENT')}</Text>
         </View>
         <CurrentRow icon="clinic-building" title={appointment.clinicName} body={addressText(appointment.branch)} />
         <CurrentRow
@@ -140,13 +143,13 @@ function RescheduleForm({ appointment }: { appointment: Appointment }) {
         <View className="flex-row gap-2.5 rounded-xl border border-line/30 bg-white p-2.5">
           <Icon name="triage-note" />
           <Text className="flex-1 text-[13px] leading-[18px] text-slate">
-            You keep the same clinician if they are free at the new time. Otherwise another one in the department is assigned.
+            {t('You keep the same clinician if they are free at the new time. Otherwise another one in the department is assigned.')}
           </Text>
         </View>
       </View>
 
       <View className="gap-3">
-        <Text className={sectionTitle}>1. Select New Date</Text>
+        <Text className={sectionTitle}>{t('1. Select New Date')}</Text>
         <Calendar
           selected={date}
           current={appointment.date}
@@ -159,31 +162,31 @@ function RescheduleForm({ appointment }: { appointment: Appointment }) {
 
       <View className="gap-4">
         <View>
-          <Text className={sectionTitle}>2. Choose New Time</Text>
+          <Text className={sectionTitle}>{t('2. Choose New Time')}</Text>
           <Text className="text-[13px] leading-[18px] text-slate">
             {longWeekday(date)}, {dayMonth(date)}
           </Text>
         </View>
         <SlotPicker slots={slots} selected={chosen} onSelect={setTime} />
         {time && isCurrent(time) ? (
-          <Text className="text-[12px] leading-[18px] text-slate">That is the time you already have.</Text>
+          <Text className="text-[12px] leading-[18px] text-slate">{t('That is the time you already have.')}</Text>
         ) : null}
       </View>
 
       {chosen ? (
         <View className="gap-3 rounded-2xl border border-[#a8cec6]/60 bg-mint/30 p-4">
-          <Text className="font-pj-bd text-[11px] leading-[14px] text-[#00201c]">PROPOSED CHANGE</Text>
+          <Text className="font-pj-bd text-[11px] leading-[14px] text-[#00201c]">{t('PROPOSED CHANGE')}</Text>
           <View className="flex-row gap-3">
             <View className="flex-1 rounded-xl border border-line/40 bg-white/90 p-3">
-              <Text className="text-[10px] leading-[15px] text-slate">CURRENT</Text>
+              <Text className="text-[10px] leading-[15px] text-slate">{t('CURRENT')}</Text>
               <Text className="font-pj-sb text-[14px] leading-5 text-ink">
                 {weekday(appointment.date)}, {dayMonth(appointment.date)}
               </Text>
               <Text className="text-[13px] leading-[18px] text-slate">{clock(appointment.time)}</Text>
-              <Text className="text-[10px] leading-[15px] text-[#ba1a1a]">To be released</Text>
+              <Text className="text-[10px] leading-[15px] text-[#ba1a1a]">{t('To be released')}</Text>
             </View>
             <View className="flex-1 rounded-xl border border-black bg-white p-3">
-              <Text className="font-pj-bd text-[10px] leading-[15px] text-black">NEW SLOT</Text>
+              <Text className="font-pj-bd text-[10px] leading-[15px] text-black">{t('NEW SLOT')}</Text>
               <Text className="font-pj-bd text-[14px] leading-5 text-ink">
                 {weekday(date)}, {dayMonth(date)}
               </Text>

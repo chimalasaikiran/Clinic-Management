@@ -17,6 +17,8 @@ import { formatMobile } from '@/lib/validation';
 import { useAccount } from '@/state/SessionState';
 import type { IconName } from '@/theme/icons';
 import type { ClinicLink, HistoryEntry, RecordsOverview } from '@/types';
+import { useT } from '@/i18n';
+import { tr } from '@/i18n/translate';
 
 type Module = {
   icon: IconName;
@@ -29,22 +31,23 @@ type Module = {
 };
 
 const sectionTitle = 'font-pj-bd text-[18px] leading-6 text-ink';
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many = `${one}s`) => tr(count === 1 ? `{count} ${one}` : `{count} ${many}`, { count });
 const latestLine = (entry: HistoryEntry | null, fallback: string) => (entry ? entry.title : fallback);
 const latestNote = (entry: HistoryEntry | null) => (entry ? dateTime(entry.at) : 'Nothing yet');
 
 function modules({ counts, latest }: RecordsOverview): Module[] {
   return [
     { icon: 'module-consultations', title: 'Consultations', line: latestLine(latest.consultation, 'No signed visits'), note: latestNote(latest.consultation), count: plural(counts.consultations, 'Visit'), href: '/health/consultations' },
-    { icon: 'module-prescriptions', title: 'Prescriptions', line: latestLine(latest.prescription, 'None issued'), note: latestNote(latest.prescription), count: `${counts.activePrescriptions} Active`, href: '/health/prescriptions', highlight: counts.activePrescriptions > 0 },
+    { icon: 'module-prescriptions', title: 'Prescriptions', line: latestLine(latest.prescription, 'None issued'), note: latestNote(latest.prescription), count: tr('{count} Active', { count: counts.activePrescriptions }), href: '/health/prescriptions', highlight: counts.activePrescriptions > 0 },
     { icon: 'module-lab', title: 'Lab & Diagnostics', line: latestLine(latest.result, 'No results yet'), note: latestNote(latest.result), count: plural(counts.reportsReady, 'Report'), href: '/health/lab-reports' },
-    { icon: 'module-orders', title: 'Diagnostic Orders', line: latestLine(latest.order ?? latest.result, 'No tests ordered'), note: `${counts.openOrders} in progress`, count: plural(counts.orders, 'Order'), href: '/health/orders' },
-    { icon: 'module-careplans', title: 'Care Plans', line: latestLine(latest.care_plan, 'No care plans'), note: latestNote(latest.care_plan), count: `${counts.activePlans} Active`, href: '/health/care-plans' },
+    { icon: 'module-orders', title: 'Diagnostic Orders', line: latestLine(latest.order ?? latest.result, 'No tests ordered'), note: tr('{count} in progress', { count: counts.openOrders }), count: plural(counts.orders, 'Order'), href: '/health/orders' },
+    { icon: 'module-careplans', title: 'Care Plans', line: latestLine(latest.care_plan, 'No care plans'), note: latestNote(latest.care_plan), count: tr('{count} Active', { count: counts.activePlans }), href: '/health/care-plans' },
     { icon: 'module-scans', title: 'Medical History', line: 'All records together', note: 'Newest first', count: 'Timeline', href: '/health/history' },
   ];
 }
 
 export default function MyHealth() {
+  const { t } = useT();
   const toast = useToast();
   const account = useAccount();
   const overview = useResource<RecordsOverview>('/v1/patient/records/overview', ['records', 'app_access']);
@@ -61,16 +64,16 @@ export default function MyHealth() {
           <View className="size-9 items-center justify-center rounded-full border border-teal-200 bg-teal-100">
             <Text className="font-pj-bd text-[13px] leading-5 text-teal">{name.slice(0, 1).toUpperCase()}</Text>
           </View>
-          <Text className="flex-1 font-pj-bd text-[18px] leading-6 text-ink">Clinic OS</Text>
-          <IconButton icon="search" label="Search records" className="border border-line/30 bg-white" onPress={() => router.push('/health/history')} />
-          <IconButton icon="bell" label="Notifications" className="border border-line/30 bg-white" onPress={() => router.push('/health/notifications')} />
+          <Text className="flex-1 font-pj-bd text-[18px] leading-6 text-ink">{t('Clinic OS')}</Text>
+          <IconButton icon="search" label={t('Search records')} className="border border-line/30 bg-white" onPress={() => router.push('/health/history')} />
+          <IconButton icon="bell" label={t('Notifications')} className="border border-line/30 bg-white" onPress={() => router.push('/health/notifications')} />
         </View>
       }
       contentClassName="gap-4 pt-3 pb-6">
       <View>
-        <Text className="font-pj-md text-[11px] leading-4 text-slate">YOUR CLINIC RECORDS</Text>
+        <Text className="font-pj-md text-[11px] leading-4 text-slate">{t('YOUR CLINIC RECORDS')}</Text>
         <Text accessibilityRole="header" className="font-pj-xb text-[28px] leading-9 text-ink">
-          My Health
+          {t('My Health')}
         </Text>
       </View>
 
@@ -80,12 +83,12 @@ export default function MyHealth() {
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: 22, borderWidth: 1, borderColor: '#234552', padding: 16, gap: 12 }}>
         <View className="gap-1">
-          <Text className="font-pj-md text-[11px] leading-4 text-[#94a3b8]">RECORD HOLDER</Text>
+          <Text className="font-pj-md text-[11px] leading-4 text-[#94a3b8]">{t('RECORD HOLDER')}</Text>
           <Text className="font-pj-bd text-[18px] leading-6 text-white">{name}</Text>
           {account ? <Text className="text-[13px] leading-[18px] text-[#cbd5e1]">+91 {formatMobile(account.mobile)}</Text> : null}
         </View>
         <View className="gap-1 border-t border-white/10 pt-2.5">
-          <Text className="font-pj-md text-[11px] leading-4 text-[#94a3b8]">CLINIC PATIENT NUMBERS</Text>
+          <Text className="font-pj-md text-[11px] leading-4 text-[#94a3b8]">{t('CLINIC PATIENT NUMBERS')}</Text>
           {connected.length ? (
             connected.map((link) => (
               <Text key={link.id} className="font-pj-bd text-[12px] leading-[18px] text-[#a7f3d0]">
@@ -93,11 +96,11 @@ export default function MyHealth() {
               </Text>
             ))
           ) : (
-            <Text className="text-[12px] leading-[18px] text-[#cbd5e1]">No clinic connected yet</Text>
+            <Text className="text-[12px] leading-[18px] text-[#cbd5e1]">{t('No clinic connected yet')}</Text>
           )}
         </View>
         <Text className="border-t border-white/10 pt-2.5 text-[11px] leading-4 text-[#94a3b8]">
-          National health ID (ABHA): linking is not available in the app yet.
+          {t('National health ID (ABHA): linking is not available in the app yet.')}
         </Text>
       </LinearGradient>
 
@@ -105,14 +108,14 @@ export default function MyHealth() {
         overview.error ? (
           <ErrorState message={overview.error.message} onAction={overview.reload} />
         ) : (
-          <LoadingState label="Loading your records…" />
+          <LoadingState label={t('Loading your records…')} />
         )
       ) : (
         <>
           <View className="gap-2.5">
             <View className="flex-row items-center gap-1.5">
               <Icon name="grid-slate" />
-              <Text className={sectionTitle}>Record Modules</Text>
+              <Text className={sectionTitle}>{t('Record Modules')}</Text>
             </View>
             <View className="flex-row flex-wrap justify-between gap-y-3">
               {modules(overview.data).map((item) => (
@@ -142,14 +145,14 @@ export default function MyHealth() {
 
           <View className="gap-2.5">
             <View className="flex-row items-center justify-between">
-              <Text className={sectionTitle}>Recent Activity</Text>
+              <Text className={sectionTitle}>{t('Recent Activity')}</Text>
               <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push('/health/history')}>
-                <Text className="font-pj-sb text-[11px] leading-4 text-black">View All →</Text>
+                <Text className="font-pj-sb text-[11px] leading-4 text-black">{t('View All →')}</Text>
               </Pressable>
             </View>
             {overview.data.recent.length === 0 ? (
               <Text className="rounded-2xl border border-line/30 bg-white p-3.5 text-[13px] leading-[18px] text-slate">
-                Records your clinic releases appear here.
+                {t('Records your clinic releases appear here.')}
               </Text>
             ) : (
               overview.data.recent.map((entry) => (
@@ -182,14 +185,14 @@ export default function MyHealth() {
       )}
 
       <View className="gap-3 rounded-2xl border border-[#a8cec6]/70 bg-white p-4">
-        <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">Who can see these records</Text>
+        <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">{t('Who can see these records')}</Text>
         <Text className="text-[12px] leading-[18px] text-slate">
-          Each clinic sees only the records it holds for you. You see the records of the clinics connected to your account, once they are released.
+          {t('Each clinic sees only the records it holds for you. You see the records of the clinics connected to your account, once they are released.')}
         </Text>
         <View className="flex-row gap-2">
-          <Button label="Connected Clinics" variant="soft" size="md" className="flex-1 bg-sky-150" onPress={() => router.push('/security')} />
+          <Button label={t('Connected Clinics')} variant="soft" size="md" className="flex-1 bg-sky-150" onPress={() => router.push('/security')} />
           <Button
-            label="Export Records"
+            label={t('Export Records')}
             iconLeft="download"
             iconColor="#ffffff"
             size="md"

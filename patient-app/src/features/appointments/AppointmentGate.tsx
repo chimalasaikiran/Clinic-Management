@@ -6,6 +6,7 @@ import { Screen } from '@/components/layout/Screen';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { useResource, type Resource } from '@/hooks/useResource';
 import type { Appointment } from '@/types';
+import { useT } from '@/i18n';
 
 type Props = {
   title?: string;
@@ -15,6 +16,7 @@ type Props = {
 
 /** Loads the appointment named in the route, handling loading, "not found" and connection problems. */
 export function AppointmentGate({ title = 'Appointment', inTabs = true, children }: Props) {
+  const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const resource = useResource<Appointment>(`/v1/patient/appointments/${encodeURIComponent(id)}`, ['appointments', 'app_access']);
   if (resource.data) return <>{children(resource.data, resource)}</>;
@@ -30,7 +32,7 @@ export function AppointmentGate({ title = 'Appointment', inTabs = true, children
           onAction={missing ? () => router.dismissTo('/appointments') : resource.reload}
         />
       ) : (
-        <LoadingState label="Loading your appointment…" />
+        <LoadingState label={t('Loading your appointment…')} />
       )}
     </Screen>
   );

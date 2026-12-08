@@ -11,6 +11,7 @@ import type { Listed } from '@/lib/api';
 import { dateTime } from '@/lib/dates';
 import { useAccount } from '@/state/SessionState';
 import type { HistoryEntry, HistoryKind } from '@/types';
+import { useT } from '@/i18n';
 
 type Filter = 'all' | 'consultation' | 'prescription' | 'tests' | 'care_plan';
 const isTest = (kind: HistoryKind) => kind === 'order' || kind === 'result';
@@ -45,14 +46,15 @@ function Entry({ entry }: { entry: HistoryEntry }) {
 }
 
 export default function MedicalHistory() {
+  const { t } = useT();
   const account = useAccount();
   const history = useResource<HistoryEntry[]>('/v1/patient/records/history', ['records', 'app_access']);
   // The timeline is one list; give it the shape the shared list screen reads.
   const records = { ...history, data: history.data ? ({ data: history.data, meta: {} } as Listed<HistoryEntry[]>) : null };
   return (
     <RecordListScreen<HistoryEntry, Filter>
-      title="Medical History"
-      subtitle="Your records, newest first"
+      title={t('Medical History')}
+      subtitle={t('Your records, newest first')}
       records={records}
       summary={() => <PatientStrip name={account?.fullName ?? ''} detail="Records released by your connected clinics" />}
       searchPlaceholder="Search records, doctors, medicines..."
@@ -82,10 +84,10 @@ export default function MedicalHistory() {
           </View>
         ))
       }
-      emptyMessage="Records your clinic releases appear here: consultations, prescriptions, test results and care plans."
+      emptyMessage={t('Records your clinic releases appear here: consultations, prescriptions, test results and care plans.')}
       footer={
         <RecordNotice
-          title="Clinician-Authored Records"
+          title={t('Clinician-Authored Records')}
           body="These records are written and signed by your clinic and cannot be changed in the app. To ask for a correction, contact the clinic that issued the record."
         />
       }

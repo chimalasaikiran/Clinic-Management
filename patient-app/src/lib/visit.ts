@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/translate';
 import { parseDay } from '@/lib/dates';
 import type { Address, Appointment, AppointmentStatus } from '@/types';
 
@@ -13,10 +14,10 @@ export function clock(time: string): string {
 /** "Today", "Tomorrow", "In 3 days" or "2 days ago". */
 export function relativeDay(iso: string, today = clinicToday()): string {
   const days = Math.round((parseDay(iso).getTime() - parseDay(today).getTime()) / 86_400_000);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  if (days === -1) return 'Yesterday';
-  return days > 0 ? `In ${days} days` : `${-days} days ago`;
+  if (days === 0) return tr('Today');
+  if (days === 1) return tr('Tomorrow');
+  if (days === -1) return tr('Yesterday');
+  return days > 0 ? tr('In {count} days', { count: days }) : tr('{count} days ago', { count: -days });
 }
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;

@@ -6,11 +6,14 @@ import { Icon } from '@/components/ui/Icon';
 import { Sheet } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
 import { useAccount, useSession } from '@/state/SessionState';
+import { useT } from '@/i18n';
+import { Rich } from '@/components/ui/Rich';
 
 type Props = { visible: boolean; onClose: () => void };
 
 /** The log out confirmation from the design. */
 export function LogoutSheet({ visible, onClose }: Props) {
+  const { t } = useT();
   const { signOut } = useSession();
   const mobile = useAccount()?.mobile ?? '';
 
@@ -25,7 +28,7 @@ export function LogoutSheet({ visible, onClose }: Props) {
     <Sheet visible={visible} onClose={onClose}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Close"
+        accessibilityLabel={t('Close')}
         hitSlop={8}
         onPress={onClose}
         className="size-8 items-center justify-center self-end rounded-full bg-sky-150">
@@ -38,41 +41,38 @@ export function LogoutSheet({ visible, onClose }: Props) {
         <Text
           accessibilityRole="header"
           className="text-center font-pj-bd text-[22px] leading-7 text-ink">
-          Log out of Clinic OS?
+          {t('Log out of Clinic OS?')}
         </Text>
         <Text className="text-center text-[14px] leading-[22px] text-slate">
-          You'll need to sign in again with your registered phone number (+91{' '}
-          {mobile.slice(0, 5)} •••••) to access records.
+          {t("You'll need to sign in again with your registered phone number (+91 {mobile} •••••) to access records.", { mobile: mobile.slice(0, 5) })}
         </Text>
       </View>
       <View className="mt-4 gap-2 rounded-2xl border border-line/40 bg-sky-50 p-3.5">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">
-            This device
+            {t('This device')}
           </Text>
           <View className="rounded-full bg-teal-100 px-2 py-0.5">
-            <Text className="font-pj-bd text-[10px] leading-[15px] text-teal">Active</Text>
+            <Text className="font-pj-bd text-[10px] leading-[15px] text-teal">{t('Active')}</Text>
           </View>
         </View>
         <Text className="text-[13px] leading-[19px] text-slate">
-          Your medical records, e-prescriptions, and appointment tokens{' '}
-          <Text className="font-pj-bd text-[13px] text-ink">stay with your clinic</Text> and will not
-          be removed.
+          <Rich text={t('Your medical records, e-prescriptions, and appointment tokens **stay with your clinic** and will not be removed.')} boldClassName="font-pj-bd text-[13px] text-ink" />
         </Text>
         <Text className="border-t border-line/30 pt-2 text-[11px] leading-4 text-slate">
-          Your sign-in is removed from this phone when you log out
+          {t('Your sign-in is removed from this phone when you log out')}
         </Text>
       </View>
       <View className="mt-4 gap-2.5">
         <Button
-          label="Log Out"
+          label={t('Log Out')}
           iconLeft="logout"
           iconColor="#ffffff"
           variant="danger"
           textClassName="font-pj-bd"
           onPress={logOut}
         />
-        <Button label="Stay Signed In" variant="soft" onPress={onClose} />
+        <Button label={t('Stay Signed In')} variant="soft" onPress={onClose} />
       </View>
     </Sheet>
   );

@@ -4,6 +4,7 @@ import { TextInput, View, type TextInputProps } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { cn } from '@/lib/cn';
 import colors from '@/theme/colors';
+import { useT } from '@/i18n';
 
 type Props = TextInputProps & {
   label?: string;
@@ -36,6 +37,7 @@ export function TextField({
   multiline,
   ...input
 }: Props) {
+  const { t } = useT();
   return (
     <View className={cn('gap-1.5', className)}>
       {label ? (
@@ -45,7 +47,7 @@ export function TextField({
               labelClassName ?? 'font-pj-sb text-[13px] leading-4 tracking-[0.26px] text-ink'
             }>
             {label}
-            {optionalLabel ? <Text className="text-[13px] text-slate"> (optional)</Text> : null}
+            {optionalLabel ? <Text className="text-[13px] text-slate"> {t('(optional)')}</Text> : null}
           </Text>
           {labelAccessory}
         </View>

@@ -16,6 +16,7 @@ import { fullDay } from '@/lib/dates';
 import { addressText, clock, feeText } from '@/lib/visit';
 import { useSession } from '@/state/SessionState';
 import type { Appointment } from '@/types';
+import { useT } from '@/i18n';
 
 // Sent to the clinic as written, which keeps up to 120 characters.
 const REASON_LIMIT = 120;
@@ -31,10 +32,12 @@ const reasons = [
 const label = 'font-pj-bd text-[11px] leading-[14px] text-slate';
 
 export default function CancelAppointment() {
-  return <AppointmentGate title="Cancel Appointment">{(appointment) => <CancelForm appointment={appointment} />}</AppointmentGate>;
+  const { t } = useT();
+  return <AppointmentGate title={t('Cancel Appointment')}>{(appointment) => <CancelForm appointment={appointment} />}</AppointmentGate>;
 }
 
 function CancelForm({ appointment }: { appointment: Appointment }) {
+  const { t } = useT();
   const { call } = useSession();
   const [reason, setReason] = useState<string | null>(null);
   const [other, setOther] = useState('');
@@ -44,11 +47,11 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
   if (!appointment.canCancel) {
     // Also what is briefly true right after cancelling, while the app moves on to the confirmation.
     return (
-      <Screen inTabs header={<AppHeader title="Cancel Appointment" />}>
+      <Screen inTabs header={<AppHeader title={t('Cancel Appointment')} />}>
         <ErrorState
-          title="This visit cannot be cancelled here"
-          message="Only upcoming appointments can be cancelled in the app. Call the clinic if you need help."
-          actionLabel="My appointments"
+          title={t('This visit cannot be cancelled here')}
+          message={t('Only upcoming appointments can be cancelled in the app. Call the clinic if you need help.')}
+          actionLabel={t('My appointments')}
           onAction={() => router.dismissTo('/appointments')}
         />
       </Screen>
@@ -81,13 +84,13 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
   return (
     <Screen
       inTabs
-      header={<AppHeader title="Cancel Appointment" subtitle={`Booking #${appointment.reference}`} />}
+      header={<AppHeader title={t('Cancel Appointment')} subtitle={t('Booking #{reference}', { reference: appointment.reference })} />}
       contentClassName="gap-4 pb-6">
       <Text className="font-pj-md text-[14px] leading-5 text-ink">For {appointment.patientName}</Text>
 
       <View className="gap-3 rounded-[20px] border border-[#a8cec6]/50 bg-sky-100 p-4">
         <View className="self-start rounded-full bg-[#ffdad6] px-2.5 py-1">
-          <Text className="font-pj-bd text-[11px] leading-[14px] text-[#93000a]">APPOINTMENT TO BE CANCELLED</Text>
+          <Text className="font-pj-bd text-[11px] leading-[14px] text-[#93000a]">{t('APPOINTMENT TO BE CANCELLED')}</Text>
         </View>
         <View className="gap-0.5">
           <Text className="font-pj-sb text-[18px] leading-6 text-black">{appointment.clinicName}</Text>
@@ -95,14 +98,14 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
         </View>
         <View className="flex-row gap-2 border-t border-line/30 pt-2">
           <View className="flex-1 gap-0.5 rounded-xl bg-white/80 p-2.5">
-            <Text className={label}>SERVICE</Text>
+            <Text className={label}>{t('SERVICE')}</Text>
             <Text className="font-pj-md text-[14px] leading-5 text-black">
               {appointment.serviceName ?? appointment.practitioner.department}
             </Text>
             <Text className="text-[11px] leading-4 text-slate">{appointment.practitioner.displayName}</Text>
           </View>
           <View className="flex-1 gap-0.5 rounded-xl bg-white/80 p-2.5">
-            <Text className={label}>SCHEDULE</Text>
+            <Text className={label}>{t('SCHEDULE')}</Text>
             <Text className="font-pj-md text-[14px] leading-5 text-black">{fullDay(appointment.date)}</Text>
             <Text className="text-[11px] leading-4 text-slate">
               {clock(appointment.time)} – {clock(appointment.endTime)}
@@ -110,32 +113,32 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
           </View>
         </View>
         <View className="flex-row justify-between gap-3 rounded-xl border border-[#a8cec6]/40 bg-mint/30 p-2.5">
-          <Text className={label}>Consultation Fee</Text>
+          <Text className={label}>{t('Consultation Fee')}</Text>
           <Text className="font-pj-sb text-[14px] leading-5 text-black">{feeText(appointment.fee)}</Text>
         </View>
       </View>
 
       {appointment.canReschedule ? (
         <View className="gap-1 rounded-[18px] border border-[#b4cad4] bg-sky-300/40 p-4">
-          <Text className="font-pj-sb text-[14px] leading-5 text-black">Need to see the doctor at another time?</Text>
+          <Text className="font-pj-sb text-[14px] leading-5 text-black">{t('Need to see the doctor at another time?')}</Text>
           <Text className="text-[13px] leading-[18px] text-slate">
-            You can move this appointment to another date or time instead of cancelling.
+            {t('You can move this appointment to another date or time instead of cancelling.')}
           </Text>
           <Pressable
             accessibilityRole="link"
             hitSlop={8}
             onPress={() => router.push(`/reschedule/${appointment.id}`)}
             className="self-start pt-1">
-            <Text className="font-pj-bd text-[13px] leading-[18px] text-black">Reschedule Appointment instead →</Text>
+            <Text className="font-pj-bd text-[13px] leading-[18px] text-black">{t('Reschedule Appointment instead →')}</Text>
           </Pressable>
         </View>
       ) : null}
 
       <View className="gap-3">
         <View className="flex-row flex-wrap items-center justify-between gap-2">
-          <Text className="font-pj-sb text-[15px] leading-5 text-black">Reason for Cancellation</Text>
+          <Text className="font-pj-sb text-[15px] leading-5 text-black">{t('Reason for Cancellation')}</Text>
           <View className="rounded-full bg-sky-200 px-2 py-0.5">
-            <Text className={label}>Shared with the clinic</Text>
+            <Text className={label}>{t('Shared with the clinic')}</Text>
           </View>
         </View>
         <View accessibilityRole="radiogroup" className="gap-2">
@@ -161,9 +164,9 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
         </View>
         {reason === 'Other reason' ? (
           <TextField
-            label="YOUR REASON"
+            label={t('YOUR REASON')}
             labelClassName={label}
-            placeholder="Tell the clinic why you are cancelling"
+            placeholder={t('Tell the clinic why you are cancelling')}
             value={other}
             onChangeText={(value) => {
               setOther(value);
@@ -179,7 +182,7 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
       <View className="flex-row gap-2.5 rounded-xl border border-[#ba1a1a]/20 bg-[#ffdad6]/40 p-3">
         <Icon name="warning-red" />
         <Text className="flex-1 text-[13px] leading-[18px] text-ink">
-          Once cancelled, this time is released for other patients and may not be available again.
+          {t('Once cancelled, this time is released for other patients and may not be available again.')}
         </Text>
       </View>
 
@@ -190,7 +193,7 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
           </Text>
         ) : null}
         <Button
-          label="Confirm Cancellation"
+          label={t('Confirm Cancellation')}
           iconLeft="cancel-white"
           variant="danger"
           className="rounded-[18px]"
@@ -198,7 +201,7 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
           loading={cancelling}
           onPress={confirm}
         />
-        <Button label="Keep Appointment" className="rounded-[18px]" onPress={goBack} />
+        <Button label={t('Keep Appointment')} className="rounded-[18px]" onPress={goBack} />
       </View>
     </Screen>
   );

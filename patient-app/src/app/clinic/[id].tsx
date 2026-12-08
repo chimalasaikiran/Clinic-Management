@@ -16,6 +16,7 @@ import { addressText, clock, directionsUrl, rupees } from '@/lib/visit';
 import { useBooking } from '@/state/BookingState';
 import { useSession } from '@/state/SessionState';
 import type { ClinicDetail, ClinicService } from '@/types';
+import { useT } from '@/i18n';
 
 const sectionTitle = 'font-pj-sb text-[18px] leading-6 tracking-[-0.18px] text-ink';
 const section = 'gap-2.5 border-t border-line/30 pt-5';
@@ -24,6 +25,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 export default function ClinicDetails() {
+  const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const toast = useToast();
   const { call } = useSession();
@@ -36,7 +38,7 @@ export default function ClinicDetails() {
   if (!clinic) {
     const missing = resource.error?.code === 'NOT_FOUND' || resource.error?.code === 'VALIDATION_FAILED';
     return (
-      <Screen header={<AppHeader title="Clinic Details" />}>
+      <Screen header={<AppHeader title={t('Clinic Details')} />}>
         {resource.error ? (
           <ErrorState
             title={missing ? 'Clinic not found' : 'Could not load this clinic'}
@@ -45,7 +47,7 @@ export default function ClinicDetails() {
             onAction={missing ? () => router.replace('/clinics') : resource.reload}
           />
         ) : (
-          <LoadingState label="Loading clinic…" />
+          <LoadingState label={t('Loading clinic…')} />
         )}
       </Screen>
     );
@@ -93,7 +95,7 @@ export default function ClinicDetails() {
           <View className="rounded-md bg-sky-200 px-2 py-0.5">
             <Text className="font-pj-bd text-[12px] leading-[18px] text-ink">
               {rupees(service.fee)}
-              {service.gstRate > 0 ? ` + ${service.gstRate}% GST` : ''}
+              {service.gstRate > 0 ? ` ${t('+ {rate}% GST', { rate: service.gstRate })}` : ''}
             </Text>
           </View>
         </View>
@@ -106,7 +108,7 @@ export default function ClinicDetails() {
     <Screen
       header={
         <AppHeader
-          title="Clinic Details"
+          title={t('Clinic Details')}
           right={
             <>
               <IconButton
@@ -117,7 +119,7 @@ export default function ClinicDetails() {
               />
               <IconButton
                 icon="share"
-                label="Share clinic"
+                label={t('Share clinic')}
                 onPress={() => Share.share({ message: `${clinic.clinicName}, ${clinic.name} · ${addressText(clinic)}` })}
               />
             </>
@@ -126,10 +128,10 @@ export default function ClinicDetails() {
       }
       footer={
         <View className="gap-2">
-          <Button label="Continue to Services & Booking" iconRight="arrow-forward-white" disabled={!bookable} onPress={() => book()} />
+          <Button label={t('Continue to Services & Booking')} iconRight="arrow-forward-white" disabled={!bookable} onPress={() => book()} />
           {!bookable ? (
             <Text className="text-center text-[11px] leading-4 text-slate">
-              Online booking is not open for this clinic. Call the reception desk to book.
+              {t('Online booking is not open for this clinic. Call the reception desk to book.')}
             </Text>
           ) : null}
         </View>
@@ -152,8 +154,8 @@ export default function ClinicDetails() {
               <Icon name="link-teal" />
             </View>
             <View className="flex-1 gap-0.5">
-              <Text className="font-pj-sb text-[13px] leading-4 tracking-[0.26px] text-ink">Connected to your account</Text>
-              <Text className="text-[13px] leading-[18px] text-slate">Bookings go on your record at this clinic.</Text>
+              <Text className="font-pj-sb text-[13px] leading-4 tracking-[0.26px] text-ink">{t('Connected to your account')}</Text>
+              <Text className="text-[13px] leading-[18px] text-slate">{t('Bookings go on your record at this clinic.')}</Text>
             </View>
           </View>
         ) : null}
@@ -161,7 +163,7 @@ export default function ClinicDetails() {
 
       <View className={section}>
         <View className="flex-row items-center justify-between gap-2">
-          <Text className={sectionTitle}>Services & Departments</Text>
+          <Text className={sectionTitle}>{t('Services & Departments')}</Text>
           {clinic.services.length > 4 ? (
             <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setShowAll(!showAll)}>
               <Text className="font-pj-sb text-[13px] leading-4 text-ink">{showAll ? 'Show less' : 'View all →'}</Text>
@@ -173,20 +175,20 @@ export default function ClinicDetails() {
             <View className="flex-row gap-2.5 rounded-xl border border-line/40 bg-sky-100 p-3">
               <Icon name="info-notice" />
               <Text className="flex-1 text-[13px] leading-[18px] text-slate">
-                <Text className="font-pj-bd text-[13px] text-ink">No doctor selection needed:</Text> you choose a service and a
+                <Text className="font-pj-bd text-[13px] text-ink">{t('No doctor selection needed:')}</Text> you choose a service and a
                 time, and are given a free specialist for it.
               </Text>
             </View>
             {clinic.services.slice(0, showAll ? undefined : 4).map(serviceRow)}
           </>
         ) : (
-          <Text className="text-[13px] leading-[18px] text-slate">This clinic has no services open for online booking yet.</Text>
+          <Text className="text-[13px] leading-[18px] text-slate">{t('This clinic has no services open for online booking yet.')}</Text>
         )}
       </View>
 
       {clinic.hours.length ? (
         <View className={section}>
-          <Text className={sectionTitle}>Operating Hours</Text>
+          <Text className={sectionTitle}>{t('Operating Hours')}</Text>
           <View className="gap-2.5 rounded-xl border border-line/40 bg-sky-50 p-3.5">
             {WEEK.map((weekday) => {
               const sessions = clinic.hours.filter((entry) => entry.weekday === weekday);
@@ -209,11 +211,11 @@ export default function ClinicDetails() {
       ) : null}
 
       <View className={`${section} pb-6`}>
-        <Text className={sectionTitle}>Location & Access</Text>
+        <Text className={sectionTitle}>{t('Location & Access')}</Text>
         <Text className="text-[14px] leading-5 text-slate">{addressText(clinic)}</Text>
         <View className="flex-row gap-2.5">
           <Button
-            label="Get Directions"
+            label={t('Get Directions')}
             iconLeft="pin-ink"
             variant="soft"
             size="md"
@@ -222,7 +224,7 @@ export default function ClinicDetails() {
           />
           {clinic.phone ? (
             <Button
-              label="Reception Desk"
+              label={t('Reception Desk')}
               iconLeft="call-small"
               variant="soft"
               size="md"

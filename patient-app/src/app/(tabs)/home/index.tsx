@@ -13,12 +13,14 @@ import { fullDay } from '@/lib/dates';
 import { clock, doctorLine, relativeDay, STATUS_TEXT } from '@/lib/visit';
 import { useAccount } from '@/state/SessionState';
 import type { Appointment, ClinicLink, Notice } from '@/types';
+import { useT } from '@/i18n';
 
 const sectionTitle = 'font-pj-bd text-[18px] leading-6 tracking-[-0.18px] text-ink';
 
 const greeting = (hour = new Date().getHours()) => (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
 
 export default function Home() {
+  const { t } = useT();
   const account = useAccount();
   const links = useResource<ClinicLink[]>('/v1/patient/links', ['app_access']);
   const upcoming = useList<Appointment>('/v1/patient/appointments?scope=upcoming&pageSize=1', ['appointments', 'app_access']);
@@ -40,7 +42,7 @@ export default function Home() {
               <Text className="font-pj-bd text-[15px] leading-5 text-teal">{firstName.slice(0, 1).toUpperCase()}</Text>
             </View>
             <View className="flex-1">
-              <Text className="text-[11px] uppercase leading-4 tracking-[0.55px] text-slate">Patient Portal</Text>
+              <Text className="text-[11px] uppercase leading-4 tracking-[0.55px] text-slate">{t('Patient Portal')}</Text>
               <Text numberOfLines={1} className="font-pj-bd text-[18px] leading-[22px] tracking-[-0.45px] text-ink">
                 {greeting()}, {firstName}
               </Text>
@@ -48,7 +50,7 @@ export default function Home() {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+            accessibilityLabel={unread ? t('Notifications, {count} unread', { count: unread }) : t('Notifications')}
             hitSlop={8}
             onPress={() => router.push('/health/notifications')}
             className="p-2">
@@ -64,7 +66,7 @@ export default function Home() {
           <View className="size-5 items-center justify-center rounded-full bg-teal">
             <Icon name="home-check" />
           </View>
-          <Text className="font-pj-bd text-[11px] uppercase leading-[14px] tracking-[0.55px] text-teal">Connected Clinics</Text>
+          <Text className="font-pj-bd text-[11px] uppercase leading-[14px] tracking-[0.55px] text-teal">{t('Connected Clinics')}</Text>
         </View>
         {connected.length ? (
           connected.map((link) => (
@@ -89,7 +91,7 @@ export default function Home() {
         )}
         <View className="flex-row gap-2 rounded-xl border border-teal-200/50 bg-white/70 p-3">
           <Icon name="lock-teal" />
-          <Text className="flex-1 text-[12px] leading-4 text-slate">Each clinic sees only its own record of you.</Text>
+          <Text className="flex-1 text-[12px] leading-4 text-slate">{t('Each clinic sees only its own record of you.')}</Text>
         </View>
       </LinearGradient>
 
@@ -101,12 +103,12 @@ export default function Home() {
           <Icon name="orbit-line" />
         </View>
         <View className="px-1">
-          <Text className="font-pj-bd text-[11px] leading-4 text-[#dfd4fa]">Direct Clinical Booking</Text>
+          <Text className="font-pj-bd text-[11px] leading-4 text-[#dfd4fa]">{t('Direct Clinical Booking')}</Text>
           <Text accessibilityRole="header" className="pt-2 font-pj-bd text-[30px] leading-[34px] tracking-[-0.8px] text-white">
-            Book an{'\n'}Appointment
+            {t('Book an\nAppointment')}
           </Text>
           <Text className="pt-3 text-[12px] leading-[17px] text-[#ded9ea]">
-            Choose a clinic, a service and a time. You are given a free specialist.
+            {t('Choose a clinic, a service and a time. You are given a free specialist.')}
           </Text>
         </View>
         <Pressable
@@ -114,14 +116,14 @@ export default function Home() {
           onPress={() => router.push('/clinics')}
           className="mt-4 h-11 flex-row items-center gap-2 rounded-[13px] bg-teal px-4 active:opacity-80">
           <Icon name="calendar-add-white" />
-          <Text className="flex-1 font-pj-sb text-[14px] leading-[21px] text-white">Reserve Clinic Slot</Text>
+          <Text className="flex-1 font-pj-sb text-[14px] leading-[21px] text-white">{t('Reserve Clinic Slot')}</Text>
           <Icon name="arrow-right-small-white" />
         </Pressable>
       </View>
 
       <View>
         <View className="flex-row items-center justify-between">
-          <Text className="font-pj-bd text-[20px] leading-7 text-[#292638]">Upcoming Visit</Text>
+          <Text className="font-pj-bd text-[20px] leading-7 text-[#292638]">{t('Upcoming Visit')}</Text>
           {next?.queueToken ? (
             <Text className="font-pj-bd text-[11px] leading-4 text-[#676473]">Token {next.queueToken}</Text>
           ) : null}
@@ -154,7 +156,7 @@ export default function Home() {
             </View>
             <View className="flex-row gap-1 pt-5">
               <Button
-                label="View Details"
+                label={t('View Details')}
                 iconRight="chevron-right-ink"
                 variant="soft"
                 size="md"
@@ -166,31 +168,31 @@ export default function Home() {
         ) : (
           <View className="mt-3 rounded-[22px] bg-white px-4 py-4">
             {upcoming.data ? (
-              <Text className="text-[13px] leading-[18px] text-[#676473]">You have no upcoming visits.</Text>
+              <Text className="text-[13px] leading-[18px] text-[#676473]">{t('You have no upcoming visits.')}</Text>
             ) : upcoming.error ? (
               <ErrorState message={upcoming.error.message} onAction={upcoming.reload} />
             ) : (
-              <LoadingState label="Loading your visits…" />
+              <LoadingState label={t('Loading your visits…')} />
             )}
           </View>
         )}
       </View>
 
       <View className="gap-3">
-        <Text className="font-pj-bd text-[20px] leading-7 text-[#292638]">Clinic Services</Text>
+        <Text className="font-pj-bd text-[20px] leading-7 text-[#292638]">{t('Clinic Services')}</Text>
         <View className="flex-row gap-3">
           <ServiceTile
             icon="service-appointments"
-            title="Appointments"
-            caption={upcoming.data ? `${count} upcoming · Past visits` : 'Upcoming and past'}
+            title={t('Appointments')}
+            caption={upcoming.data ? t('{count} upcoming · Past visits', { count }) : t('Upcoming and past')}
             className="bg-[#ece7f8]"
             dot={count > 0}
             onPress={() => router.push('/appointments')}
           />
           <ServiceTile
             icon="service-records"
-            title="Clinic Records"
-            caption="Prescriptions & labs"
+            title={t('Clinic Records')}
+            caption={t('Prescriptions & labs')}
             className="bg-[#f0e9dd]"
             onPress={() => router.push('/health')}
           />
@@ -198,15 +200,15 @@ export default function Home() {
         <View className="flex-row gap-3">
           <ServiceTile
             icon="service-clinics"
-            title="Find Clinics"
-            caption="Connect external care"
+            title={t('Find Clinics')}
+            caption={t('Connect external care')}
             className="bg-[#e8ecef]"
             onPress={() => router.push('/clinics')}
           />
           <ServiceTile
             icon="service-desk"
-            title="Help"
-            caption="Support and questions"
+            title={t('Help')}
+            caption={t('Support and questions')}
             className="bg-[#e8eedc]"
             onPress={() => router.push('/profile/help')}
           />

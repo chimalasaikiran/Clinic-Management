@@ -1,3 +1,5 @@
+import { tr } from '@/i18n/translate';
+
 const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const longDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const shortMonths = [
@@ -22,13 +24,13 @@ export function addDays(iso: string, days: number): string {
   return toIsoDay(date);
 }
 
-export const weekday = (iso: string) => shortDays[parseDay(iso).getDay()];
-export const longWeekday = (iso: string) => longDays[parseDay(iso).getDay()];
+export const weekday = (iso: string) => tr(shortDays[parseDay(iso).getDay()]);
+export const longWeekday = (iso: string) => tr(longDays[parseDay(iso).getDay()]);
 
 /** "26 Oct" */
 export function dayMonth(iso: string): string {
   const date = parseDay(iso);
-  return `${date.getDate()} ${shortMonths[date.getMonth()]}`;
+  return `${date.getDate()} ${tr(shortMonths[date.getMonth()])}`;
 }
 
 /** "Mon, 26 Oct 2026" */
@@ -67,7 +69,7 @@ const longMonths = [
 /** "14 August 1984" */
 export function longDate(iso: string): string {
   const date = parseDay(iso);
-  return `${date.getDate()} ${longMonths[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getDate()} ${tr(longMonths[date.getMonth()])} ${date.getFullYear()}`;
 }
 
 /** Age in whole years today. */

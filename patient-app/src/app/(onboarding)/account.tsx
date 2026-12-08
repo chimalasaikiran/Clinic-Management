@@ -15,10 +15,12 @@ import { deviceDetails } from '@/lib/device';
 import { isEmail, passwordRules } from '@/lib/validation';
 import { useOnboarding } from '@/state/OnboardingState';
 import { useSession, type SignedIn } from '@/state/SessionState';
+import { useT } from '@/i18n';
 
 const strengthLabels = ['Too weak', 'Weak password', 'Fair password', 'Strong password'];
 
 export default function CreateAccount() {
+  const { t } = useT();
   const toast = useToast();
   const { registrationToken, setRegistrationToken } = useOnboarding();
   const { signIn } = useSession();
@@ -65,32 +67,31 @@ export default function CreateAccount() {
     <Screen
       header={<OnboardingHeader progress={0.8} pill="Step 4 of 5" />}
       footer={
-        <Button label="Continue to Profile Setup" iconRight="arrow-forward-white" loading={saving} onPress={submit} />
+        <Button label={t('Continue to Profile Setup')} iconRight="arrow-forward-white" loading={saving} onPress={submit} />
       }>
       <View className="flex-row items-center gap-1.5 self-start rounded-full border border-line/30 bg-mint/60 px-3 py-1">
         <Icon name="shield-outline-teal" />
         <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.27px] text-[#294d47]">
-          Patient Portal Setup
+          {t('Patient Portal Setup')}
         </Text>
       </View>
       <Text
         accessibilityRole="header"
         className="pt-2 font-pj-bd text-[22px] leading-7 tracking-[-0.33px] text-ink">
-        Create your secure account
+        {t('Create your secure account')}
       </Text>
       <Text className="pt-1 text-[14px] leading-[23px] text-body">
-        Set up your clinical access credentials to safely view lab reports, prescriptions, and
-        physician notes.
+        {t('Set up your clinical access credentials to safely view lab reports, prescriptions, and physician notes.')}
       </Text>
 
       <View className="gap-4 pt-7">
         <TextField
-          label="Full Legal Name"
+          label={t('Full Legal Name')}
           labelAccessory={
             <View className="flex-row items-center gap-1">
               <Icon name="check-circle-solid" />
               <Text className="font-pj-sb text-[11px] leading-[14px] tracking-[0.55px] text-charcoal">
-                Matches official ID
+                {t('Matches official ID')}
               </Text>
             </View>
           }
@@ -101,29 +102,29 @@ export default function CreateAccount() {
           boxClassName="border-line/60 bg-sky-100"
           inputClassName="font-pj-md"
           trailing={<Icon name="verified-badge" />}
-          hint="Verified via Government Health ID linkage."
+          hint={t('Verified via Government Health ID linkage.')}
           error={submitted ? errors.name : ''}
         />
         <TextField
-          label="Email Address"
+          label={t('Email Address')}
           optionalLabel
           value={email}
           onChangeText={setEmail}
-          placeholder="you@example.com"
+          placeholder={t('you@example.com')}
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
           autoCorrect={false}
           trailing={<Icon name="mail" />}
-          hint="For digital invoices & summary reports"
+          hint={t('For digital invoices & summary reports')}
           error={submitted ? errors.email : ''}
         />
         <View className="gap-2">
           <TextField
-            label="Create Password"
+            label={t('Create Password')}
             value={password}
             onChangeText={setPassword}
-            placeholder="Create a strong password"
+            placeholder={t('Create a strong password')}
             secureTextEntry={!visible}
             autoCapitalize="none"
             autoComplete="new-password"
@@ -141,7 +142,7 @@ export default function CreateAccount() {
           />
           <View className="flex-row justify-between">
             <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.55px] text-slate">
-              Password Strength
+              {t('Password Strength')}
             </Text>
             <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.55px] text-charcoal">
               {password ? strengthLabels[score] : ''}
@@ -176,11 +177,10 @@ export default function CreateAccount() {
         <Icon name="shield-card" />
         <View className="flex-1 gap-0.5">
           <Text className="font-pj-bd text-[13px] leading-4 tracking-[0.26px] text-ink">
-            ABDM & ISO 27001 Certified
+            {t('ABDM & ISO 27001 Certified')}
           </Text>
           <Text className="text-[13px] leading-[21px] text-body">
-            Your health data is protected with 256-bit encryption and never shared without your
-            consent.
+            {t('Your health data is protected with 256-bit encryption and never shared without your consent.')}
           </Text>
         </View>
       </View>

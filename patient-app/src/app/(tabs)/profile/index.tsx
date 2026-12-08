@@ -17,9 +17,10 @@ import { ConnectClinicSheet } from '@/features/profile/ConnectClinicSheet';
 import { errorMessage } from '@/lib/api';
 import { ageOn, longDate } from '@/lib/dates';
 import { formatMobile } from '@/lib/validation';
-import { languages, useOnboarding } from '@/state/OnboardingState';
-import { useAccount, useSession } from '@/state/SessionState';
+import { availableLanguages, languages, useOnboarding } from '@/state/OnboardingState';
+import { useAccount, useSession, type Account } from '@/state/SessionState';
 import type { ClinicLink } from '@/types';
+import { useT } from '@/i18n';
 
 const kicker = 'font-pj-bd text-[11px] leading-4 tracking-[0.5px] text-slate';
 const group = 'overflow-hidden rounded-2xl border border-line/40 bg-white';
@@ -27,9 +28,10 @@ const group = 'overflow-hidden rounded-2xl border border-line/40 bg-white';
 const genders = { female: 'F', male: 'M', other: 'Other' } as const;
 
 export default function ProfileHome() {
+  const { t } = useT();
   const toast = useToast();
   const account = useAccount();
-  const { call } = useSession();
+  const { call, updateAccount } = useSession();
   const { language, setLanguage } = useOnboarding();
   const [loggingOut, setLoggingOut] = useState(false);
   const [pickingLanguage, setPickingLanguage] = useState(false);
@@ -64,18 +66,18 @@ export default function ProfileHome() {
       className="bg-sky-50"
       header={
         <AppHeader
-          title="Profile"
+          title={t('Profile')}
           back={false}
           right={
             <>
               <IconButton
                 icon="bell"
-                label="Notifications"
+                label={t('Notifications')}
                 onPress={() => router.push('/health/notifications')}
               />
               <IconButton
                 icon="lock"
-                label="Security and login"
+                label={t('Security and login')}
                 onPress={() => router.push('/security')}
               />
             </>
@@ -92,7 +94,7 @@ export default function ProfileHome() {
               {links?.[0] ? `${links[0].mrn} · ${links[0].clinicName}` : 'Clinic OS account'}
             </Text>
           </View>
-          <Button label="Edit" iconLeft="edit-pencil" variant="outline" size="sm" onPress={edit} />
+          <Button label={t('Edit')} iconLeft="edit-pencil" variant="outline" size="sm" onPress={edit} />
         </View>
         <View className="gap-2 border-t border-line/30 pt-3">
           {[
@@ -111,7 +113,7 @@ export default function ProfileHome() {
           ))}
         </View>
         <View className="flex-row flex-wrap gap-1.5">
-          {account?.bloodGroup ? <Pill label={`${account.bloodGroup} (Self-reported)`} tone="plain" /> : null}
+          {account?.bloodGroup ? <Pill label={t('{group} (Self-reported)', { group: account.bloodGroup })} tone="plain" /> : null}
           {account?.dateOfBirth ? (
             <Pill
               label={`${ageOn(account.dateOfBirth)}${account.gender ? genders[account.gender] : ''} (${longDate(account.dateOfBirth)})`}
@@ -122,19 +124,19 @@ export default function ProfileHome() {
         </View>
       </View>
 
-      <Text className={kicker}>PERSONAL RECORDS & BIO</Text>
+      <Text className={kicker}>{t('PERSONAL RECORDS & BIO')}</Text>
       <View className={group}>
-        <MenuRow first icon="tab-profile" title="Personal Details" caption="Name, DOB, Biological Sex, Blood Group" onPress={edit} />
-        <MenuRow icon="mail" title="Contact Information" caption="Mobile, Email, Channels" onPress={edit} />
+        <MenuRow first icon="tab-profile" title={t('Personal Details')} caption={t('Name, DOB, Biological Sex, Blood Group')} onPress={edit} />
+        <MenuRow icon="mail" title={t('Contact Information')} caption={t('Mobile, Email, Channels')} onPress={edit} />
         <MenuRow
           icon="phone"
-          title="Emergency Contact"
+          title={t('Emergency Contact')}
           caption={emergency || 'Not added'}
           onPress={() => toast('Editing your emergency contact is not available yet.')}
         />
         <MenuRow
           icon="pin-slate"
-          title="Address & Residence"
+          title={t('Address & Residence')}
           caption={address || 'Not added'}
           onPress={edit}
         />
@@ -142,11 +144,11 @@ export default function ProfileHome() {
 
       <View>
         <View className="flex-row items-center gap-2">
-          <Text className="font-pj-bd text-[16px] leading-6 text-ink">My Clinics</Text>
-          {links ? <Pill label={`${links.length} Connected`} /> : null}
+          <Text className="font-pj-bd text-[16px] leading-6 text-ink">{t('My Clinics')}</Text>
+          {links ? <Pill label={t('{count} Connected', { count: links.length })} /> : null}
         </View>
         <Text className="text-[12px] leading-[18px] text-slate">
-          Each clinic keeps its own record of you
+          {t('Each clinic keeps its own record of you')}
         </Text>
       </View>
       {linkError ? (
@@ -158,7 +160,7 @@ export default function ProfileHome() {
       ) : null}
       {links?.length === 0 ? (
         <Text className="text-[12px] leading-[18px] text-slate">
-          No clinic record is connected yet. Ask your clinic desk for a connection code.
+          {t('No clinic record is connected yet. Ask your clinic desk for a connection code.')}
         </Text>
       ) : null}
       {links?.map((link) => (
@@ -175,7 +177,7 @@ export default function ProfileHome() {
               <Text className="font-pj-bd text-[14px] leading-5 text-ink">{link.clinicName}</Text>
               <Text className="text-[12px] leading-[18px] text-slate">{link.homeBranch.name}</Text>
             </View>
-            <Pill label="Connected" tone="mint" />
+            <Pill label={t('Connected')} tone="mint" />
           </View>
           <View className="flex-row justify-between border-t border-line/30 pt-2">
             <Text className="text-[11px] leading-4 text-slate">{link.patientName}</Text>
@@ -184,7 +186,7 @@ export default function ProfileHome() {
         </Pressable>
       ))}
       <Button
-        label="Connect Another Clinic"
+        label={t('Connect Another Clinic')}
         iconLeft="plus-white"
         iconColor="#081e26"
         variant="outline"
@@ -192,18 +194,18 @@ export default function ProfileHome() {
         onPress={() => setConnecting(true)}
       />
 
-      <Text className={kicker}>ACCOUNT & HEALTH LOCKER</Text>
+      <Text className={kicker}>{t('ACCOUNT & HEALTH LOCKER')}</Text>
       <View className={group}>
-        <MenuRow first icon="bell" title="Notification Preferences" caption="Push, WhatsApp, SMS matrix" onPress={() => router.push('/profile/notification-preferences')} />
-        <MenuRow icon="translate" title="Language Preferences" caption={`${languageName} selected`} onPress={() => setPickingLanguage(true)} />
-        <MenuRow icon="shield-check" title="Privacy & Consent Locker" caption="Sign-in and consent settings" onPress={() => router.push('/security')} />
-        <MenuRow icon="fingerprint" title="Security & Biometrics" caption="Signed-in devices" onPress={() => router.push('/security')} />
-        <MenuRow icon="help-circle" title="Help & Concierge Support" caption="FAQs and clinic contacts" onPress={() => router.push('/profile/help')} />
-        <MenuRow icon="info" title="About Clinic OS" caption="Version 1.0.0" onPress={() => toast('Clinic OS Patient App, preview build.')} />
+        <MenuRow first icon="bell" title={t('Notification Preferences')} caption={t('Push, WhatsApp, SMS matrix')} onPress={() => router.push('/profile/notification-preferences')} />
+        <MenuRow icon="translate" title={t('Language Preferences')} caption={t('{language} selected', { language: languageName ?? '' })} onPress={() => setPickingLanguage(true)} />
+        <MenuRow icon="shield-check" title={t('Privacy & Consent Locker')} caption={t('Sign-in and consent settings')} onPress={() => router.push('/security')} />
+        <MenuRow icon="fingerprint" title={t('Security & Biometrics')} caption={t('Signed-in devices')} onPress={() => router.push('/security')} />
+        <MenuRow icon="help-circle" title={t('Help & Concierge Support')} caption={t('FAQs and clinic contacts')} onPress={() => router.push('/profile/help')} />
+        <MenuRow icon="info" title={t('About Clinic OS')} caption={t('Version 1.0.0')} onPress={() => toast('Clinic OS Patient App, preview build.')} />
       </View>
 
       <Button
-        label="Log Out"
+        label={t('Log Out')}
         variant="outline"
         className="border-line/60"
         onPress={() => setLoggingOut(true)}
@@ -217,8 +219,8 @@ export default function ProfileHome() {
       <Sheet
         visible={pickingLanguage}
         onClose={() => setPickingLanguage(false)}
-        title="Language preferences">
-        {languages.map((item) => (
+        title={t('Language preferences')}>
+        {availableLanguages.map((item) => (
           <Pressable
             key={item.code}
             accessibilityRole="menuitem"
@@ -226,6 +228,8 @@ export default function ProfileHome() {
             onPress={() => {
               setLanguage(item.code);
               setPickingLanguage(false);
+              // The phone remembers the choice; the account keeps a copy for the clinic. A failed save changes nothing here.
+              call<Account>('/v1/patient/me', { method: 'PATCH', body: { language: item.code } }).then(updateAccount, () => undefined);
             }}
             className={`rounded-xl px-3 py-3 ${item.code === language ? 'bg-sky-100' : ''}`}>
             <Text className="text-[16px] leading-6 text-heading">{item.name}</Text>

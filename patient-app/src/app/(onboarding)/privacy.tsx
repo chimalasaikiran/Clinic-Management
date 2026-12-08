@@ -14,6 +14,7 @@ import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/state/SessionState';
 import type { IconName } from '@/theme/icons';
+import { useT } from '@/i18n';
 
 type Permission = {
   id: string;
@@ -54,6 +55,7 @@ const permissions: Permission[] = [
 ];
 
 export default function Privacy() {
+  const { t } = useT();
   const [granted, setGranted] = useState<Record<string, boolean>>({
     abha: false,
     alerts: false,
@@ -92,17 +94,16 @@ export default function Privacy() {
       <View className="flex-row items-center gap-1.5">
         <Icon name="sovereignty-shield" />
         <Text className="font-pj-sb text-[13px] leading-4 tracking-[0.26px] text-black">
-          Patient Data Sovereignty
+          {t('Patient Data Sovereignty')}
         </Text>
       </View>
       <Text
         accessibilityRole="header"
         className="pt-3 font-pj-bd text-[26px] leading-[33px] tracking-[-0.65px] text-ink">
-        Your privacy, your control
+        {t('Your privacy, your control')}
       </Text>
       <Text className="pt-2 text-[14px] leading-[23px] text-slate">
-        Clinic OS puts you in charge of your health data. Choose what permissions you want to grant
-        now. You can adjust these anytime in Settings.
+        {t('Clinic OS puts you in charge of your health data. Choose what permissions you want to grant now. You can adjust these anytime in Settings.')}
       </Text>
 
       <View className="gap-3 pt-6">
@@ -124,7 +125,7 @@ export default function Privacy() {
                 </Text>
                 {item.recommended ? (
                   <View className="rounded-full border border-line/40 bg-sky-200 px-2 py-0.5">
-                    <Text className="font-pj-bd text-[11px] leading-[14px] text-black">Rec</Text>
+                    <Text className="font-pj-bd text-[11px] leading-[14px] text-black">{t('Rec')}</Text>
                   </View>
                 ) : null}
               </View>
@@ -149,16 +150,16 @@ export default function Privacy() {
         </View>
         <View className="flex-1">
           <Text className="font-pj-sb text-[13px] leading-[18px] text-ink">
-            Your data stays yours
+            {t('Your data stays yours')}
           </Text>
           <Text className="font-pj-bd text-[11px] leading-4 tracking-[0.55px] text-slate">
-            We will never sell your health data or send promotional spam.
+            {t('We will never sell your health data or send promotional spam.')}
           </Text>
         </View>
       </View>
 
       <Button
-        label="Complete Setup & Enter Clinic OS"
+        label={t('Complete Setup & Enter Clinic OS')}
         iconRight="arrow-forward-white"
         className="mt-10"
         loading={saving}
@@ -166,16 +167,15 @@ export default function Privacy() {
       />
       <Pressable accessibilityRole="button" onPress={() => setShowTerms(true)} className="py-3">
         <Text className="text-center font-pj-sb text-[13px] leading-4 tracking-[0.26px] text-slate">
-          Review Detailed Data Sharing Terms
+          {t('Review Detailed Data Sharing Terms')}
         </Text>
       </Pressable>
 
-      <Sheet visible={showTerms} onClose={() => setShowTerms(false)} title="Data sharing terms">
+      <Sheet visible={showTerms} onClose={() => setShowTerms(false)} title={t('Data sharing terms')}>
         <Text className="pb-4 text-[14px] leading-[22px] text-body">
-          Each permission can be turned off at any time in Settings. The full data sharing terms will
-          appear here once they are published.
+          {t('Each permission can be turned off at any time in Settings. The full data sharing terms will appear here once they are published.')}
         </Text>
-        <Button label="Close" onPress={() => setShowTerms(false)} />
+        <Button label={t('Close')} onPress={() => setShowTerms(false)} />
       </Sheet>
     </Screen>
   );

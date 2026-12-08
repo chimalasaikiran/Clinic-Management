@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 import colors from '@/theme/colors';
 
 import { Icon } from './Icon';
+import { useT } from '@/i18n';
 
 type Props = {
   value: string;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function SearchField({ value, onChangeText, placeholder, className }: Props) {
+  const { t } = useT();
   return (
     <View
       className={cn(
@@ -33,7 +35,7 @@ export function SearchField({ value, onChangeText, placeholder, className }: Pro
       {value ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('Clear search')}
           hitSlop={10}
           onPress={() => onChangeText('')}>
           <Icon name="cancel-circle" />

@@ -18,6 +18,7 @@ import { addDays, dateTime, toIsoDay } from '@/lib/dates';
 import { useSession } from '@/state/SessionState';
 import type { IconName } from '@/theme/icons';
 import type { Notice } from '@/types';
+import { useT } from '@/i18n';
 
 type Filter = 'all' | 'unread';
 
@@ -45,6 +46,7 @@ function grouped(items: Notice[]) {
 }
 
 export default function Notifications() {
+  const { t } = useT();
   const toast = useToast();
   const { call } = useSession();
   const [filter, setFilter] = useState<Filter>('all');
@@ -54,7 +56,7 @@ export default function Notifications() {
   const visible = filter === 'unread' ? items.filter((item) => !item.readAt) : items;
   const filters: { value: Filter; label: string }[] = [
     { value: 'all', label: 'All' },
-    { value: 'unread', label: `Unread (${unread})` },
+    { value: 'unread', label: t('Unread ({count})', { count: unread }) },
   ];
 
   const markRead = async (body: { ids: string[] } | { all: true }) => {
@@ -78,17 +80,17 @@ export default function Notifications() {
       className="bg-[#f4f7f6]"
       header={
         <AppHeader
-          title="Notifications"
-          badge={unread > 0 ? <Pill label={`${unread} New`} tone="dark" /> : undefined}
+          title={t('Notifications')}
+          badge={unread > 0 ? <Pill label={t('{count} New', { count: unread })} tone="dark" /> : undefined}
           right={
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Mark all as read"
+              accessibilityLabel={t('Mark all as read')}
               hitSlop={8}
               disabled={unread === 0}
               onPress={() => markRead({ all: true })}
               className={cn('px-2 py-1', unread === 0 && 'opacity-40')}>
-              <Text className="font-pj-sb text-[12px] leading-4 text-teal">Mark all read</Text>
+              <Text className="font-pj-sb text-[12px] leading-4 text-teal">{t('Mark all read')}</Text>
             </Pressable>
           }
         />
@@ -100,11 +102,11 @@ export default function Notifications() {
         notices.error ? (
           <ErrorState message={notices.error.message} onAction={notices.reload} />
         ) : (
-          <LoadingState label="Loading notifications…" />
+          <LoadingState label={t('Loading notifications…')} />
         )
       ) : visible.length === 0 ? (
         <EmptyState
-          title="You're all caught up"
+          title={t('You\'re all caught up')}
           message={filter === 'unread' ? 'There are no unread notifications.' : 'Updates about your appointments and records appear here.'}
           actionLabel={filter !== 'all' ? 'Show all' : undefined}
           onAction={() => setFilter('all')}
@@ -123,7 +125,7 @@ export default function Notifications() {
                   </View>
                   <View className="flex-1 gap-1">
                     <Text className="text-[11px] leading-4 text-[#566b74]">{dateTime(item.createdAt)}</Text>
-                    <Text accessibilityLabel={item.readAt ? item.title : `Unread: ${item.title}`} className={recordTitle}>
+                    <Text accessibilityLabel={item.readAt ? item.title : t('Unread: {title}', { title: item.title })} className={recordTitle}>
                       {item.title}
                     </Text>
                     <Text className={recordMeta}>{item.body}</Text>
@@ -145,9 +147,9 @@ export default function Notifications() {
       )}
 
       <View className="gap-1 rounded-[20px] border border-edge bg-white p-4">
-        <Text className={recordTitle}>Delivery</Text>
+        <Text className={recordTitle}>{t('Delivery')}</Text>
         <Text className={recordMeta}>
-          Updates appear here in the app. Push, SMS and WhatsApp alerts from the app are not set up yet.
+          {t('Updates appear here in the app. Push, SMS and WhatsApp alerts from the app are not set up yet.')}
         </Text>
       </View>
     </Screen>

@@ -1,4 +1,8 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+
+import { dictionaries, setActiveLanguage } from '@/i18n/translate';
 
 export const languages = [
   { code: 'en', badge: 'EN', name: 'English', greeting: 'Default · International' },
@@ -11,6 +15,14 @@ export const languages = [
 ] as const;
 
 export type LanguageCode = (typeof languages)[number]['code'];
+
+/** The languages a person can choose: English, and each language that has its translations in place. */
+export const availableLanguages = languages.filter((item) => item.code === 'en' || Object.keys(dictionaries[item.code] ?? {}).length > 0);
+
+// The chosen language is kept on the phone so the app opens in it next time. It is not a secret; the secure
+// store is simply what the app already uses for settings. A web build has none, so it starts in English.
+const LANGUAGE_KEY = 'clinicos.patient.language';
+const isLanguage = (value: string | null): value is LanguageCode => languages.some((item) => item.code === value);
 export type AuthMode = 'signup' | 'signin';
 
 type Onboarding = {
@@ -29,14 +41,34 @@ type Onboarding = {
 const OnboardingContext = createContext<Onboarding | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<LanguageCode>('en');
+  const [language, setLanguageState] = useState<LanguageCode>('en');
+  const [languageLoaded, setLanguageLoaded] = useState(Platform.OS === 'web');
   const [mode, setMode] = useState<AuthMode>('signup');
   const [phone, setPhone] = useState('');
   const [registrationToken, setRegistrationToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    SecureStore.getItemAsync(LANGUAGE_KEY)
+      .then((saved) => {
+        if (isLanguage(saved)) setLanguageState(saved);
+      })
+      .catch(() => {})
+      .finally(() => setLanguageLoaded(true));
+  }, []);
+
+  const setLanguage = useCallback((code: LanguageCode) => {
+    setLanguageState(code);
+    if (Platform.OS !== 'web') SecureStore.setItemAsync(LANGUAGE_KEY, code).catch(() => {});
+  }, []);
+
   const value = useMemo(
     () => ({ language, setLanguage, mode, setMode, phone, setPhone, registrationToken, setRegistrationToken }),
-    [language, mode, phone, registrationToken],
+    [language, setLanguage, mode, phone, registrationToken],
   );
+  setActiveLanguage(language);
+  // Wait for the saved choice so the first screen does not flash in English.
+  if (!languageLoaded) return null;
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }
 

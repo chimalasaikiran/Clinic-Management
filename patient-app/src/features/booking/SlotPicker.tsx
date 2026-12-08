@@ -7,6 +7,7 @@ import type { Resource } from '@/hooks/useResource';
 import { cn } from '@/lib/cn';
 import { clock } from '@/lib/visit';
 import type { Slots } from '@/types';
+import { useT } from '@/i18n';
 
 const GROUPS = [
   { label: 'Morning', icon: 'morning', from: '00:00', to: '12:00' },
@@ -22,8 +23,9 @@ type Props = {
 
 /** The open times for one day, as the clinic's schedule currently has them. */
 export function SlotPicker({ slots, selected, onSelect }: Props) {
+  const { t } = useT();
   if (!slots.data) {
-    return slots.error ? <ErrorState message={slots.error.message} onAction={slots.reload} /> : <LoadingState label="Checking open times…" />;
+    return slots.error ? <ErrorState message={slots.error.message} onAction={slots.reload} /> : <LoadingState label={t('Checking open times…')} />;
   }
   const day = slots.data.days[0];
   if (!day || day.slots.length === 0) {

@@ -57,6 +57,8 @@ export type ClinicService = {
   slotMinutes: number;
 };
 
+export type ProfileField = 'date of birth' | 'gender' | 'PIN code';
+
 export type ClinicDetail = Clinic & {
   services: ClinicService[];
   hours: { weekday: number; start: string; end: string }[];
@@ -64,7 +66,7 @@ export type ClinicDetail = Clinic & {
   /** Whose record a booking at this clinic would go on. */
   booking:
     | { status: 'linked' | 'new_record'; patientName: string }
-    | { status: 'profile_incomplete'; missing: string[] }
+    | { status: 'profile_incomplete'; missing: ProfileField[] }
     | { status: 'code_required' };
 };
 

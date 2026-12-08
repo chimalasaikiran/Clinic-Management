@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { BookingHeader } from '@/features/booking/BookingHeader';
 import { Calendar } from '@/features/booking/Calendar';
+import { MissingDetails } from '@/features/booking/MissingDetails';
 import { QuickDates } from '@/features/booking/QuickDates';
 import { SlotPicker } from '@/features/booking/SlotPicker';
 import { useResource } from '@/hooks/useResource';
@@ -20,8 +21,10 @@ import { clock, rupees } from '@/lib/visit';
 import { useBooking } from '@/state/BookingState';
 import { useSession } from '@/state/SessionState';
 import type { Appointment, ClinicDetail, Slots } from '@/types';
+import { useT } from '@/i18n';
 
 export default function SelectDateTime() {
+  const { t } = useT();
   const { branchId, serviceId, date, setDate, time, setTime } = useBooking();
   const { call } = useSession();
   const [reviewing, setReviewing] = useState(false);
@@ -41,9 +44,9 @@ export default function SelectDateTime() {
       <Screen header={<BookingHeader step={2} />}>
         {!branchId || !serviceId || (clinic.data && !service) ? (
           <EmptyState
-            title="Choose a service first"
-            message="Pick a clinic and a service before choosing a time."
-            actionLabel="Find a clinic"
+            title={t('Choose a service first')}
+            message={t('Pick a clinic and a service before choosing a time.')}
+            actionLabel={t('Find a clinic')}
             onAction={() => router.dismissTo('/clinics')}
           />
         ) : clinic.error ? (
@@ -83,9 +86,9 @@ export default function SelectDateTime() {
     }
   };
 
-  const goTo = (path: '/profile/edit' | '/security') => {
+  const enterCode = () => {
     setReviewing(false);
-    router.push(path);
+    router.push('/security');
   };
 
   return (
@@ -98,16 +101,16 @@ export default function SelectDateTime() {
               <Icon name="schedule-clock" />
               <Text className="shrink font-pj-bd text-[13px] leading-[18px] text-ink">{summary}</Text>
             </View>
-            <Text className="text-[12px] leading-4 text-slate">Consultation: {fee}</Text>
+            <Text className="text-[12px] leading-4 text-slate">{t('Consultation: {fee}', { fee })}</Text>
           </View>
           <View className="flex-row items-center gap-3">
             <View>
-              <Text className="text-[11px] leading-[17px] text-slate">Total Amount</Text>
+              <Text className="text-[11px] leading-[17px] text-slate">{t('Total Amount')}</Text>
               <Text className="font-pj-bd text-[18px] leading-5 text-ink">{fee}</Text>
-              <Text className="text-[10px] leading-[15px] text-slate">Pay at the clinic</Text>
+              <Text className="text-[10px] leading-[15px] text-slate">{t('Pay at the clinic')}</Text>
             </View>
             <Button
-              label="Continue to Review"
+              label={t('Continue to Review')}
               iconRight="arrow-forward-white"
               className="min-h-[48px] flex-1 rounded-xl"
               textClassName="font-pj-bd"
@@ -125,10 +128,10 @@ export default function SelectDateTime() {
         <View className="flex-row items-center gap-2">
           <Icon name="calendar-outline" />
           <Text accessibilityRole="header" className="font-pj-bd text-[18px] leading-6 tracking-[-0.4px] text-ink">
-            Select Date & Time
+            {t('Select Date & Time')}
           </Text>
         </View>
-        <Text className="text-[14px] leading-5 text-slate">Times are shown in India Standard Time.</Text>
+        <Text className="text-[14px] leading-5 text-slate">{t('Times are shown in India Standard Time.')}</Text>
       </View>
 
       <View className="gap-2.5 rounded-xl border border-line/50 bg-sky-100 p-3.5">
@@ -146,7 +149,7 @@ export default function SelectDateTime() {
             accessibilityRole="button"
             onPress={() => router.dismissTo('/clinics')}
             className="rounded-full border border-line/60 bg-white px-2.5 py-1">
-            <Text className="font-pj-bd text-[11px] leading-[14px] text-black">Change</Text>
+            <Text className="font-pj-bd text-[11px] leading-[14px] text-black">{t('Change')}</Text>
           </Pressable>
         </View>
         <View className="flex-row items-center gap-1.5 border-t border-line/30 pt-2.5">
@@ -159,7 +162,7 @@ export default function SelectDateTime() {
       </View>
 
       <View className="gap-2">
-        <Text className="font-pj-bd text-[13px] leading-[18px] tracking-[0.3px] text-slate">Quick Select</Text>
+        <Text className="font-pj-bd text-[13px] leading-[18px] tracking-[0.3px] text-slate">{t('Quick Select')}</Text>
         <QuickDates selected={date} onSelect={setDate} />
       </View>
 
@@ -168,19 +171,19 @@ export default function SelectDateTime() {
 
       <View className="gap-4">
         <View className="flex-row items-center justify-between gap-2">
-          <Text className="font-pj-bd text-[15px] leading-5 text-ink">Available Time Slots</Text>
+          <Text className="font-pj-bd text-[15px] leading-5 text-ink">{t('Available Time Slots')}</Text>
           <Text className="text-[13px] leading-[18px] text-slate">{fullDay(date)}</Text>
         </View>
         <SlotPicker slots={slots} selected={chosen} onSelect={setTime} />
       </View>
 
-      <Sheet visible={reviewing} onClose={() => !confirming && setReviewing(false)} title="Review your booking">
+      <Sheet visible={reviewing} onClose={() => !confirming && setReviewing(false)} title={t('Review your booking')}>
         <View className="gap-2 pb-4">
           {[
             ['Clinic', `${place.clinicName}, ${place.name}`],
             ['Service', service.name],
             ['When', chosen ? `${fullDay(date)} · ${clock(chosen)}` : 'That time is no longer open'],
-            ['Consultation fee', `${fee}${service.gstRate > 0 ? ` + ${service.gstRate}% GST` : ''}, paid at the clinic`],
+            ['Consultation fee', t('{fee}{gst}, paid at the clinic', { fee, gst: service.gstRate > 0 ? ` ${t('+ {rate}% GST', { rate: service.gstRate })}` : '' })],
             ...(record.status === 'linked' || record.status === 'new_record' ? [['Patient', record.patientName]] : []),
           ].map(([name, value]) => (
             <View key={name} className="flex-row justify-between gap-4 border-b border-line/30 pb-2">
@@ -190,34 +193,31 @@ export default function SelectDateTime() {
           ))}
           {record.status === 'new_record' ? (
             <Text className="text-[12px] leading-[18px] text-slate">
-              Booking registers you at this clinic and shares your name, mobile, date of birth, gender and address with it.
+              {t('Booking registers you at this clinic and shares your name, mobile, date of birth, gender and address with it.')}
             </Text>
           ) : null}
-          <TextField
-            label="Reason for visit"
-            optionalLabel
-            placeholder="What would you like to see the clinic about?"
-            value={reason}
-            onChangeText={setReason}
-            maxLength={500}
-            multiline
-            inputClassName="min-h-[56px] text-[13px]"
-          />
+          {record.status === 'profile_incomplete' ? null : (
+            <TextField
+              label={t('Reason for visit')}
+              optionalLabel
+              placeholder={t('What would you like to see the clinic about?')}
+              value={reason}
+              onChangeText={setReason}
+              maxLength={500}
+              multiline
+              inputClassName="min-h-[56px] text-[13px]"
+            />
+          )}
         </View>
 
         {record.status === 'profile_incomplete' ? (
-          <View className="gap-2 pb-3">
-            <Text className="text-[13px] leading-[18px] text-ink">
-              Add your {record.missing.join(', ')} before booking here. The clinic needs them to register you.
-            </Text>
-            <Button label="Complete my profile" onPress={() => goTo('/profile/edit')} />
-          </View>
+          <MissingDetails missing={record.missing} onSaved={clinic.reload} />
         ) : record.status === 'code_required' ? (
           <View className="gap-2 pb-3">
             <Text className="text-[13px] leading-[18px] text-ink">
-              This clinic may already have a record for you. Ask its reception desk for a connection code, then enter it.
+              {t('This clinic may already have a record for you. Ask its reception desk for a connection code, then enter it.')}
             </Text>
-            <Button label="Enter a connection code" onPress={() => goTo('/security')} />
+            <Button label={t('Enter a connection code')} onPress={enterCode} />
           </View>
         ) : (
           <View className="gap-2">
@@ -226,7 +226,7 @@ export default function SelectDateTime() {
                 {failure.message}
               </Text>
             ) : null}
-            <Button label="Confirm Appointment" loading={confirming} disabled={!chosen} onPress={confirm} />
+            <Button label={t('Confirm Appointment')} loading={confirming} disabled={!chosen} onPress={confirm} />
           </View>
         )}
       </Sheet>

@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { formatMobile } from '@/lib/validation';
 import { useAccount, useSession } from '@/state/SessionState';
 import type { ClinicLink, SupportTicket } from '@/types';
+import { useT } from '@/i18n';
 
 const SUBJECT_LIMIT = 120;
 const DESCRIPTION_LIMIT = 2000;
@@ -24,6 +25,7 @@ const MIN_DESCRIPTION = 20;
 const heading = 'font-pj-bd text-[14px] leading-5 text-ink';
 
 export default function SubmitSupportRequest() {
+  const { t } = useT();
   const params = useLocalSearchParams<{ category?: string; link?: string }>();
   const account = useAccount();
   const { call } = useSession();
@@ -43,7 +45,7 @@ export default function SubmitSupportRequest() {
     category: category ? '' : 'Choose the closest topic.',
     clinic: chosen ? '' : 'Choose the clinic to send this to.',
     subject: subject.trim().length >= 3 ? '' : 'Enter a subject.',
-    description: description.trim().length >= MIN_DESCRIPTION ? '' : `Describe the issue in at least ${MIN_DESCRIPTION} characters.`,
+    description: description.trim().length >= MIN_DESCRIPTION ? '' : t('Describe the issue in at least {count} characters.', { count: MIN_DESCRIPTION }),
   };
 
   const submit = async () => {
@@ -72,18 +74,18 @@ export default function SubmitSupportRequest() {
 
   if (!links.data) {
     return (
-      <Screen inTabs header={<AppHeader title="Submit Support Request" />}>
+      <Screen inTabs header={<AppHeader title={t('Submit Support Request')} />}>
         {links.error ? <ErrorState message={links.error.message} onAction={links.reload} /> : <LoadingState />}
       </Screen>
     );
   }
   if (!clinics.length) {
     return (
-      <Screen inTabs header={<AppHeader title="Submit Support Request" />}>
+      <Screen inTabs header={<AppHeader title={t('Submit Support Request')} />}>
         <EmptyState
-          title="No clinic connected yet"
-          message="Requests go to a clinic you are connected to. Book a visit, or enter a connection code from your clinic first."
-          actionLabel="Connected clinics"
+          title={t('No clinic connected yet')}
+          message={t('Requests go to a clinic you are connected to. Book a visit, or enter a connection code from your clinic first.')}
+          actionLabel={t('Connected clinics')}
           onAction={() => router.push('/security')}
         />
       </Screen>
@@ -94,7 +96,7 @@ export default function SubmitSupportRequest() {
     <Screen
       inTabs
       className="bg-sky-50"
-      header={<AppHeader title="Submit Support Request" subtitle="Your clinic replies here in the app." />}
+      header={<AppHeader title={t('Submit Support Request')} subtitle={t('Your clinic replies here in the app.')} />}
       footer={
         <View className="gap-2">
           {failure ? (
@@ -102,21 +104,21 @@ export default function SubmitSupportRequest() {
               {failure}
             </Text>
           ) : null}
-          <Button label="Submit Support Request" loading={sending} onPress={submit} />
+          <Button label={t('Submit Support Request')} loading={sending} onPress={submit} />
         </View>
       }
       contentClassName="gap-4 pt-4 pb-6">
       <View className="gap-1 rounded-2xl border border-line/40 bg-white p-3.5">
-        <Text className="font-pj-bd text-[11px] leading-4 text-slate">FROM</Text>
+        <Text className="font-pj-bd text-[11px] leading-4 text-slate">{t('FROM')}</Text>
         <Text className="text-[13px] leading-5 text-ink">
           {account?.fullName} · +91 {account ? formatMobile(account.mobile) : ''}
         </Text>
-        <Text className="text-[12px] leading-[18px] text-slate">Replies appear in the app, under Your Help Requests and in Notifications.</Text>
+        <Text className="text-[12px] leading-[18px] text-slate">{t('Replies appear in the app, under Your Help Requests and in Notifications.')}</Text>
       </View>
       <EmergencyNotice />
 
       <View className="gap-2">
-        <Text className={heading}>1. Select Issue Category *</Text>
+        <Text className={heading}>{t('1. Select Issue Category *')}</Text>
         <View accessibilityRole="radiogroup" className="flex-row flex-wrap justify-between gap-y-2">
           {issueCategories.map((item) => {
             const active = item.value === category;
@@ -137,7 +139,7 @@ export default function SubmitSupportRequest() {
       </View>
 
       <View className="gap-2">
-        <Text className={heading}>2. Clinic</Text>
+        <Text className={heading}>{t('2. Clinic')}</Text>
         <View accessibilityRole="radiogroup" className="gap-2">
           {clinics.map((link) => {
             const active = link.id === chosen?.id;
@@ -165,20 +167,20 @@ export default function SubmitSupportRequest() {
       </View>
 
       <View className="gap-3">
-        <Text className={heading}>3. Request Details</Text>
+        <Text className={heading}>{t('3. Request Details')}</Text>
         <TextField
-          label="Subject *"
+          label={t('Subject *')}
           labelAccessory={<Text className="text-[11px] leading-4 text-slate">{subject.length} / {SUBJECT_LIMIT}</Text>}
-          placeholder="Summarise the problem"
+          placeholder={t('Summarise the problem')}
           value={subject}
           onChangeText={setSubject}
           maxLength={SUBJECT_LIMIT}
           error={submitted ? errors.subject : ''}
         />
         <TextField
-          label="Describe Your Issue *"
+          label={t('Describe Your Issue *')}
           labelAccessory={<Text className="text-[11px] leading-4 text-slate">{description.length} / {DESCRIPTION_LIMIT}</Text>}
-          placeholder="What happened, and what did you expect?"
+          placeholder={t('What happened, and what did you expect?')}
           value={description}
           onChangeText={setDescription}
           maxLength={DESCRIPTION_LIMIT}
@@ -189,11 +191,11 @@ export default function SubmitSupportRequest() {
       </View>
 
       <View className="gap-1 rounded-2xl border border-dashed border-line bg-white p-4">
-        <Text className={heading}>4. Screenshots & Photos</Text>
-        <Text className="text-[12px] leading-[18px] text-slate">Adding attachments is not available yet. Describe what you see in the message instead.</Text>
+        <Text className={heading}>{t('4. Screenshots & Photos')}</Text>
+        <Text className="text-[12px] leading-[18px] text-slate">{t('Adding attachments is not available yet. Describe what you see in the message instead.')}</Text>
       </View>
       <Text className="rounded-xl bg-sky-150 p-3 text-[12px] leading-[18px] text-slate">
-        Clinic staff will never ask for your sign-in code. Do not include it in your message.
+        {t('Clinic staff will never ask for your sign-in code. Do not include it in your message.')}
       </Text>
     </Screen>
   );

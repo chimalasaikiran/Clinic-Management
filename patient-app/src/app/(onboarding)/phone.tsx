@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn';
 import { phoneAuthMessage, sendCode } from '@/lib/phoneAuth';
 import { formatMobile, isMobileNumber } from '@/lib/validation';
 import { useOnboarding } from '@/state/OnboardingState';
+import { useT } from '@/i18n';
 
 function IndiaFlag() {
   return (
@@ -27,6 +28,7 @@ function IndiaFlag() {
 }
 
 export default function MobileNumber() {
+  const { t } = useT();
   const toast = useToast();
   const { phone, setPhone, mode } = useOnboarding();
   const [error, setError] = useState('');
@@ -62,7 +64,7 @@ export default function MobileNumber() {
       footer={
         <View className="gap-2.5">
           <Button
-            label="Send Verification Code"
+            label={t('Send Verification Code')}
             iconRight="arrow-forward-white"
             loading={sending}
             onPress={send}
@@ -72,13 +74,13 @@ export default function MobileNumber() {
             <Text
               className="font-pj-md text-[13px] text-black"
               onPress={() => toast('The Terms of Care document is not available yet.')}>
-              Terms of Care
+              {t('Terms of Care')}
             </Text>{' '}
             and{' '}
             <Text
               className="font-pj-md text-[13px] text-black"
               onPress={() => toast('The Privacy Policy is not available yet.')}>
-              Privacy Policy
+              {t('Privacy Policy')}
             </Text>
             .
           </Text>
@@ -93,27 +95,26 @@ export default function MobileNumber() {
       <View className="flex-row items-center gap-1.5 self-start rounded-full bg-sky-150 px-2.5 py-1">
         <Icon name="shield-solid" />
         <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.27px] text-black">
-          Secure ABDM Gateway
+          {t('Secure ABDM Gateway')}
         </Text>
       </View>
       <Text
         accessibilityRole="header"
         className="pt-3 font-pj-bd text-[26px] leading-[34px] tracking-[-0.65px] text-ink">
-        Enter your mobile number
+        {t('Enter your mobile number')}
       </Text>
       <Text className="pt-2 text-[14px] leading-[23px] text-slate">
-        We will send a 6-digit one-time verification code to verify your phone number and secure
-        your health records.
+        {t('We will send a 6-digit one-time verification code to verify your phone number and secure your health records.')}
       </Text>
 
       <View className="mt-6 gap-2 rounded-2xl border border-line/50 bg-white p-[17px]">
         <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.27px] text-slate">
-          PRIMARY MOBILE PHONE
+          {t('PRIMARY MOBILE PHONE')}
         </Text>
         <View className="flex-row gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Country code +91, India"
+            accessibilityLabel={t('Country code +91, India')}
             onPress={() => toast('Only Indian mobile numbers are supported right now.')}
             className="h-[52px] flex-row items-center gap-1.5 rounded-xl border border-line/70 bg-sky-100 px-3">
             <IndiaFlag />
@@ -126,7 +127,7 @@ export default function MobileNumber() {
               error ? 'border-[#ba1a1a]' : 'border-black',
             )}>
             <Text
-              accessibilityLabel={`Mobile number ${phone || 'empty'}`}
+              accessibilityLabel={t('Mobile number {phone}', { phone: phone || t('empty') })}
               numberOfLines={1}
               className={cn(
                 'font-pj-md text-[18px] leading-6 tracking-[0.45px]',
@@ -139,7 +140,7 @@ export default function MobileNumber() {
             {phone ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Clear number"
+                accessibilityLabel={t('Clear number')}
                 hitSlop={10}
                 onPress={() => edit('')}>
                 <Icon name="cancel-circle" />
@@ -155,7 +156,7 @@ export default function MobileNumber() {
         <View className="flex-row gap-2 border-t border-line/30 pt-3">
           <Icon name="verified-solid" />
           <Text className="flex-1 text-[13px] leading-4 text-body">
-            Your number is securely linked to your official health registry (ABHA/ABDM).
+            {t('Your number is securely linked to your official health registry (ABHA/ABDM).')}
           </Text>
         </View>
       </View>
@@ -166,10 +167,10 @@ export default function MobileNumber() {
         </View>
         <View className="flex-1 gap-0.5">
           <Text className="font-pj-sb text-[13px] leading-4 tracking-[0.26px] text-ink">
-            Zero-Spam Guarantee
+            {t('Zero-Spam Guarantee')}
           </Text>
           <Text className="text-[13px] leading-4 text-slate">
-            Encrypted strictly for verified doctor visits and prescriptions.
+            {t('Encrypted strictly for verified doctor visits and prescriptions.')}
           </Text>
         </View>
       </View>

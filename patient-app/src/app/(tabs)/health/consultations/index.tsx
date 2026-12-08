@@ -10,14 +10,16 @@ import { clinicianLine, shortDate } from '@/lib/records';
 import { clock } from '@/lib/visit';
 import { useAccount } from '@/state/SessionState';
 import type { Consultation } from '@/types';
+import { useT } from '@/i18n';
 
 type Filter = 'all' | 'prescriptions' | 'orders';
 
 function ConsultationCard({ item }: { item: Consultation }) {
+  const { t } = useT();
   const name = item.practitioner?.displayName ?? item.signedBy ?? 'Clinic team';
   const links = [
-    item.prescriptions ? `${item.prescriptions} prescription${item.prescriptions === 1 ? '' : 's'}` : null,
-    item.orders ? `${item.orders} test order${item.orders === 1 ? '' : 's'}` : null,
+    item.prescriptions ? t(item.prescriptions === 1 ? '{count} prescription' : '{count} prescriptions', { count: item.prescriptions }) : null,
+    item.orders ? t(item.orders === 1 ? '{count} test order' : '{count} test orders', { count: item.orders }) : null,
   ].filter((link): link is string => !!link);
   return (
     <View className={recordCard}>
@@ -25,7 +27,7 @@ function ConsultationCard({ item }: { item: Consultation }) {
         <Text className="font-pj-bd text-[14px] leading-5 text-heading">
           {shortDate(item.started.date)} <Text className="font-pj-md text-[13px] text-[#566b74]">· {clock(item.started.time)}</Text>
         </Text>
-        <Pill label="Signed" />
+        <Pill label={t('Signed')} />
       </View>
       <View className="flex-row gap-3">
         <View className="size-11 items-center justify-center rounded-[18px] border border-teal-200 bg-teal-100">
@@ -40,7 +42,7 @@ function ConsultationCard({ item }: { item: Consultation }) {
         </View>
       </View>
       <View className="gap-1 rounded-[18px] border border-edge/70 bg-[#f8faf9] p-3">
-        <Text className="font-pj-bd text-[11px] leading-4 text-teal">REASON FOR VISIT</Text>
+        <Text className="font-pj-bd text-[11px] leading-4 text-teal">{t('REASON FOR VISIT')}</Text>
         <Text className="text-[13px] leading-[18px] text-heading">{item.reason}</Text>
         {item.diagnoses.length ? (
           <Text className="pt-1 text-[12px] leading-[18px] text-[#566b74]">
@@ -55,18 +57,19 @@ function ConsultationCard({ item }: { item: Consultation }) {
           ))}
         </View>
       ) : null}
-      <CardLink label="View Full Consultation Note" onPress={() => router.push(`/health/consultations/${item.id}`)} />
+      <CardLink label={t('View Full Consultation Note')} onPress={() => router.push(`/health/consultations/${item.id}`)} />
     </View>
   );
 }
 
 export default function ConsultationHistory() {
+  const { t } = useT();
   const account = useAccount();
   const records = useList<Consultation>('/v1/patient/consultations?pageSize=50', ['records', 'app_access']);
   return (
     <RecordListScreen<Consultation, Filter>
-      title="Consultation History"
-      subtitle="Signed summaries of your clinic visits"
+      title={t('Consultation History')}
+      subtitle={t('Signed summaries of your clinic visits')}
       records={records}
       summary={(items) => (
         <>
@@ -89,10 +92,10 @@ export default function ConsultationHistory() {
       searchText={(item) => `${item.practitioner?.displayName ?? ''} ${item.type} ${item.reason} ${item.diagnoses.map((diagnosis) => diagnosis.name).join(' ')}`}
       matches={(item, filter) => filter === 'all' || (filter === 'prescriptions' ? item.prescriptions > 0 : item.orders > 0)}
       renderItems={(items) => items.map((item) => <ConsultationCard key={item.id} item={item} />)}
-      emptyMessage="Visit summaries appear here once your doctor signs them."
+      emptyMessage={t('Visit summaries appear here once your doctor signs them.')}
       footer={
         <RecordNotice
-          title="Clinician-Authored Records"
+          title={t('Clinician-Authored Records')}
           body="Consultation notes are written and signed by your doctor and cannot be changed in the app. If something looks wrong, ask the clinic. Corrections are added as dated notes."
         />
       }

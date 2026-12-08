@@ -11,10 +11,12 @@ import { dateTime } from '@/lib/dates';
 import { FLAG, ORDER_STATUS, stampText } from '@/lib/records';
 import { useAccount } from '@/state/SessionState';
 import type { DiagnosticOrder } from '@/types';
+import { useT } from '@/i18n';
 
 type Filter = 'all' | 'available' | 'processing';
 
 function ReportCard({ report }: { report: DiagnosticOrder }) {
+  const { t } = useT();
   const result = report.result;
   const flag = result?.flag ? FLAG[result.flag] : null;
   return (
@@ -28,18 +30,18 @@ function ReportCard({ report }: { report: DiagnosticOrder }) {
         <Text className={recordMeta}>{report.performing} · {report.clinicName}</Text>
       </View>
       <View className="gap-1.5 rounded-xl bg-[#f4f7f6] p-3">
-        <Row label="Ordered by:" value={report.orderingName} />
-        <Row label="Ordered:" value={stampText(report.ordered)} />
-        {result?.reviewedAt ? <Row label="Released:" value={dateTime(result.reviewedAt)} /> : null}
+        <Row label={t('Ordered by:')} value={report.orderingName} />
+        <Row label={t('Ordered:')} value={stampText(report.ordered)} />
+        {result?.reviewedAt ? <Row label={t('Released:')} value={dateTime(result.reviewedAt)} /> : null}
       </View>
       {result ? (
         <View className="gap-1 rounded-xl border border-edge p-3">
-          <Text className="font-pj-bd text-[11px] leading-4 text-teal">REVIEWED RESULT</Text>
+          <Text className="font-pj-bd text-[11px] leading-4 text-teal">{t('REVIEWED RESULT')}</Text>
           <Text numberOfLines={3} className="text-[13px] leading-[18px] text-heading">{result.summary}</Text>
           {flag ? <Pill label={flag.label} tone={flag.tone} /> : null}
         </View>
       ) : (
-        <Text className={recordMeta}>The report unlocks once your doctor has reviewed it.</Text>
+        <Text className={recordMeta}>{t('The report unlocks once your doctor has reviewed it.')}</Text>
       )}
       <Button
         label={result ? 'View Report' : 'Track Status'}
@@ -52,12 +54,13 @@ function ReportCard({ report }: { report: DiagnosticOrder }) {
 }
 
 export default function LabReports() {
+  const { t } = useT();
   const account = useAccount();
   const records = useList<DiagnosticOrder>('/v1/patient/orders?scope=results&pageSize=50', ['records', 'app_access']);
   return (
     <RecordListScreen<DiagnosticOrder, Filter>
-      title="Lab Reports"
-      subtitle="Test results your doctor has released"
+      title={t('Lab Reports')}
+      subtitle={t('Test results your doctor has released')}
       records={records}
       summary={(items) => (
         <>
@@ -69,7 +72,7 @@ export default function LabReports() {
               { label: 'Total Tests', value: String(records.data?.meta.total ?? items.length), caption: 'Done or under way' },
             ]}
           />
-          <Text className={`${recordKicker} px-1`}>REPORTS</Text>
+          <Text className={`${recordKicker} px-1`}>{t('REPORTS')}</Text>
         </>
       )}
       searchPlaceholder="Search tests or reports..."
@@ -81,10 +84,10 @@ export default function LabReports() {
       searchText={(report) => `${report.title} ${report.performing} ${report.reference}`}
       matches={(report, filter) => filter === 'all' || (filter === 'available' ? !!report.result : !report.result)}
       renderItems={(reports) => reports.map((report) => <ReportCard key={report.id} report={report} />)}
-      emptyMessage="Test results appear here once a test has been done."
+      emptyMessage={t('Test results appear here once a test has been done.')}
       footer={
         <RecordNotice
-          title="Clinician-Reviewed Results"
+          title={t('Clinician-Reviewed Results')}
           body="Results are released only after your doctor has reviewed them, and cannot be changed in the app. For what a result means for you, talk to your doctor. Downloading a report is not available in the app yet."
         />
       }

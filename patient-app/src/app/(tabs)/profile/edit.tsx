@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/api';
 import { ageOn, longDate } from '@/lib/dates';
 import { formatMobile, isEmail } from '@/lib/validation';
 import { useAccount, useSession, type Account } from '@/state/SessionState';
+import { useT } from '@/i18n';
 
 const card = 'gap-3 rounded-2xl border border-line/40 bg-white p-4';
 const sectionTitle = 'font-pj-bd text-[16px] leading-6 text-ink';
@@ -49,6 +50,7 @@ function draftOf(account: Account | null): Draft {
 }
 
 export default function EditProfile() {
+  const { t } = useT();
   const toast = useToast();
   const account = useAccount();
   const { call, updateAccount } = useSession();
@@ -107,7 +109,7 @@ export default function EditProfile() {
       className="bg-sky-50"
       header={
         <AppHeader
-          title="Edit Profile"
+          title={t('Edit Profile')}
           subtitle={account?.fullName}
           right={
             <Pressable
@@ -118,7 +120,7 @@ export default function EditProfile() {
                 setSubmitted(false);
               }}
               className="px-2">
-              <Text className="font-pj-sb text-[13px] leading-4 text-slate">Reset</Text>
+              <Text className="font-pj-sb text-[13px] leading-4 text-slate">{t('Reset')}</Text>
             </Pressable>
           }
         />
@@ -126,11 +128,11 @@ export default function EditProfile() {
       footer={
         <View className="gap-1.5">
           <View className="flex-row gap-2.5">
-            <Button label="Cancel" variant="outline" onPress={goBack} />
-            <Button label="Save Changes" className="flex-1" loading={saving} onPress={submit} />
+            <Button label={t('Cancel')} variant="outline" onPress={goBack} />
+            <Button label={t('Save Changes')} className="flex-1" loading={saving} onPress={submit} />
           </View>
           <Text className="text-center text-[11px] leading-4 text-slate">
-            Changes to your profile are logged
+            {t('Changes to your profile are logged')}
           </Text>
         </View>
       }
@@ -143,15 +145,15 @@ export default function EditProfile() {
         />
         <View className="flex-row gap-2">
           <Button
-            label="Change Photo"
+            label={t('Change Photo')}
             variant="soft"
             size="sm"
             onPress={() => toast('Profile photos are not available yet.')}
           />
-          <Button label="Remove" variant="outline" size="sm" disabled />
+          <Button label={t('Remove')} variant="outline" size="sm" disabled />
         </View>
         <Text className="text-center text-[12px] leading-[18px] text-slate">
-          Your initials are shown until photos are available
+          {t('Your initials are shown until photos are available')}
         </Text>
       </View>
 
@@ -159,32 +161,32 @@ export default function EditProfile() {
         <View className="flex-row items-center justify-between gap-2">
           <View className="flex-1">
             <Text className="font-pj-bd text-[11px] leading-4 text-slate">
-              NATIONAL HEALTH ID (ABHA)
+              {t('NATIONAL HEALTH ID (ABHA)')}
             </Text>
-            <Text className="font-pj-bd text-[16px] leading-6 text-ink">Not linked</Text>
+            <Text className="font-pj-bd text-[16px] leading-6 text-ink">{t('Not linked')}</Text>
           </View>
         </View>
         <Text className="text-[12px] leading-[18px] text-slate">
-          ABHA linking is not available yet.
+          {t('ABHA linking is not available yet.')}
         </Text>
       </View>
 
       <View className={card}>
         <View className="flex-row justify-between">
-          <Text className={sectionTitle}>Personal Details</Text>
-          <Text className="text-[12px] leading-6 text-slate">Demographics</Text>
+          <Text className={sectionTitle}>{t('Personal Details')}</Text>
+          <Text className="text-[12px] leading-6 text-slate">{t('Demographics')}</Text>
         </View>
         <View className="flex-row gap-2.5">
           <TextField
             className="flex-1"
-            label="First Name"
+            label={t('First Name')}
             value={draft.firstName}
             onChangeText={(value) => set('firstName', value)}
             error={shown('firstName')}
           />
           <TextField
             className="flex-1"
-            label="Last Name"
+            label={t('Last Name')}
             value={draft.lastName}
             onChangeText={(value) => set('lastName', value)}
             error={shown('lastName')}
@@ -192,8 +194,8 @@ export default function EditProfile() {
         </View>
         <View className="gap-1.5">
           <View className="flex-row justify-between">
-            <Text className="font-pj-sb text-[13px] leading-4 text-ink">Date of Birth</Text>
-            <Text className="text-[11px] leading-4 text-slate">Ask your clinic to correct it</Text>
+            <Text className="font-pj-sb text-[13px] leading-4 text-ink">{t('Date of Birth')}</Text>
+            <Text className="text-[11px] leading-4 text-slate">{t('Ask your clinic to correct it')}</Text>
           </View>
           <View className="min-h-[52px] flex-row items-center justify-between rounded-xl border border-line/60 bg-sky-100 px-4">
             <Text className="text-[16px] leading-6 text-ink">
@@ -205,7 +207,7 @@ export default function EditProfile() {
           </View>
         </View>
         <View className="gap-1.5">
-          <Text className="font-pj-sb text-[13px] leading-4 text-ink">Biological Sex</Text>
+          <Text className="font-pj-sb text-[13px] leading-4 text-ink">{t('Biological Sex')}</Text>
           <View accessibilityRole="radiogroup" className="flex-row rounded-xl bg-sky-100 p-1">
             {sexOptions.map((option) => {
               const active = draft.sex === option.value;
@@ -228,28 +230,28 @@ export default function EditProfile() {
             })}
           </View>
           <Text className="text-[12px] leading-4 text-slate">
-            Required for laboratory reference ranges
+            {t('Required for laboratory reference ranges')}
           </Text>
         </View>
         <View className="flex-row items-center justify-between rounded-xl border border-line/60 bg-sky-100 px-4 py-3">
           <Text className="text-[14px] leading-5 text-ink">
             Blood Group · {account?.bloodGroup ?? 'Not added'}
           </Text>
-          {account?.bloodGroup ? <Pill label="Self-reported" icon="lock-teal-sm" /> : null}
+          {account?.bloodGroup ? <Pill label={t('Self-reported')} icon="lock-teal-sm" /> : null}
         </View>
       </View>
 
       <View className={card}>
         <View className="flex-row justify-between">
-          <Text className={sectionTitle}>Contact Information</Text>
-          <Text className="text-[12px] leading-6 text-slate">Communication</Text>
+          <Text className={sectionTitle}>{t('Contact Information')}</Text>
+          <Text className="text-[12px] leading-6 text-slate">{t('Communication')}</Text>
         </View>
         <View className="gap-2 rounded-xl border border-line/40 p-3">
           <View className="flex-row items-center justify-between">
             <Text className="font-pj-bd text-[11px] leading-4 text-slate">
-              PRIMARY REGISTERED MOBILE
+              {t('PRIMARY REGISTERED MOBILE')}
             </Text>
-            <Pill label="ACTIVE" />
+            <Pill label={t('ACTIVE')} />
           </View>
           <View className="flex-row items-center justify-between">
             <Text className="font-pj-bd text-[16px] leading-6 text-ink">
@@ -259,15 +261,15 @@ export default function EditProfile() {
               accessibilityRole="link"
               hitSlop={8}
               onPress={() => router.push('/profile/help/request')}>
-              <Text className="font-pj-sb text-[13px] text-ink">Change →</Text>
+              <Text className="font-pj-sb text-[13px] text-ink">{t('Change →')}</Text>
             </Pressable>
           </View>
           <Text className="rounded-lg bg-sky-100 p-2.5 text-[12px] leading-[18px] text-slate">
-            This number signs you in. Changing it in the app is not available yet.
+            {t('This number signs you in. Changing it in the app is not available yet.')}
           </Text>
         </View>
         <TextField
-          label="Email Address"
+          label={t('Email Address')}
           value={draft.email}
           onChangeText={(value) => set('email', value)}
           keyboardType="email-address"
@@ -280,11 +282,11 @@ export default function EditProfile() {
 
       <View className={card}>
         <View className="flex-row justify-between">
-          <Text className={sectionTitle}>Residential Address</Text>
-          <Text className="text-[12px] leading-6 text-slate">Home Location</Text>
+          <Text className={sectionTitle}>{t('Residential Address')}</Text>
+          <Text className="text-[12px] leading-6 text-slate">{t('Home Location')}</Text>
         </View>
         <TextField
-          label="Street Address"
+          label={t('Street Address')}
           value={draft.street}
           onChangeText={(value) => set('street', value)}
           error={shown('street')}
@@ -292,21 +294,21 @@ export default function EditProfile() {
         <View className="flex-row gap-2.5">
           <TextField
             className="flex-1"
-            label="City"
+            label={t('City')}
             value={draft.city}
             onChangeText={(value) => set('city', value)}
             error={shown('city')}
           />
           <TextField
             className="flex-1"
-            label="State"
+            label={t('State')}
             value={draft.state}
             onChangeText={(value) => set('state', value)}
             error={shown('state')}
           />
         </View>
         <TextField
-          label="PIN Code"
+          label={t('PIN Code')}
           value={draft.pin}
           onChangeText={(value) => set('pin', value.replace(/\D/g, ''))}
           keyboardType="number-pad"
@@ -318,12 +320,10 @@ export default function EditProfile() {
 
       <View className="gap-1 rounded-2xl border border-teal-200 bg-teal-100 p-4">
         <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">
-          Statutory Clinical Data Integrity
+          {t('Statutory Clinical Data Integrity')}
         </Text>
         <Text className="text-[12px] leading-[18px] text-slate">
-          Profile modifications apply strictly to your contact and demographic card. Doctor-signed
-          medical records (prescriptions, consultation notes, diagnostic reports, and care plans)
-          are kept by your clinic and cannot be edited here.
+          {t('Profile modifications apply strictly to your contact and demographic card. Doctor-signed medical records (prescriptions, consultation notes, diagnostic reports, and care plans) are kept by your clinic and cannot be edited here.')}
         </Text>
       </View>
     </Screen>

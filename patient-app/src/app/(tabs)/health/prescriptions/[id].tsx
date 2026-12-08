@@ -9,22 +9,24 @@ import { CardLink, ClinicContext, Field, PatientStrip, recordCard, recordMeta, r
 import { dateTime } from '@/lib/dates';
 import { prescriptionState, shortDate, stampText } from '@/lib/records';
 import type { Prescription } from '@/types';
+import { useT } from '@/i18n';
 
 const body = 'text-[13px] leading-[19px] text-[#566b74]';
 
 export default function PrescriptionDetails() {
+  const { t } = useT();
   return (
     <RecordDetailScreen<Prescription>
-      title="Prescription Details"
+      title={t('Prescription Details')}
       path="/v1/patient/prescriptions"
       listHref="/health/prescriptions"
-      subtitle={(rx) => `Prescription #${rx.reference}`}
+      subtitle={(rx) => t('Prescription #{reference}', { reference: rx.reference })}
       shareMessage={(rx) => `Prescription ${rx.reference} issued ${shortDate(rx.issued.date)} by ${rx.prescriber.name}`}>
       {(rx, reload) => {
         const state = prescriptionState(rx);
         return (
           <>
-            <PatientStrip name={rx.patientName} detail={`Patient number ${rx.mrn}`} />
+            <PatientStrip name={rx.patientName} detail={t('Patient number {mrn}', { mrn: rx.mrn })} />
             <ClinicContext clinicName={rx.clinicName} branchName={rx.branch.name} />
 
             <View className={recordCard}>
@@ -32,21 +34,21 @@ export default function PrescriptionDetails() {
                 <View className="flex-1">
                   <Text className={recordTitle}>{rx.prescriber.name}</Text>
                   <Text className={recordMeta}>
-                    {[rx.prescriber.department, rx.prescriber.registration && `Reg. ${rx.prescriber.registration}`].filter(Boolean).join(' · ')}
+                    {[rx.prescriber.department, rx.prescriber.registration && t('Reg. {number}', { number: rx.prescriber.registration })].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 <Pill label={state.label} tone={state.tone} />
               </View>
-              <Row label="Issued:" value={stampText(rx.issued)} />
-              <Row label="For:" value={rx.indication} />
-              <Row label="Course ends:" value={shortDate(rx.courseEnds)} />
-              <Row label="Clinic pharmacy:" value={rx.dispensedAt ? `Dispensed ${dateTime(rx.dispensedAt)}` : 'Not dispensed'} />
+              <Row label={t('Issued:')} value={stampText(rx.issued)} />
+              <Row label={t('For:')} value={rx.indication} />
+              <Row label={t('Course ends:')} value={shortDate(rx.courseEnds)} />
+              <Row label={t('Clinic pharmacy:')} value={rx.dispensedAt ? t('Dispensed {when}', { when: dateTime(rx.dispensedAt) }) : 'Not dispensed'} />
               {rx.consultation ? (
-                <CardLink label={`View Consultation #${rx.consultation.reference}`} onPress={() => router.push(`/health/consultations/${rx.consultation!.id}`)} />
+                <CardLink label={t('View Consultation #{reference}', { reference: rx.consultation.reference })} onPress={() => router.push(`/health/consultations/${rx.consultation!.id}`)} />
               ) : null}
             </View>
 
-            <Text className={`${recordTitle} px-1`}>Prescribed Medicines ({rx.items.length})</Text>
+            <Text className={`${recordTitle} px-1`}>{t('Prescribed Medicines ({count})', { count: rx.items.length })}</Text>
             {rx.items.map((medicine) => (
               <View key={`${medicine.name}-${medicine.strength}`} className={recordCard}>
                 <View className="flex-row flex-wrap items-center justify-between gap-2">
@@ -59,12 +61,12 @@ export default function PrescriptionDetails() {
                   {medicine.form} · {medicine.route}
                 </Text>
                 <View className="flex-row gap-2">
-                  <Field label="DOSE & COURSE" value={medicine.dose} note={`${medicine.durationDays} days · ${medicine.quantity} in total`} className="rounded-xl border border-edge p-3" />
-                  <Field label="WHEN TO TAKE" value={medicine.food} note={medicine.route} className="rounded-xl border border-edge p-3" />
+                  <Field label={t('DOSE & COURSE')} value={medicine.dose} note={t('{days} days · {quantity} in total', { days: medicine.durationDays, quantity: medicine.quantity })} className="rounded-xl border border-edge p-3" />
+                  <Field label={t('WHEN TO TAKE')} value={medicine.food} note={medicine.route} className="rounded-xl border border-edge p-3" />
                 </View>
                 {medicine.instructions ? (
                   <View className="gap-1 rounded-xl border border-teal-200 bg-teal-50 p-3">
-                    <Text className="font-pj-bd text-[12px] leading-[18px] text-teal">Doctor’s instructions</Text>
+                    <Text className="font-pj-bd text-[12px] leading-[18px] text-teal">{t('Doctor’s instructions')}</Text>
                     <Text className={body}>{medicine.instructions}</Text>
                   </View>
                 ) : null}
@@ -75,7 +77,7 @@ export default function PrescriptionDetails() {
             {state.key === 'discontinued' ? (
               <View className="rounded-[20px] bg-[#ffdad6]/40 p-4">
                 <Text className="text-[13px] leading-[19px] text-[#93000a]">
-                  Your clinic has stopped this prescription. Do not continue these medicines unless your doctor tells you to.
+                  {t('Your clinic has stopped this prescription. Do not continue these medicines unless your doctor tells you to.')}
                 </Text>
               </View>
             ) : null}
@@ -84,7 +86,7 @@ export default function PrescriptionDetails() {
 
             <View className={recordCard}>
               <Text className={body}>
-                This prescription is signed by your doctor and cannot be changed in the app. For changes, contact {rx.clinicName}. Home delivery and downloading a copy are not available in the app yet.
+                {t('This prescription is signed by your doctor and cannot be changed in the app. For changes, contact {clinic}. Home delivery and downloading a copy are not available in the app yet.', { clinic: rx.clinicName })}
               </Text>
             </View>
           </>

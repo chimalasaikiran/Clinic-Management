@@ -15,6 +15,7 @@ import { useList } from '@/hooks/useResource';
 import { cn } from '@/lib/cn';
 import { useAccount } from '@/state/SessionState';
 import type { Appointment } from '@/types';
+import { useT } from '@/i18n';
 
 type Tab = 'upcoming' | 'past' | 'cancelled';
 
@@ -27,6 +28,7 @@ const tabs: { value: Tab; label: string }[] = [
 const TOPICS = ['appointments', 'app_access'] as const;
 
 export default function MyAppointments() {
+  const { t } = useT();
   const account = useAccount();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [searching, setSearching] = useState(false);
@@ -65,26 +67,26 @@ export default function MyAppointments() {
             <Icon name="tab-profile" color="#000000" />
           </View>
           <View className="flex-1">
-            <Text className="font-pj-sb text-[18px] leading-[23px] tracking-[-0.2px] text-ink">Clinic OS</Text>
+            <Text className="font-pj-sb text-[18px] leading-[23px] tracking-[-0.2px] text-ink">{t('Clinic OS')}</Text>
             <Text className="font-pj-bd text-[11px] leading-[14px] text-slate">{account?.fullName}</Text>
           </View>
           <IconButton
             icon="search"
-            label="Search appointments"
+            label={t('Search appointments')}
             onPress={() => {
               setSearching(!searching);
               setQuery('');
             }}
           />
-          <IconButton icon="bell" label="Notifications" onPress={() => router.push('/health/notifications')} />
+          <IconButton icon="bell" label={t('Notifications')} onPress={() => router.push('/health/notifications')} />
         </View>
       }
       contentClassName="gap-4 pt-3 pb-6">
       <View>
         <Text accessibilityRole="header" className="font-pj-bd text-[22px] leading-7 tracking-[-0.6px] text-ink">
-          My Appointments
+          {t('My Appointments')}
         </Text>
-        <Text className="text-[13px] leading-[18px] text-slate">Your visits at connected clinics</Text>
+        <Text className="text-[13px] leading-[18px] text-slate">{t('Your visits at connected clinics')}</Text>
       </View>
 
       <View accessibilityRole="tablist" className="flex-row rounded-xl border border-line/30 bg-sky-200/60 p-1">
@@ -112,18 +114,18 @@ export default function MyAppointments() {
       </View>
 
       {searching ? (
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search by clinic, service or reference" />
+        <SearchField value={query} onChangeText={setQuery} placeholder={t('Search by clinic, service or reference')} />
       ) : null}
 
       {!source.data ? (
         source.error ? (
           <ErrorState message={source.error.message} onAction={source.reload} />
         ) : (
-          <LoadingState label="Loading your appointments…" />
+          <LoadingState label={t('Loading your appointments…')} />
         )
       ) : list.length === 0 ? (
         <EmptyState
-          title={needle ? 'No matching appointments' : `No ${tab} appointments`}
+          title={needle ? 'No matching appointments' : t('No {tab} appointments', { tab: t(tab) })}
           message={needle ? 'Try another clinic name or booking reference.' : 'Visits will appear here once you have them.'}
           actionLabel={tab === 'upcoming' && !needle ? 'Book an appointment' : undefined}
           onAction={() => router.push('/clinics')}
@@ -140,22 +142,22 @@ export default function MyAppointments() {
 
       {tab !== 'upcoming' && older > 0 ? (
         <Text className="text-center text-[12px] leading-[18px] text-slate">
-          Showing your 50 most recent visits. Ask the clinic for older ones.
+          {t('Showing your 50 most recent visits. Ask the clinic for older ones.')}
         </Text>
       ) : null}
 
       <View className="flex-row items-center gap-3 rounded-2xl border border-[#a8cec6]/50 bg-sky-300/40 p-4">
         <View className="flex-1">
-          <Text className="font-pj-bd text-[15px] leading-5 text-ink">Need another specialist?</Text>
-          <Text className="text-[12px] leading-[17px] text-slate">Find a clinic and choose a service.</Text>
+          <Text className="font-pj-bd text-[15px] leading-5 text-ink">{t('Need another specialist?')}</Text>
+          <Text className="text-[12px] leading-[17px] text-slate">{t('Find a clinic and choose a service.')}</Text>
         </View>
-        <Button label="Book New" iconLeft="plus-white" size="md" className="min-h-[40px]" onPress={() => router.push('/clinics')} />
+        <Button label={t('Book New')} iconLeft="plus-white" size="md" className="min-h-[40px]" onPress={() => router.push('/clinics')} />
       </View>
 
-      <Sheet visible={showActions} onClose={() => setShowActions(false)} title="Appointment actions">
+      <Sheet visible={showActions} onClose={() => setShowActions(false)} title={t('Appointment actions')}>
         <View className="gap-2.5">
-          {next?.canReschedule ? <Button label="Reschedule" onPress={() => act('reschedule')} /> : null}
-          {next?.canCancel ? <Button label="Cancel appointment" variant="danger" onPress={() => act('cancel')} /> : null}
+          {next?.canReschedule ? <Button label={t('Reschedule')} onPress={() => act('reschedule')} /> : null}
+          {next?.canCancel ? <Button label={t('Cancel appointment')} variant="danger" onPress={() => act('cancel')} /> : null}
         </View>
       </Sheet>
     </Screen>

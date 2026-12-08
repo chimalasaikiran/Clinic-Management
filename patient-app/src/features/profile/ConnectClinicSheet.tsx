@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { errorMessage } from '@/lib/api';
 import { useSession } from '@/state/SessionState';
 import type { ClinicLink } from '@/types';
+import { useT } from '@/i18n';
 
 const CODE_LENGTH = 8;
 
@@ -20,6 +21,7 @@ type Props = {
 
 /** Connects a clinic record with the one-time code the clinic desk hands over. */
 export function ConnectClinicSheet({ visible, onClose, onConnected }: Props) {
+  const { t } = useT();
   const toast = useToast();
   const { call } = useSession();
   const [code, setCode] = useState('');
@@ -50,13 +52,13 @@ export function ConnectClinicSheet({ visible, onClose, onConnected }: Props) {
   };
 
   return (
-    <Sheet visible={visible} onClose={close} title="Connect a clinic">
+    <Sheet visible={visible} onClose={close} title={t('Connect a clinic')}>
       <View className="gap-3">
         <Text className="text-[14px] leading-[22px] text-body">
-          Ask the clinic reception for a connection code. It works once and expires after 24 hours.
+          {t('Ask the clinic reception for a connection code. It works once and expires after 24 hours.')}
         </Text>
         <TextField
-          label="Connection code"
+          label={t('Connection code')}
           value={code}
           onChangeText={(value) => {
             setError('');
@@ -67,8 +69,8 @@ export function ConnectClinicSheet({ visible, onClose, onConnected }: Props) {
           maxLength={CODE_LENGTH}
           error={error}
         />
-        <Button label="Connect" loading={sending} onPress={connect} />
-        <Button label="Cancel" variant="soft" onPress={close} />
+        <Button label={t('Connect')} loading={sending} onPress={connect} />
+        <Button label={t('Cancel')} variant="soft" onPress={close} />
       </View>
     </Sheet>
   );

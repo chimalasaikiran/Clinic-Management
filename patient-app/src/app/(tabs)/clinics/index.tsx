@@ -12,6 +12,7 @@ import { DiscoverCard } from '@/features/clinics/ClinicCards';
 import { useList } from '@/hooks/useResource';
 import { cn } from '@/lib/cn';
 import type { Clinic } from '@/types';
+import { useT } from '@/i18n';
 
 const filters = [
   { value: 'all', label: 'All Clinics' },
@@ -23,6 +24,7 @@ const SEARCH_DELAY_MS = 300;
 const kicker = 'font-pj-bd text-[13px] leading-5 tracking-[0.65px]';
 
 export default function FindClinic() {
+  const { t } = useT();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
@@ -51,11 +53,11 @@ export default function FindClinic() {
         <View className="gap-3 bg-sky-50 px-5 pb-3 pt-3">
           <View>
             <Text accessibilityRole="header" className="font-pj-bd text-[22px] leading-7 tracking-[-0.33px] text-ink">
-              Find a Clinic
+              {t('Find a Clinic')}
             </Text>
-            <Text className="text-[14px] leading-5 text-slate">Find a clinic and see your connected practices.</Text>
+            <Text className="text-[14px] leading-5 text-slate">{t('Find a clinic and see your connected practices.')}</Text>
           </View>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Search by clinic, city or PIN code" />
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('Search by clinic, city or PIN code')} />
           <FilterChips options={filters} value={filter} onChange={setFilter} />
         </View>
       }
@@ -64,11 +66,11 @@ export default function FindClinic() {
         clinics.error ? (
           <ErrorState message={clinics.error.message} onAction={clinics.reload} />
         ) : (
-          <LoadingState label="Finding clinics…" />
+          <LoadingState label={t('Finding clinics…')} />
         )
       ) : results.length === 0 ? (
         <EmptyState
-          title="No clinics found"
+          title={t('No clinics found')}
           message={
             search
               ? 'Try a different name, city or PIN code.'
@@ -88,8 +90,8 @@ export default function FindClinic() {
             <View className="gap-3">
               <View className="flex-row items-center gap-2">
                 <View className="size-2 rounded-full bg-teal" />
-                <Text className={cn(kicker, 'text-heading')}>CONNECTED CLINICS</Text>
-                <Pill label={`${connected.length} shown`} />
+                <Text className={cn(kicker, 'text-heading')}>{t('CONNECTED CLINICS')}</Text>
+                <Pill label={t('{count} shown', { count: connected.length })} />
               </View>
               {connected.map((clinic) => card(clinic))}
             </View>
@@ -104,7 +106,7 @@ export default function FindClinic() {
           ) : null}
           {total > results.length ? (
             <Text className="text-center text-[12px] leading-[18px] text-slate">
-              Showing {results.length} of {total}. Search to narrow the list.
+              {t('Showing {shown} of {total}. Search to narrow the list.', { shown: results.length, total })}
             </Text>
           ) : null}
         </>

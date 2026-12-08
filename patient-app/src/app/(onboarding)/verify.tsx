@@ -17,6 +17,8 @@ import { confirmCode, endPhoneVerification, onPhoneVerified, phoneAuthMessage, R
 import { formatMobile } from '@/lib/validation';
 import { useOnboarding } from '@/state/OnboardingState';
 import { useSession, type SignedIn } from '@/state/SessionState';
+import { useT } from '@/i18n';
+import { Rich } from '@/components/ui/Rich';
 
 const CODE_LENGTH = 6;
 
@@ -28,6 +30,7 @@ type Verified =
   | { status: 'registration_required'; registrationToken: string };
 
 export default function VerifyPhone() {
+  const { t } = useT();
   const toast = useToast();
   const { bottom } = useSafeAreaInsets();
   const { phone, setRegistrationToken } = useOnboarding();
@@ -117,12 +120,11 @@ export default function VerifyPhone() {
           <Text
             accessibilityRole="header"
             className="flex-1 font-pj-bd text-[26px] leading-[34px] tracking-[-0.65px] text-ink">
-            Verify your phone
+            {t('Verify your phone')}
           </Text>
         </View>
         <Text className="pt-4 text-[14px] leading-5 text-body">
-          Enter the 6-digit code sent to{' '}
-          <Text className="font-pj-sb text-[14px] text-ink">+91 {formatMobile(phone)}</Text>
+          <Rich text={t('Enter the 6-digit code sent to **{phone}**', { phone: `+91 ${formatMobile(phone)}` })} boldClassName="font-pj-sb text-[14px] text-ink" />
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -131,7 +133,7 @@ export default function VerifyPhone() {
           className="flex-row items-center gap-1 self-start pt-1">
           <Icon name="edit-pencil" />
           <Text className="font-pj-sb text-[13px] leading-4 tracking-[0.26px] text-black">
-            Edit number
+            {t('Edit number')}
           </Text>
         </Pressable>
 
@@ -172,10 +174,7 @@ export default function VerifyPhone() {
           <Icon name="spinner-ring" />
           {secondsLeft > 0 ? (
             <Text className="flex-1 text-[13px] leading-5 text-body">
-              Didn't receive code? Resend via SMS in{' '}
-              <Text className="font-pj-bd text-[14px] text-ink">
-                00:{String(secondsLeft).padStart(2, '0')}s
-              </Text>
+              <Rich text={t("Didn't receive code? Resend via SMS in **{time}**", { time: `00:${String(secondsLeft).padStart(2, '0')}s` })} boldClassName="font-pj-bd text-[14px] text-ink" />
             </Text>
           ) : (
             <Pressable accessibilityRole="button" disabled={resending} hitSlop={8} onPress={resend}>
@@ -192,11 +191,11 @@ export default function VerifyPhone() {
             className="flex-row items-center gap-1.5 rounded-full border border-line/30 bg-sky-300/60 px-3 py-[7px]">
             <Icon name="chat" />
             <Text className="font-pj-md text-[13px] leading-4 tracking-[0.26px] text-steel">
-              Send code via WhatsApp
+              {t('Send code via WhatsApp')}
             </Text>
           </Pressable>
           <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.55px] text-muted">
-            Code expires shortly
+            {t('Code expires shortly')}
           </Text>
         </View>
 
@@ -205,13 +204,13 @@ export default function VerifyPhone() {
             <Icon name="shield-check-circle" />
           </View>
           <Text className="flex-1 text-[13px] leading-4 text-body">
-            <Text className="font-pj-sb text-[13px] text-charcoal">Zero-spam guarantee:</Text>{' '}
+            <Text className="font-pj-sb text-[13px] text-charcoal">{t('Zero-spam guarantee:')}</Text>{' '}
             Verified clinical communications and medical records access only.
           </Text>
         </View>
 
         <Button
-          label="Verify & Continue"
+          label={t('Verify & Continue')}
           iconRight="arrow-forward-white"
           textClassName="font-pj-bd"
           className="mt-5"

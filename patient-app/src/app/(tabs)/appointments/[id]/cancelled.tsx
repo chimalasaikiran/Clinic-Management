@@ -9,6 +9,7 @@ import { AppointmentGate } from '@/features/appointments/AppointmentGate';
 import { dayMonth, longWeekday, parseDay } from '@/lib/dates';
 import { addressText, clock } from '@/lib/visit';
 import type { Appointment } from '@/types';
+import { useT } from '@/i18n';
 
 const tile = 'flex-1 gap-0.5 rounded-xl border border-line/20 bg-sky-100 p-2.5';
 const label = 'text-[10px] leading-[15px] text-slate';
@@ -18,6 +19,7 @@ export default function Cancelled() {
 }
 
 function CancelledSummary({ appointment }: { appointment: Appointment }) {
+  const { t } = useT();
   return (
     <Screen inTabs className="bg-sky-50" contentClassName="gap-5 pt-5 pb-6">
       <View className="items-center gap-2">
@@ -25,10 +27,10 @@ function CancelledSummary({ appointment }: { appointment: Appointment }) {
           <Icon name="calendar-cancelled" />
         </View>
         <Text accessibilityRole="header" className="text-center font-pj-bd text-[26px] leading-[34px] text-ink">
-          Appointment Cancelled
+          {t('Appointment Cancelled')}
         </Text>
         <Text className="text-center text-[14px] leading-5 text-slate">
-          The clinic’s schedule has been updated and this time has been released.
+          {t('The clinic’s schedule has been updated and this time has been released.')}
         </Text>
       </View>
 
@@ -42,18 +44,18 @@ function CancelledSummary({ appointment }: { appointment: Appointment }) {
             <Text className="text-[13px] leading-[18px] text-slate">{addressText(appointment.branch)}</Text>
           </View>
           <View className="self-start rounded-full border border-line/40 bg-sky-200 px-2.5 py-0.5">
-            <Text className="font-pj-bd text-[10px] leading-[15px] text-ink">CANCELLED</Text>
+            <Text className="font-pj-bd text-[10px] leading-[15px] text-ink">{t('CANCELLED')}</Text>
           </View>
         </View>
         <View className="flex-row gap-2.5">
           <View className={tile}>
-            <Text className={label}>SERVICE</Text>
+            <Text className={label}>{t('SERVICE')}</Text>
             <Text className="font-pj-sb text-[14px] leading-5 text-ink">
               {appointment.serviceName ?? appointment.practitioner.department}
             </Text>
           </View>
           <View className={tile}>
-            <Text className={label}>BOOKING REFERENCE</Text>
+            <Text className={label}>{t('BOOKING REFERENCE')}</Text>
             <Text className="font-pj-sb text-[14px] leading-5 text-ink">#{appointment.reference}</Text>
           </View>
         </View>
@@ -71,7 +73,7 @@ function CancelledSummary({ appointment }: { appointment: Appointment }) {
           </View>
         </View>
         <View className="border-t border-line/20 pt-2">
-          <Text className={label}>PATIENT</Text>
+          <Text className={label}>{t('PATIENT')}</Text>
           <Text className="font-pj-md text-[14px] leading-5 text-ink">{appointment.patientName}</Text>
           {appointment.cancelReason ? <Text className="text-[13px] leading-[18px] text-slate">Reason: {appointment.cancelReason}</Text> : null}
         </View>
@@ -82,17 +84,17 @@ function CancelledSummary({ appointment }: { appointment: Appointment }) {
           <Icon name="service-records" />
         </View>
         <View className="flex-1 gap-0.5">
-          <Text className="font-pj-sb text-[15px] leading-5 text-ink">Kept in your history</Text>
+          <Text className="font-pj-sb text-[15px] leading-5 text-ink">{t('Kept in your history')}</Text>
           <Text className="text-[13px] leading-[18px] text-slate">
-            This booking stays under Cancelled in My Appointments. If you paid the clinic anything in advance, ask its reception desk about it.
+            {t('This booking stays under Cancelled in My Appointments. If you paid the clinic anything in advance, ask its reception desk about it.')}
           </Text>
         </View>
       </View>
 
       <View className="gap-2.5">
-        <Button label="Book Another Appointment" iconLeft="calendar-add-white" onPress={() => router.push('/clinics')} />
+        <Button label={t('Book Another Appointment')} iconLeft="calendar-add-white" onPress={() => router.push('/clinics')} />
         <Button
-          label="Back to My Appointments"
+          label={t('Back to My Appointments')}
           iconLeft="arrow-back"
           variant="outline"
           className="border-line/40"

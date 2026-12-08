@@ -16,11 +16,13 @@ import { useResource } from '@/hooks/useResource';
 import { cn } from '@/lib/cn';
 import { dateTime } from '@/lib/dates';
 import type { SupportTicket } from '@/types';
+import { useT } from '@/i18n';
 
 const card = 'gap-3 rounded-2xl border border-line/40 bg-white p-4';
 const kicker = 'font-pj-bd text-[11px] leading-4 text-slate';
 
 export default function RequestSubmitted() {
+  const { t } = useT();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const ticket = useResource<SupportTicket>(id ? `/v1/patient/support-tickets/${encodeURIComponent(id)}` : null, ['requests']);
@@ -30,9 +32,9 @@ export default function RequestSubmitted() {
 
   if (!data) {
     return (
-      <Screen inTabs header={<AppHeader title="Request Confirmation" />}>
+      <Screen inTabs header={<AppHeader title={t('Request Confirmation')} />}>
         {!id || ticket.error ? (
-          <ErrorState title="Request not found" message={ticket.error?.message ?? 'Send a request to see its confirmation here.'} actionLabel="Help & Support" onAction={toHelp} />
+          <ErrorState title={t('Request not found')} message={ticket.error?.message ?? 'Send a request to see its confirmation here.'} actionLabel={t('Help & Support')} onAction={toHelp} />
         ) : (
           <LoadingState />
         )}
@@ -50,7 +52,7 @@ export default function RequestSubmitted() {
     <Screen
       inTabs
       className="bg-sky-50"
-      header={<AppHeader title="Request Confirmation" subtitle={`${data.clinicName} · ${data.branchName}`} back={false} right={<IconButton icon="cancel-circle" label="Close" onPress={toHelp} />} />}
+      header={<AppHeader title={t('Request Confirmation')} subtitle={`${data.clinicName} · ${data.branchName}`} back={false} right={<IconButton icon="cancel-circle" label={t('Close')} onPress={toHelp} />} />}
       contentClassName="gap-4 pt-4 pb-6">
       <View className="items-center gap-2">
         <View className="size-20 items-center justify-center rounded-full bg-teal-100">
@@ -59,20 +61,20 @@ export default function RequestSubmitted() {
           </View>
         </View>
         <Text accessibilityRole="header" className="font-pj-bd text-[22px] leading-7 text-ink">
-          Request Submitted
+          {t('Request Submitted')}
         </Text>
-        <Text className="text-center text-[14px] leading-5 text-slate">Your request has been sent to {data.clinicName}.</Text>
+        <Text className="text-center text-[14px] leading-5 text-slate">{t('Your request has been sent to {clinic}.', { clinic: data.clinicName })}</Text>
         <Pill label={TICKET_STATUS[data.status].label} tone={TICKET_STATUS[data.status].tone} className="self-center" />
       </View>
 
       <View className={card}>
         <View className="flex-row items-center justify-between">
           <View>
-            <Text className={kicker}>REFERENCE</Text>
+            <Text className={kicker}>{t('REFERENCE')}</Text>
             <Text className="font-pj-bd text-[18px] leading-6 text-ink">#{data.reference}</Text>
           </View>
           <Button
-            label="Copy"
+            label={t('Copy')}
             iconLeft="copy"
             variant="soft"
             size="sm"
@@ -86,7 +88,7 @@ export default function RequestSubmitted() {
       </View>
 
       <View className={card}>
-        <Text className="font-pj-bd text-[15px] leading-5 text-ink">Request Summary</Text>
+        <Text className="font-pj-bd text-[15px] leading-5 text-ink">{t('Request Summary')}</Text>
         {[
           ['CATEGORY', data.category],
           ['CLINIC', `${data.clinicName} · ${data.branchName}`],
@@ -100,7 +102,7 @@ export default function RequestSubmitted() {
         ))}
         {data.messages?.[0] ? (
           <View className="rounded-xl bg-sky-100 p-3">
-            <Text className={kicker}>YOUR MESSAGE</Text>
+            <Text className={kicker}>{t('YOUR MESSAGE')}</Text>
             <Text numberOfLines={expanded ? undefined : 2} className="text-[13px] leading-[19px] text-ink">
               {data.messages[0].body}
             </Text>
@@ -112,7 +114,7 @@ export default function RequestSubmitted() {
       </View>
 
       <View className={card}>
-        <Text className="font-pj-bd text-[15px] leading-5 text-ink">What Happens Next</Text>
+        <Text className="font-pj-bd text-[15px] leading-5 text-ink">{t('What Happens Next')}</Text>
         {steps.map((step, index) => (
           <View key={step.title} className="flex-row gap-3">
             <View className={cn('size-6 items-center justify-center rounded-full', index === 0 ? 'bg-teal' : 'bg-sky-150')}>
@@ -127,14 +129,14 @@ export default function RequestSubmitted() {
       </View>
 
       <View className="gap-2.5">
-        <Button label="View All Support Requests" onPress={() => router.replace('/profile/help/requests')} />
-        <Button label="Return to Help & Support" variant="soft" className="bg-teal-100" onPress={toHelp} />
+        <Button label={t('View All Support Requests')} onPress={() => router.replace('/profile/help/requests')} />
+        <Button label={t('Return to Help & Support')} variant="soft" className="bg-teal-100" onPress={toHelp} />
       </View>
 
       <View className="gap-1 rounded-2xl border border-[#ba1a1a]/20 bg-[#ffdad6]/40 p-3.5">
-        <Text className="text-center font-pj-bd text-[12px] leading-4 text-[#93000a]">NOT FOR EMERGENCIES</Text>
+        <Text className="text-center font-pj-bd text-[12px] leading-4 text-[#93000a]">{t('NOT FOR EMERGENCIES')}</Text>
         <Text className="text-center text-[12px] leading-[18px] text-body">
-          If you have severe chest pain, trouble breathing or another emergency, do not wait for a reply. Dial 112 / 108 or go to the nearest emergency department.
+          {t('If you have severe chest pain, trouble breathing or another emergency, do not wait for a reply. Dial 112 / 108 or go to the nearest emergency department.')}
         </Text>
       </View>
     </Screen>

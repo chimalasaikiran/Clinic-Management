@@ -9,12 +9,14 @@ import { dateTime } from '@/lib/dates';
 import { clinicianLine, ORDER_STATUS, shortDate, stampText } from '@/lib/records';
 import { clock } from '@/lib/visit';
 import type { ConsultationDetail } from '@/types';
+import { useT } from '@/i18n';
 
 const inset = 'gap-1 rounded-xl border border-edge bg-[#f8faf9] p-3';
 const insetTitle = 'font-pj-bd text-[12px] leading-[18px] text-heading';
 const body = 'text-[13px] leading-[19px] text-[#566b74]';
 
 function Vitals({ vitals }: { vitals: NonNullable<ConsultationDetail['vitals']> }) {
+  const { t } = useT();
   const tiles = [
     { label: 'Blood Pressure', value: `${vitals.systolic}/${vitals.diastolic}`, unit: 'mmHg' },
     { label: 'Pulse Rate', value: String(vitals.pulse), unit: 'bpm' },
@@ -26,7 +28,7 @@ function Vitals({ vitals }: { vitals: NonNullable<ConsultationDetail['vitals']> 
   return (
     <View className={recordCard}>
       <View className="flex-row items-center justify-between">
-        <Text className={recordTitle}>Vitals</Text>
+        <Text className={recordTitle}>{t('Vitals')}</Text>
         <Text className={recordMeta}>{dateTime(vitals.recordedAt)}</Text>
       </View>
       <View className="flex-row flex-wrap justify-between gap-y-2">
@@ -43,25 +45,26 @@ function Vitals({ vitals }: { vitals: NonNullable<ConsultationDetail['vitals']> 
 }
 
 export default function ConsultationDetails() {
+  const { t } = useT();
   return (
     <RecordDetailScreen<ConsultationDetail>
-      title="Consultation Details"
+      title={t('Consultation Details')}
       path="/v1/patient/consultations"
       listHref="/health/consultations"
-      subtitle={(note) => `Encounter #${note.reference} · ${shortDate(note.started.date)}`}
+      subtitle={(note) => t('Encounter #{reference} · {date}', { reference: note.reference, date: shortDate(note.started.date) })}
       shareMessage={(note) => `Consultation ${note.reference}, ${shortDate(note.started.date)}, ${note.clinicName}`}>
       {(note) => (
         <>
-          <PatientStrip name={note.patientName} detail={`Patient number ${note.mrn}`} badge="Signed" />
+          <PatientStrip name={note.patientName} detail={t('Patient number {mrn}', { mrn: note.mrn })} badge="Signed" />
           <ClinicContext clinicName={note.clinicName} branchName={note.branch.name} />
 
           <View className={recordCard}>
             <View className="flex-row gap-3">
-              <Field label="DATE & TIME" value={shortDate(note.started.date)} note={clock(note.started.time)} />
-              <Field label="CONSULTATION TYPE" value={note.type} />
+              <Field label={t('DATE & TIME')} value={shortDate(note.started.date)} note={clock(note.started.time)} />
+              <Field label={t('CONSULTATION TYPE')} value={note.type} />
             </View>
             <View className="border-t border-edge pt-3">
-              <Text className={recordKicker}>CLINICIAN</Text>
+              <Text className={recordKicker}>{t('CLINICIAN')}</Text>
               <Text className={recordTitle}>{clinicianLine(note.practitioner, note.signedBy)}</Text>
               {note.practitioner ? <Text className={recordMeta}>{note.practitioner.specialty} · {note.practitioner.department}</Text> : null}
             </View>
@@ -69,7 +72,7 @@ export default function ConsultationDetails() {
 
           {note.notes.map((entry) => (
             <View key={entry.signed.at} className={recordCard}>
-              <Text className={recordTitle}>Consultation Note</Text>
+              <Text className={recordTitle}>{t('Consultation Note')}</Text>
               {entry.sections.map((section) => (
                 <View key={section.heading} className={inset}>
                   <Text className={insetTitle}>{section.heading}</Text>
@@ -78,7 +81,7 @@ export default function ConsultationDetails() {
               ))}
               {entry.addenda.map((addendum) => (
                 <View key={addendum.at} className="gap-1 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3">
-                  <Text className={insetTitle}>Addendum · {dateTime(addendum.at)}</Text>
+                  <Text className={insetTitle}>{t('Addendum · {when}', { when: dateTime(addendum.at) })}</Text>
                   <Text className={body}>{addendum.text}</Text>
                 </View>
               ))}
@@ -89,7 +92,7 @@ export default function ConsultationDetails() {
 
           {note.diagnoses.length ? (
             <View className={recordCard}>
-              <Text className={recordTitle}>Diagnosis</Text>
+              <Text className={recordTitle}>{t('Diagnosis')}</Text>
               {note.diagnoses.map((item) => (
                 <View key={`${item.icd}-${item.name}`} className={inset}>
                   <View className="flex-row flex-wrap gap-1.5">
@@ -106,18 +109,18 @@ export default function ConsultationDetails() {
 
           {note.linkedPrescriptions.length || note.linkedOrders.length ? (
             <View className={recordCard}>
-              <Text className={recordKicker}>RELATED RECORDS FROM THIS VISIT</Text>
+              <Text className={recordKicker}>{t('RELATED RECORDS FROM THIS VISIT')}</Text>
               {note.linkedPrescriptions.map((rx) => (
                 <CardLink
                   key={rx.id}
-                  label={`Prescription #${rx.reference} · ${rx.items.map((item) => `${item.name} ${item.strength}`).join(', ')}`}
+                  label={t('Prescription #{reference} · {items}', { reference: rx.reference, items: rx.items.map((item) => `${item.name} ${item.strength}`).join(', ') })}
                   onPress={() => router.push(`/health/prescriptions/${rx.id}`)}
                 />
               ))}
               {note.linkedOrders.map((order) => (
                 <CardLink
                   key={order.id}
-                  label={`Test #${order.reference} · ${order.title} · ${ORDER_STATUS[order.status].label}`}
+                  label={t('Test #{reference} · {title} · {status}', { reference: order.reference, title: order.title, status: t(ORDER_STATUS[order.status].label) })}
                   onPress={() => router.push(`/health/orders/${order.id}`)}
                 />
               ))}
@@ -125,10 +128,10 @@ export default function ConsultationDetails() {
           ) : null}
 
           <View className={recordCard}>
-            {note.signed ? <Row label="Signed:" value={stampText(note.signed)} /> : null}
-            <Row label="Signed by:" value={clinicianLine(note.practitioner, note.signedBy)} />
+            {note.signed ? <Row label={t('Signed:')} value={stampText(note.signed)} /> : null}
+            <Row label={t('Signed by:')} value={clinicianLine(note.practitioner, note.signedBy)} />
             <Text className="border-t border-edge pt-2 text-[11px] leading-4 text-muted">
-              Signed notes cannot be edited. To ask for a correction, contact {note.clinicName}. Downloading a copy is not available in the app yet.
+              {t('Signed notes cannot be edited. To ask for a correction, contact {clinic}. Downloading a copy is not available in the app yet.', { clinic: note.clinicName })}
             </Text>
           </View>
         </>

@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { fullDay } from '@/lib/dates';
 import { addressText, clock, doctorLine, isUpcoming, relativeDay, STATUS_TEXT, statusTone } from '@/lib/visit';
 import type { Appointment } from '@/types';
+import { useT } from '@/i18n';
 
 const open = (id: string) => router.push(`/appointments/${id}`);
 const reschedule = (id: string) => router.push(`/reschedule/${id}`);
@@ -16,13 +17,14 @@ const label = 'font-pj-sb text-[10px] leading-[15px] text-slate';
 
 /** The highlighted card for the soonest visit. */
 export function NextVisitCard({ appointment, onMore }: { appointment: Appointment; onMore: () => void }) {
+  const { t } = useT();
   return (
     <View className="gap-3 rounded-2xl border border-[#a8cec6]/70 bg-white p-4">
       <View className="flex-row items-center justify-between border-b border-line/20 pb-3">
         <View className="flex-row items-center gap-1.5">
           <View className="size-2.5 rounded-full bg-[#00201c]" />
           <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.3px] text-ink">
-            NEXT IMMEDIATE VISIT
+            {t('NEXT IMMEDIATE VISIT')}
           </Text>
         </View>
         <View className="rounded-full bg-mint px-2.5 py-0.5">
@@ -49,14 +51,14 @@ export function NextVisitCard({ appointment, onMore }: { appointment: Appointmen
       <View className="gap-2 rounded-xl border border-line/25 bg-sky-50 p-3">
         <View className="flex-row gap-2">
           <View className="flex-1">
-            <Text className={label}>SERVICE</Text>
+            <Text className={label}>{t('SERVICE')}</Text>
             <Text className="pt-1 font-pj-sb text-[14px] leading-5 text-ink">
               {appointment.serviceName ?? appointment.practitioner.department}
             </Text>
             <Text className="text-[11px] leading-[17px] text-slate">{appointment.practitioner.department}</Text>
           </View>
           <View className="flex-1">
-            <Text className={label}>BOOKING REFERENCE</Text>
+            <Text className={label}>{t('BOOKING REFERENCE')}</Text>
             <Text className="pt-1 font-pj-sb text-[14px] leading-5 text-ink">#{appointment.reference}</Text>
             <Text className="text-[11px] leading-[17px] text-[#668b83]">{STATUS_TEXT[appointment.status]}</Text>
           </View>
@@ -87,14 +89,14 @@ export function NextVisitCard({ appointment, onMore }: { appointment: Appointmen
         </View>
       ) : null}
       <View className="flex-row gap-2 border-t border-line/20 pt-3">
-        <Button label="View Details" iconRight="arrow-forward-white" size="md" className="flex-1" onPress={() => open(appointment.id)} />
+        <Button label={t('View Details')} iconRight="arrow-forward-white" size="md" className="flex-1" onPress={() => open(appointment.id)} />
         {appointment.canReschedule ? (
-          <Button label="Reschedule" variant="soft" size="md" className="border-line/60 bg-sky-50" onPress={() => reschedule(appointment.id)} />
+          <Button label={t('Reschedule')} variant="soft" size="md" className="border-line/60 bg-sky-50" onPress={() => reschedule(appointment.id)} />
         ) : null}
         {appointment.canCancel ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="More actions"
+            accessibilityLabel={t('More actions')}
             onPress={onMore}
             className="size-11 items-center justify-center rounded-xl border border-line/60 bg-sky-50">
             <Icon name="more-horizontal" />
@@ -107,6 +109,7 @@ export function NextVisitCard({ appointment, onMore }: { appointment: Appointmen
 
 /** The compact card used for later, past and cancelled visits. */
 export function AppointmentCard({ appointment }: { appointment: Appointment }) {
+  const { t } = useT();
   const upcoming = isUpcoming(appointment);
   return (
     <View className="gap-2.5 rounded-2xl border border-line/40 bg-white p-4">
@@ -144,7 +147,7 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
       {upcoming && appointment.canReschedule ? (
         <View className="flex-row gap-2 border-t border-line/20 pt-3">
           <Button
-            label="View Details"
+            label={t('View Details')}
             iconRight="chevron-right-ink"
             variant="soft"
             size="md"
@@ -152,7 +155,7 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
             onPress={() => open(appointment.id)}
           />
           <Button
-            label="Reschedule"
+            label={t('Reschedule')}
             variant="soft"
             size="md"
             className="min-h-[40px] flex-1 border-line/60 bg-sky-50"
@@ -161,7 +164,7 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
           />
         </View>
       ) : (
-        <Button label="View Details" variant="soft" size="md" className="min-h-[40px] border-line/60 bg-sky-50" onPress={() => open(appointment.id)} />
+        <Button label={t('View Details')} variant="soft" size="md" className="min-h-[40px] border-line/60 bg-sky-50" onPress={() => open(appointment.id)} />
       )}
     </View>
   );

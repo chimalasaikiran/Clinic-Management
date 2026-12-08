@@ -15,8 +15,10 @@ import { cn } from '@/lib/cn';
 import { rupees } from '@/lib/visit';
 import { useBooking } from '@/state/BookingState';
 import type { ClinicDetail } from '@/types';
+import { useT } from '@/i18n';
 
 export default function ChooseService() {
+  const { t } = useT();
   const { branchId, serviceId, setServiceId } = useBooking();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -40,15 +42,15 @@ export default function ChooseService() {
       <Screen header={<BookingHeader step={1} />}>
         {!branchId ? (
           <EmptyState
-            title="Choose a clinic first"
-            message="Pick the clinic you want to visit, then the service."
-            actionLabel="Find a clinic"
+            title={t('Choose a clinic first')}
+            message={t('Pick the clinic you want to visit, then the service.')}
+            actionLabel={t('Find a clinic')}
             onAction={() => router.dismissTo('/clinics')}
           />
         ) : clinic.error ? (
           <ErrorState message={clinic.error.message} onAction={clinic.reload} />
         ) : (
-          <LoadingState label="Loading services…" />
+          <LoadingState label={t('Loading services…')} />
         )}
       </Screen>
     );
@@ -61,18 +63,18 @@ export default function ChooseService() {
         <View className="gap-2.5">
           <View className="flex-row justify-between gap-3 px-1">
             <View className="flex-1">
-              <Text className="text-[11px] leading-[17px] tracking-[0.55px] text-slate">SELECTED SERVICE</Text>
+              <Text className="text-[11px] leading-[17px] tracking-[0.55px] text-slate">{t('SELECTED SERVICE')}</Text>
               <Text numberOfLines={1} className="font-pj-md text-[16px] leading-6 text-heading">
                 {selected?.name ?? 'None'}
               </Text>
             </View>
             <View className="items-end">
-              <Text className="text-[11px] leading-[17px] tracking-[0.55px] text-slate">CONSULT FEE</Text>
+              <Text className="text-[11px] leading-[17px] tracking-[0.55px] text-slate">{t('CONSULT FEE')}</Text>
               <Text className="font-pj-sb text-[18px] leading-6 text-teal">{selected ? rupees(selected.fee) : '—'}</Text>
             </View>
           </View>
           <Button
-            label="Continue to Schedule"
+            label={t('Continue to Schedule')}
             iconRight="arrow-forward-white"
             disabled={!selected}
             onPress={() => router.push('/booking/schedule')}
@@ -93,20 +95,20 @@ export default function ChooseService() {
           </Text>
         </View>
         <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.dismissTo('/clinics')}>
-          <Text className="font-pj-sb text-[13px] leading-4 text-teal">Change</Text>
+          <Text className="font-pj-sb text-[13px] leading-4 text-teal">{t('Change')}</Text>
         </Pressable>
       </View>
 
       <View className="gap-1">
         <Text accessibilityRole="header" className="font-pj-bd text-[26px] leading-[34px] tracking-[-0.65px] text-heading">
-          Choose a Service
+          {t('Choose a Service')}
         </Text>
         <Text className="text-[14px] leading-5 text-slate">
-          Select the care you need. You are given a free specialist for the time you choose.
+          {t('Select the care you need. You are given a free specialist for the time you choose.')}
         </Text>
       </View>
 
-      <SearchField value={query} onChangeText={setQuery} placeholder="Search services or departments" />
+      <SearchField value={query} onChangeText={setQuery} placeholder={t('Search services or departments')} />
       {categories.length > 2 ? <FilterChips options={categories} value={category} onChange={setCategory} /> : null}
 
       <View accessibilityRole="radiogroup" className="gap-3">
@@ -162,7 +164,7 @@ export default function ChooseService() {
                 <View className={cn('rounded-md px-2.5 py-1', active ? 'bg-teal' : 'bg-sky-100')}>
                   <Text className={cn('font-pj-bd text-[11px] leading-[14px] tracking-[0.55px]', active ? 'text-white' : 'text-heading')}>
                     {rupees(service.fee)}
-                    {service.gstRate > 0 ? ` + ${service.gstRate}% GST` : ''}
+                    {service.gstRate > 0 ? ` ${t('+ {rate}% GST', { rate: service.gstRate })}` : ''}
                   </Text>
                 </View>
               </View>

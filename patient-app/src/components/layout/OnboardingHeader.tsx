@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
+import { useT } from '@/i18n';
 
 type Props = {
   /** 0 to 1. */
@@ -15,13 +16,14 @@ type Props = {
 };
 
 export function OnboardingHeader({ progress, caption, pill }: Props) {
+  const { t } = useT();
   const toast = useToast();
   return (
     <View className="bg-sky-50/90">
       <View className="min-h-[60px] flex-row items-center justify-between px-5 py-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('Go back')}
           hitSlop={12}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           className="w-12">
@@ -29,7 +31,7 @@ export function OnboardingHeader({ progress, caption, pill }: Props) {
         </Pressable>
         <View className={pill ? 'flex-1 flex-row items-center gap-2' : 'flex-1 items-center'}>
           <Text className="font-pj-bd text-[18px] leading-6 tracking-[-0.45px] text-charcoal">
-            Clinic OS
+            {t('Clinic OS')}
           </Text>
           {caption ? (
             <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.55px] text-muted">
@@ -49,7 +51,7 @@ export function OnboardingHeader({ progress, caption, pill }: Props) {
           hitSlop={8}
           onPress={() => toast('Need help? Call the clinic desk at +91 20 6710 4910.')}
           className="w-12 items-end">
-          <Text className="font-pj-sb text-[15px] leading-5 text-charcoal">Help</Text>
+          <Text className="font-pj-sb text-[15px] leading-5 text-charcoal">{t('Help')}</Text>
         </Pressable>
       </View>
       <View

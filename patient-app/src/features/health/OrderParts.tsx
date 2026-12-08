@@ -10,17 +10,19 @@ import { FLAG, STEP_LABEL } from '@/lib/records';
 import type { DiagnosticOrder } from '@/types';
 
 import { CardLink, recordCard, recordMeta, recordTitle } from './RecordKit';
+import { useT } from '@/i18n';
 
 const body = 'text-[13px] leading-[19px] text-[#566b74]';
 
 /** The released result, or what is still to happen before it is released. */
 export function ResultCard({ order }: { order: DiagnosticOrder }) {
+  const { t } = useT();
   const result = order.result;
   if (!result) {
     return (
       <View className={recordCard}>
         <View className="flex-row flex-wrap items-center justify-between gap-2">
-          <Text className={recordTitle}>Result</Text>
+          <Text className={recordTitle}>{t('Result')}</Text>
           <Pill label={order.status === 'cancelled' ? 'Cancelled' : 'Not released yet'} tone={order.status === 'cancelled' ? 'red' : 'amber'} />
         </View>
         <Text className={body}>
@@ -35,18 +37,18 @@ export function ResultCard({ order }: { order: DiagnosticOrder }) {
   return (
     <View className={recordCard}>
       <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <Text className={recordTitle}>Result</Text>
+        <Text className={recordTitle}>{t('Result')}</Text>
         {flag ? <Pill label={flag.label} tone={flag.tone} /> : null}
       </View>
       <View className="rounded-xl border border-teal-200 bg-teal-50 p-3">
         <Text className="text-[14px] leading-[21px] text-heading">{result.summary}</Text>
       </View>
-      {result.reviewedAt ? <Text className={recordMeta}>Reviewed by your doctor on {dateTime(result.reviewedAt)}</Text> : null}
+      {result.reviewedAt ? <Text className={recordMeta}>{t('Reviewed by your doctor on {when}', { when: dateTime(result.reviewedAt) })}</Text> : null}
       {result.followUp ? (
         <View className="flex-row gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3">
           <Icon name="info" color="#92400e" />
           <Text className="flex-1 text-[13px] leading-[19px] text-[#92400e]">
-            Your doctor wants to follow up on this result. Book a visit or call {order.clinicName}.
+            {t('Your doctor wants to follow up on this result. Book a visit or call {clinic}.', { clinic: order.clinicName })}
           </Text>
         </View>
       ) : null}
@@ -59,9 +61,10 @@ export function ResultCard({ order }: { order: DiagnosticOrder }) {
 
 /** Where the order has got to, oldest step first. */
 export function OrderProgress({ order }: { order: DiagnosticOrder }) {
+  const { t } = useT();
   return (
     <View className={recordCard}>
-      <Text className={recordTitle}>Progress</Text>
+      <Text className={recordTitle}>{t('Progress')}</Text>
       {order.steps.map((step, index) => (
         <View key={`${step.action}-${step.at}`} className="flex-row gap-3">
           <View className="items-center">

@@ -7,6 +7,7 @@ import { months } from '@/data/patient';
 import { cn } from '@/lib/cn';
 import { addDays, monthGrid, parseDay } from '@/lib/dates';
 import { clinicToday } from '@/lib/visit';
+import { useT } from '@/i18n';
 
 /** How far ahead the server accepts bookings. */
 const BOOKING_WINDOW_DAYS = 180;
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function Calendar({ selected, onSelect, current }: Props) {
+  const { t } = useT();
   const start = parseDay(selected);
   const [view, setView] = useState({ year: start.getFullYear(), month: start.getMonth() });
   const firstMonth = clinicToday().slice(0, 7);
@@ -56,7 +58,7 @@ export function Calendar({ selected, onSelect, current }: Props) {
             {months[view.month]} {view.year}
           </Text>
           <View className="rounded bg-sky-150 px-2 py-0.5">
-            <Text className="text-[11px] leading-4 text-slate">IST (UTC+5:30)</Text>
+            <Text className="text-[11px] leading-4 text-slate">{t('IST (UTC+5:30)')}</Text>
           </View>
         </View>
         <View className="flex-row gap-2">

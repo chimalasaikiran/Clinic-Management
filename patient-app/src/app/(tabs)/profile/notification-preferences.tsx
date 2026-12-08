@@ -11,6 +11,7 @@ import { Toggle } from '@/components/ui/Toggle';
 import { useToast } from '@/components/ui/Toast';
 import { recordCard, recordKicker, recordMeta, recordTitle } from '@/features/health/RecordKit';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 type Preference = {
   id: string;
@@ -75,6 +76,7 @@ const defaults = {
 };
 
 export default function NotificationPreferences() {
+  const { t } = useT();
   const toast = useToast();
   const [saved, setSaved] = useState(defaults);
   const [draft, setDraft] = useState(defaults);
@@ -114,7 +116,7 @@ export default function NotificationPreferences() {
         ) : null}
         {item.id === 'reminders' && draft.enabled.reminders ? (
           <View className="gap-1.5 rounded-xl bg-[#f4f7f6] p-2.5">
-            <Text className={recordKicker}>LEAD TIME TRIGGERS</Text>
+            <Text className={recordKicker}>{t('LEAD TIME TRIGGERS')}</Text>
             <View className="flex-row gap-1.5">
               {leadTimes.map((lead) => {
                 const active = draft.leads.includes(lead);
@@ -164,11 +166,11 @@ export default function NotificationPreferences() {
       className="bg-[#f4f7f6]"
       header={
         <AppHeader
-          title="Notification Preferences"
+          title={t('Notification Preferences')}
           right={
             <IconButton
               icon="info"
-              label="About notification preferences"
+              label={t('About notification preferences')}
               onPress={() => toast('Safety alerts stay on for every patient.')}
             />
           }
@@ -178,14 +180,14 @@ export default function NotificationPreferences() {
         <View className="gap-1.5">
           <View className="flex-row gap-2.5">
             <Button
-              label="Save Preferences"
+              label={t('Save Preferences')}
               className="flex-1"
               disabled={!changed}
               loading={saving}
               onPress={save}
             />
             <Button
-              label="Reset"
+              label={t('Reset')}
               variant="soft"
               onPress={() => setDraft(defaults)}
             />
@@ -198,20 +200,18 @@ export default function NotificationPreferences() {
       contentClassName="gap-3.5 pt-3 pb-6">
       <View className="gap-1.5 rounded-[20px] border border-teal-200 bg-teal-100 p-4">
         <View className="flex-row items-center justify-between gap-2">
-          <Text className={recordTitle}>Mandatory Statutory Alerts</Text>
-          <Pill label="DISHA V2" tone="plain" />
+          <Text className={recordTitle}>{t('Mandatory Statutory Alerts')}</Text>
+          <Pill label={t('DISHA V2')} tone="plain" />
         </View>
         <Text className={recordMeta}>
-          Critical clinical alerts (prescribed medication recalls, emergency reschedule notices, and
-          statutory ABHA cryptographic authorizations) are mandatory and sent via verified
-          SMS/WhatsApp for patient safety.
+          {t('Critical clinical alerts (prescribed medication recalls, emergency reschedule notices, and statutory ABHA cryptographic authorizations) are mandatory and sent via verified SMS/WhatsApp for patient safety.')}
         </Text>
       </View>
 
       <View className="flex-row items-end justify-between gap-2">
         <View className="flex-1">
-          <Text className={recordTitle}>Delivery Channels</Text>
-          <Text className={recordMeta}>Gateway endpoints authorized for patient device</Text>
+          <Text className={recordTitle}>{t('Delivery Channels')}</Text>
+          <Text className={recordMeta}>{t('Gateway endpoints authorized for patient device')}</Text>
         </View>
         <Text className="font-pj-sb text-[11px] leading-4 text-teal">
           {activeChannels} of {channels.length} active
@@ -220,8 +220,8 @@ export default function NotificationPreferences() {
       <View className={recordCard}>{channels.map(row)}</View>
 
       <View>
-        <Text className={recordTitle}>Category Matrix</Text>
-        <Text className={recordMeta}>Fine-grained delivery controls per health domain</Text>
+        <Text className={recordTitle}>{t('Category Matrix')}</Text>
+        <Text className={recordMeta}>{t('Fine-grained delivery controls per health domain')}</Text>
       </View>
       {categories.map((category) => (
         <View key={category.title} className={recordCard}>
@@ -244,24 +244,21 @@ export default function NotificationPreferences() {
         )}
         {draft.enabled.quiet ? (
           <Select
-            label="Quiet window"
+            label={t('Quiet window')}
             value={draft.quietHours}
             options={quietOptions}
             onChange={(quietHours) => setDraft({ ...draft, quietHours })}
           />
         ) : null}
         <Text className="text-[12px] leading-[18px] text-[#566b74]">
-          Emergency reschedule and urgent doctor callbacks automatically override quiet hours for
-          patient safety.
+          {t('Emergency reschedule and urgent doctor callbacks automatically override quiet hours for patient safety.')}
         </Text>
       </View>
 
       <View className="gap-1 rounded-[20px] border border-edge bg-white p-4">
-        <Text className={recordKicker}>FACILITY BOUNDARY ISOLATION · Aura Health · Pune</Text>
+        <Text className={recordKicker}>{t('FACILITY BOUNDARY ISOLATION · Aura Health · Pune')}</Text>
         <Text className={recordMeta}>
-          Preferences configured on this screen apply strictly to Aura Health & Specialty Clinic
-          (Chambers 101–104). If you consult with secondary specialists at other ClinicOS network
-          facilities, their notification conduits remain sovereignly isolated.
+          {t('Preferences configured on this screen apply strictly to Aura Health & Specialty Clinic (Chambers 101–104). If you consult with secondary specialists at other ClinicOS network facilities, their notification conduits remain sovereignly isolated.')}
         </Text>
       </View>
     </Screen>

@@ -15,6 +15,7 @@ import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ageFromBirthDate, isMobileNumber } from '@/lib/validation';
 import { useSession, type Account } from '@/state/SessionState';
+import { useT } from '@/i18n';
 
 const dayOptions = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 const monthOptions = months.map((label, value) => ({ value, label }));
@@ -29,6 +30,7 @@ const contactLabel = 'text-[11px] leading-4 tracking-[0.55px] text-slate';
 const contactBox = 'min-h-[48px] border-[#dce5e8] bg-[#fbfdfd]';
 
 export default function AboutYou() {
+  const { t } = useT();
   const toast = useToast();
   const { call, updateAccount } = useSession();
   const [saving, setSaving] = useState(false);
@@ -84,24 +86,23 @@ export default function AboutYou() {
     <Screen
       header={<OnboardingHeader progress={1} pill="Step 5 of 5" />}
       footer={
-        <Button label="Save & Set Permissions" iconRight="arrow-forward-white" loading={saving} onPress={submit} />
+        <Button label={t('Save & Set Permissions')} iconRight="arrow-forward-white" loading={saving} onPress={submit} />
       }
       contentClassName="gap-6">
       <View className="gap-2">
         <Text
           accessibilityRole="header"
           className="font-pj-bd text-[26px] leading-[34px] tracking-[-0.65px] text-heading">
-          Tell us a bit about you
+          {t('Tell us a bit about you')}
         </Text>
         <Text className="text-[14px] leading-[23px] text-slate">
-          Doctors need this basic clinical info to accurately interpret dosage, lab values, and
-          vitals.
+          {t('Doctors need this basic clinical info to accurately interpret dosage, lab values, and vitals.')}
         </Text>
       </View>
 
       <View className="gap-2.5">
         <View className="flex-row items-center justify-between">
-          <Text className={sectionLabel}>Date of Birth *</Text>
+          <Text className={sectionLabel}>{t('Date of Birth *')}</Text>
           {age !== null ? (
             <View className="h-6 flex-row items-center gap-1 rounded-full border border-[#b7ded5] bg-[#eaf5f3] px-2">
               <Icon name="cake" />
@@ -112,16 +113,16 @@ export default function AboutYou() {
           ) : null}
         </View>
         <View className="flex-row gap-2.5">
-          <Select label="Day" value={day} options={dayOptions} onChange={setDay} className="w-[76px]" />
+          <Select label={t('Day')} value={day} options={dayOptions} onChange={setDay} className="w-[76px]" />
           <Select
-            label="Month"
+            label={t('Month')}
             value={month}
             options={monthOptions}
             onChange={setMonth}
             className="flex-1"
           />
           <Select
-            label="Year"
+            label={t('Year')}
             value={year}
             options={yearOptions}
             onChange={setYear}
@@ -129,7 +130,7 @@ export default function AboutYou() {
           />
         </View>
         <Text className="text-[13px] leading-[18px] text-slate">
-          Check it carefully. Clinic records are matched on it, so it cannot be changed here later.
+          {t('Check it carefully. Clinic records are matched on it, so it cannot be changed here later.')}
         </Text>
         {errors.birthDate && (submitted || chosen) ? (
           <Text accessibilityRole="alert" className="text-[12px] leading-4 text-[#ba1a1a]">
@@ -140,9 +141,9 @@ export default function AboutYou() {
 
       <View className="gap-2.5">
         <View className="gap-0.5">
-          <Text className={sectionLabel}>Biological Sex *</Text>
+          <Text className={sectionLabel}>{t('Biological Sex *')}</Text>
           <Text className="text-[13px] leading-[18px] text-slate">
-            Required for medical diagnostics & laboratory reference ranges
+            {t('Required for medical diagnostics & laboratory reference ranges')}
           </Text>
         </View>
         <View accessibilityRole="radiogroup" className="flex-row gap-2.5">
@@ -189,8 +190,8 @@ export default function AboutYou() {
 
       <View className="gap-2.5">
         <View className="flex-row justify-between">
-          <Text className={sectionLabel}>Blood Group</Text>
-          <Text className="text-[13px] leading-[18px] text-slate">(Optional)</Text>
+          <Text className={sectionLabel}>{t('Blood Group')}</Text>
+          <Text className="text-[13px] leading-[18px] text-slate">{t('(Optional)')}</Text>
         </View>
         <ScrollView
           horizontal
@@ -223,16 +224,16 @@ export default function AboutYou() {
 
       <View className="gap-3">
         <Text className={sectionLabel}>
-          Emergency Contact <Text className="text-[13px] text-slate">(Optional)</Text>
+          Emergency Contact <Text className="text-[13px] text-slate">{t('(Optional)')}</Text>
         </Text>
         <View className="gap-3 rounded-2xl border border-[#dce5e8] bg-white p-[17px]">
           <View className="flex-row gap-2.5">
             <TextField
               className="flex-1"
-              label="CONTACT NAME"
+              label={t('CONTACT NAME')}
               labelClassName={contactLabel}
               boxClassName={contactBox}
-              placeholder="Full name"
+              placeholder={t('Full name')}
               autoCapitalize="words"
               value={contactName}
               onChangeText={setContactName}
@@ -240,17 +241,17 @@ export default function AboutYou() {
             />
             <TextField
               className="w-[112px]"
-              label="RELATION"
+              label={t('RELATION')}
               labelClassName={contactLabel}
               boxClassName={contactBox}
-              placeholder="Spouse"
+              placeholder={t('Spouse')}
               autoCapitalize="words"
               value={relation}
               onChangeText={setRelation}
             />
           </View>
           <TextField
-            label="EMERGENCY PHONE"
+            label={t('EMERGENCY PHONE')}
             labelClassName={contactLabel}
             boxClassName={contactBox}
             placeholder="+91 98450 12345"
@@ -267,8 +268,7 @@ export default function AboutYou() {
       <View className="flex-row gap-3 rounded-xl border border-[#b7ded5] bg-[#e6f3f1] p-[15px]">
         <Icon name="shield-heart" />
         <Text className="flex-1 text-[13px] leading-[18px] text-[#294d47]">
-          This information remains strictly confidential between you and your licensed consulting
-          physicians.
+          {t('This information remains strictly confidential between you and your licensed consulting physicians.')}
         </Text>
       </View>
     </Screen>

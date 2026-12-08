@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/Text';
 import { cn } from '@/lib/cn';
 import { addressText } from '@/lib/visit';
 import type { Clinic } from '@/types';
+import { useT } from '@/i18n';
 
 type Props = {
   clinic: Clinic;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function DiscoverCard({ clinic, onPress, outlined }: Props) {
+  const { t } = useT();
   const flags = [
     clinic.onlineBooking ? 'Online booking' : 'Call to book',
     ...(clinic.connected ? ['Connected to you'] : []),
@@ -41,7 +43,7 @@ export function DiscoverCard({ clinic, onPress, outlined }: Props) {
         {clinic.departments.length ? (
           <View className="gap-1.5">
             <Text className="font-pj-sb text-[10px] leading-[15px] tracking-[0.5px] text-[#566b74]">
-              BOOKABLE DEPARTMENTS:
+              {t('BOOKABLE DEPARTMENTS:')}
             </Text>
             <View className="flex-row flex-wrap gap-1.5">
               {clinic.departments.map((department) => (
@@ -76,7 +78,7 @@ export function DiscoverCard({ clinic, onPress, outlined }: Props) {
             outlined ? 'bg-white' : 'bg-heading',
           )}>
           <Text className={cn('font-pj-bd text-[13px] leading-5', outlined ? 'text-heading' : 'text-white')}>
-            Explore Clinic & OPD Services
+            {t('Explore Clinic & OPD Services')}
           </Text>
           <Icon name="arrow-xs-white" color={outlined ? '#182d35' : undefined} />
         </Pressable>

@@ -6,6 +6,7 @@ import { AppHeader, IconButton } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { useResource } from '@/hooks/useResource';
+import { useT } from '@/i18n';
 
 type Props<T> = {
   title: string;
@@ -19,6 +20,7 @@ type Props<T> = {
 
 /** Loads one record by the id in the route, and handles loading, "not found" and connection problems. */
 export function RecordDetailScreen<T>({ title, path, listHref, subtitle, shareMessage, children }: Props<T>) {
+  const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   // Records change when the clinic releases or updates them, and access changes when a link is removed.
   const record = useResource<T>(`${path}/${encodeURIComponent(id)}`, ['records', 'requests', 'app_access']);
@@ -35,7 +37,7 @@ export function RecordDetailScreen<T>({ title, path, listHref, subtitle, shareMe
             onAction={missing ? () => router.replace(listHref) : record.reload}
           />
         ) : (
-          <LoadingState label="Loading record…" />
+          <LoadingState label={t('Loading record…')} />
         )}
       </Screen>
     );
@@ -50,7 +52,7 @@ export function RecordDetailScreen<T>({ title, path, listHref, subtitle, shareMe
         <AppHeader
           title={title}
           subtitle={subtitle(data)}
-          right={<IconButton icon="share" label="Share this record" onPress={() => Share.share({ message: shareMessage(data) })} />}
+          right={<IconButton icon="share" label={t('Share this record')} onPress={() => Share.share({ message: shareMessage(data) })} />}
         />
       }
       contentClassName="gap-3.5 pt-3 pb-6">

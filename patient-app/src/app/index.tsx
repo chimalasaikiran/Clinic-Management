@@ -10,9 +10,10 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Sheet } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
-import { languages, useOnboarding, type AuthMode } from '@/state/OnboardingState';
+import { availableLanguages, languages, useOnboarding, type AuthMode } from '@/state/OnboardingState';
 import { useSession } from '@/state/SessionState';
 import type { IconName } from '@/theme/icons';
+import { useT } from '@/i18n';
 
 const frosted = 'border border-white/30 bg-white/20';
 
@@ -28,6 +29,7 @@ function TrustBadge({ icon, label }: { icon: IconName; label: string }) {
 }
 
 export default function Welcome() {
+  const { t } = useT();
   const { top, bottom } = useSafeAreaInsets();
   const { language, setLanguage, setMode } = useOnboarding();
   const [pickingLanguage, setPickingLanguage] = useState(false);
@@ -52,7 +54,7 @@ export default function Welcome() {
         source={require('../../assets/images/welcome-hero.jpg')}
         contentFit="cover"
         style={StyleSheet.absoluteFill}
-        accessibilityLabel="A doctor consulting with a patient"
+        accessibilityLabel={t('A doctor consulting with a patient')}
       />
       <LinearGradient
         colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.9)']}
@@ -70,12 +72,12 @@ export default function Welcome() {
               <Icon name="brand-mark" />
             </View>
             <Text className="font-pj-bd text-[17px] leading-[26px] tracking-[-0.43px] text-white">
-              Clinic OS
+              {t('Clinic OS')}
             </Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Choose language"
+            accessibilityLabel={t('Choose language')}
             onPress={() => setPickingLanguage(true)}
             className={`flex-row items-center gap-1.5 rounded-full px-[14px] py-[7px] ${frosted}`}>
             <Icon name="globe-white" />
@@ -86,8 +88,8 @@ export default function Welcome() {
           </Pressable>
         </View>
         <View className="flex-row flex-wrap justify-between gap-2.5 pt-10">
-          <TrustBadge icon="star-gold" label="Book clinic visits" />
-          <TrustBadge icon="verified-mint" label="Your health records" />
+          <TrustBadge icon="star-gold" label={t('Book clinic visits')} />
+          <TrustBadge icon="verified-mint" label={t('Your health records')} />
         </View>
       </View>
 
@@ -97,20 +99,20 @@ export default function Welcome() {
         <Text
           accessibilityRole="header"
           className="font-pj-bd text-[32px] leading-[38px] tracking-[-0.8px] text-white">
-          Healthcare that puts{'\n'}you first.
+          {t('Healthcare that puts\nyou first.')}
         </Text>
         <Text className="pt-2.5 text-[14px] leading-[23px] text-white/80">
-          Book appointments and see the records your clinic shares with you, all in one place.
+          {t('Book appointments and see the records your clinic shares with you, all in one place.')}
         </Text>
         {session.status === 'unreachable' ? (
           <Pressable accessibilityRole="button" onPress={retry} className="pt-3">
             <Text accessibilityRole="alert" className="text-[13px] leading-5 text-white">
-              {session.message} <Text className="font-pj-sb text-[13px] text-white underline">Try again</Text>
+              {session.message} <Text className="font-pj-sb text-[13px] text-white underline">{t('Try again')}</Text>
             </Text>
           </Pressable>
         ) : null}
         <Button
-          label="Get Started"
+          label={t('Get Started')}
           variant="white"
           iconRight="arrow-forward-ink"
           textClassName="font-pj-bd"
@@ -120,13 +122,13 @@ export default function Welcome() {
         <Pressable accessibilityRole="link" onPress={() => start('signin')} className="py-4">
           <Text className="text-center text-[14px] leading-5 text-white/80">
             Already have an account?{' '}
-            <Text className="font-pj-sb text-[14px] text-white underline">Sign in</Text>
+            <Text className="font-pj-sb text-[14px] text-white underline">{t('Sign in')}</Text>
           </Text>
         </Pressable>
         <View className="flex-row items-center justify-center gap-1.5 border-t border-white/15 pt-4">
           <Icon name="shield-mint" />
           <Text className="shrink text-[11px] leading-4 tracking-[0.27px] text-white/75">
-            Only you and your clinic can see your records
+            {t('Only you and your clinic can see your records')}
           </Text>
         </View>
       </View>
@@ -134,8 +136,8 @@ export default function Welcome() {
       <Sheet
         visible={pickingLanguage}
         onClose={() => setPickingLanguage(false)}
-        title="Choose language">
-        {languages.map((item) => (
+        title={t('Choose language')}>
+        {availableLanguages.map((item) => (
           <Pressable
             key={item.code}
             accessibilityRole="menuitem"

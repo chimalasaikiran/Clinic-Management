@@ -11,10 +11,12 @@ import { useList } from '@/hooks/useResource';
 import { prescriptionState, shortDate } from '@/lib/records';
 import { useAccount } from '@/state/SessionState';
 import type { Prescription } from '@/types';
+import { useT } from '@/i18n';
 
 type Filter = 'all' | 'active' | 'finished' | 'discontinued';
 
 function PrescriptionCard({ item }: { item: Prescription }) {
+  const { t } = useT();
   const state = prescriptionState(item);
   return (
     <View className={recordCard}>
@@ -45,21 +47,22 @@ function PrescriptionCard({ item }: { item: Prescription }) {
         </View>
       ))}
       <Text className="text-[11px] leading-4 text-[#566b74]">
-        {item.dispensedAt ? `Dispensed at the clinic pharmacy on ${shortDate(item.dispensedAt.slice(0, 10))}` : 'Not dispensed at the clinic pharmacy'}
+        {item.dispensedAt ? t('Dispensed at the clinic pharmacy on {date}', { date: shortDate(item.dispensedAt.slice(0, 10)) }) : 'Not dispensed at the clinic pharmacy'}
       </Text>
       {item.refill ? <Pill label={REFILL[item.refill.status].label} tone={REFILL[item.refill.status].tone} /> : null}
-      <Button label="View Prescription Details" variant={state.key === 'active' ? 'primary' : 'soft'} size="md" onPress={() => router.push(`/health/prescriptions/${item.id}`)} />
+      <Button label={t('View Prescription Details')} variant={state.key === 'active' ? 'primary' : 'soft'} size="md" onPress={() => router.push(`/health/prescriptions/${item.id}`)} />
     </View>
   );
 }
 
 export default function Prescriptions() {
+  const { t } = useT();
   const account = useAccount();
   const records = useList<Prescription>('/v1/patient/prescriptions?pageSize=50', ['records', 'requests', 'app_access']);
   return (
     <RecordListScreen<Prescription, Filter>
-      title="Prescriptions"
-      subtitle="Prescriptions issued by your clinic"
+      title={t('Prescriptions')}
+      subtitle={t('Prescriptions issued by your clinic')}
       records={records}
       summary={(items) => {
         const active = items.filter((item) => prescriptionState(item).key === 'active');
@@ -86,10 +89,10 @@ export default function Prescriptions() {
       searchText={(item) => `${item.reference} ${item.prescriber.name} ${item.indication} ${item.items.map((medicine) => medicine.name).join(' ')}`}
       matches={(item, filter) => filter === 'all' || prescriptionState(item).key === filter}
       renderItems={(items) => items.map((item) => <PrescriptionCard key={item.id} item={item} />)}
-      emptyMessage="Prescriptions appear here as soon as your doctor issues them."
+      emptyMessage={t('Prescriptions appear here as soon as your doctor issues them.')}
       footer={
         <RecordNotice
-          title="Clinician-Authored Records"
+          title={t('Clinician-Authored Records')}
           body="Prescriptions are signed by your doctor and cannot be changed in the app. Do not change a dose without speaking to your doctor. Open an active prescription to request a refill. Home delivery is not available in the app yet."
         />
       }

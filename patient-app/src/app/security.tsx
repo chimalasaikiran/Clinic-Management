@@ -16,11 +16,14 @@ import { errorMessage } from '@/lib/api';
 import { dateTime } from '@/lib/dates';
 import { useSession } from '@/state/SessionState';
 import type { DeviceSession } from '@/types';
+import { useT } from '@/i18n';
+import { Rich } from '@/components/ui/Rich';
 
 const card = 'gap-3 rounded-2xl border border-line/40 bg-white p-4';
 const kicker = 'font-pj-bd text-[11px] leading-4 tracking-[0.5px] text-slate';
 
 export default function SecurityAndLogin() {
+  const { t } = useT();
   const toast = useToast();
   const { session, call } = useSession();
   const [devices, setDevices] = useState<DeviceSession[] | null>(null);
@@ -77,10 +80,10 @@ export default function SecurityAndLogin() {
   return (
     <Screen
       className="bg-sky-50"
-      header={<AppHeader title="Security & Login" subtitle="PA-38 · Account Settings" />}
+      header={<AppHeader title={t('Security & Login')} subtitle={t('PA-38 · Account Settings')} />}
       contentClassName="gap-4 pt-4 pb-6">
       <Text className="text-[14px] leading-5 text-slate">
-        Manage how you securely access your account and protected health records.
+        {t('Manage how you securely access your account and protected health records.')}
       </Text>
       <View className="flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-line/40 bg-white p-3">
         <Text className="text-[12px] leading-[18px] text-slate">
@@ -96,20 +99,19 @@ export default function SecurityAndLogin() {
         <View className="flex-1 gap-1">
           <View className="flex-row flex-wrap items-center justify-between gap-2">
             <Text className="font-pj-bd text-[15px] leading-5 text-ink">
-              Account Protection
+              {t('Account Protection')}
             </Text>
           </View>
           <Text className="text-[12px] leading-[18px] text-slate">
-            You sign in with a one-time code sent to your mobile number. Check the signed-in
-            devices below and sign out any you do not recognise.
+            {t('You sign in with a one-time code sent to your mobile number. Check the signed-in devices below and sign out any you do not recognise.')}
           </Text>
         </View>
       </View>
 
       <View className={card}>
         <View className="flex-row flex-wrap items-center justify-between gap-2">
-          <Text className={kicker}>PRIMARY LOGIN METHOD</Text>
-          <Pill label="Verified by SMS code" />
+          <Text className={kicker}>{t('PRIMARY LOGIN METHOD')}</Text>
+          <Pill label={t('Verified by SMS code')} />
         </View>
         <View className="flex-row items-center gap-3">
           <View className="size-10 items-center justify-center rounded-xl bg-sky-150">
@@ -119,10 +121,10 @@ export default function SecurityAndLogin() {
             <Text className="font-pj-bd text-[16px] leading-6 text-ink">
               +91 ••••• {account.mobile.slice(5)}
             </Text>
-            <Text className="text-[12px] leading-[18px] text-slate">SMS one-time code</Text>
+            <Text className="text-[12px] leading-[18px] text-slate">{t('SMS one-time code')}</Text>
           </View>
           <Button
-            label="Change"
+            label={t('Change')}
             variant="soft"
             size="sm"
             onPress={() => router.push('/profile/help/request')}
@@ -131,25 +133,25 @@ export default function SecurityAndLogin() {
       </View>
 
       <View className={card}>
-        <Text className={kicker}>LINKED IDENTITY & ABHA</Text>
+        <Text className={kicker}>{t('LINKED IDENTITY & ABHA')}</Text>
         <View className="flex-row items-center gap-3 rounded-xl bg-sky-100 p-3">
           <View className="flex-1">
-            <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">ABHA not linked</Text>
-            <Text className="text-[12px] leading-[18px] text-slate">ABHA linking is not available yet</Text>
+            <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">{t('ABHA not linked')}</Text>
+            <Text className="text-[12px] leading-[18px] text-slate">{t('ABHA linking is not available yet')}</Text>
           </View>
         </View>
         {account.email ? (
           <View className="flex-row items-center gap-3 rounded-xl bg-sky-100 p-3">
             <View className="flex-1">
               <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">{account.email}</Text>
-              <Text className="text-[12px] leading-[18px] text-slate">Contact email · Not verified</Text>
+              <Text className="text-[12px] leading-[18px] text-slate">{t('Contact email · Not verified')}</Text>
             </View>
           </View>
         ) : null}
       </View>
 
       <View className={card}>
-        <Text className={kicker}>DEVICE LEVEL CONTROLS</Text>
+        <Text className={kicker}>{t('DEVICE LEVEL CONTROLS')}</Text>
         {control(
           'Biometric Face ID / Fingerprint',
           'App lock is not available yet.',
@@ -163,8 +165,8 @@ export default function SecurityAndLogin() {
 
       <View className={card}>
         <View className="flex-row items-center justify-between">
-          <Text className={kicker}>ACTIVE SESSIONS</Text>
-          {devices ? <Pill label={devices.length === 1 ? '1 Device' : `${devices.length} Devices`} tone="sky" /> : null}
+          <Text className={kicker}>{t('ACTIVE SESSIONS')}</Text>
+          {devices ? <Pill label={devices.length === 1 ? t('1 Device') : t('{count} Devices', { count: devices.length })} tone="sky" /> : null}
         </View>
         {deviceError ? (
           <Pressable accessibilityRole="button" onPress={load}>
@@ -180,10 +182,10 @@ export default function SecurityAndLogin() {
             <View className="flex-1 gap-1">
               <View className="flex-row flex-wrap items-center gap-2">
                 <Text className="font-pj-bd text-[14px] leading-5 text-ink">{device.deviceName}</Text>
-                {device.current ? <Pill label="This Device" /> : null}
+                {device.current ? <Pill label={t('This Device')} /> : null}
               </View>
               <Text className="text-[12px] leading-[18px] text-slate">
-                Last active: {dateTime(device.lastSeenAt)}
+                {t('Last active: {when}', { when: dateTime(device.lastSeenAt) })}
               </Text>
             </View>
             {device.current ? null : (
@@ -193,13 +195,13 @@ export default function SecurityAndLogin() {
                 disabled={ending}
                 hitSlop={8}
                 onPress={() => end(`/v1/patient/auth/sessions/${device.id}`, 'DELETE', 'Signed out of that device.')}>
-                <Text className="font-pj-sb text-[13px] text-[#ba1a1a]">Sign Out</Text>
+                <Text className="font-pj-sb text-[13px] text-[#ba1a1a]">{t('Sign Out')}</Text>
               </Pressable>
             )}
           </View>
         ))}
         <Button
-          label="Sign Out of All Other Devices"
+          label={t('Sign Out of All Other Devices')}
           variant="outline"
           size="md"
           disabled={ending || others.length === 0}
@@ -209,23 +211,21 @@ export default function SecurityAndLogin() {
 
       <View className="gap-1 rounded-2xl border border-line/40 bg-sky-150 p-4">
         <Text className="font-pj-bd text-[14px] leading-5 text-ink">
-          Zero-Phishing Patient Advisory
+          {t('Zero-Phishing Patient Advisory')}
         </Text>
         <Text className="text-[13px] leading-[19px] text-slate">
-          Clinic OS staff, lab partners, or doctors will{' '}
-          <Text className="font-pj-bd text-[13px] text-ink">NEVER</Text> request your OTP, ABHA PIN,
-          or password over voice call, SMS, or WhatsApp.
+          <Rich text={t('Clinic OS staff, lab partners, or doctors will **NEVER** request your OTP, ABHA PIN, or password over voice call, SMS, or WhatsApp.')} boldClassName="font-pj-bd text-[13px] text-ink" />
         </Text>
       </View>
 
       <Button
-        label="Download Security Audit Log"
+        label={t('Download Security Audit Log')}
         iconLeft="download"
         variant="outline"
         onPress={() => toast('Downloading the audit log is not available yet.')}
       />
       <Button
-        label="Log Out of Clinic OS"
+        label={t('Log Out of Clinic OS')}
         variant="outline"
         textClassName="text-[#ba1a1a]"
         onPress={() => setLoggingOut(true)}
@@ -235,7 +235,7 @@ export default function SecurityAndLogin() {
         <Text
           className="font-pj-bd text-[12px] text-ink underline"
           onPress={() => router.push('/profile/help')}>
-          Visit Help & Support
+          {t('Visit Help & Support')}
         </Text>
       </Text>
 

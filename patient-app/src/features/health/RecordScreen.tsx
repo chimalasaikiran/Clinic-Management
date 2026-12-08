@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
 import type { Resource } from '@/hooks/useResource';
 import type { Listed } from '@/lib/api';
+import { useT } from '@/i18n';
 
 type Props<Item extends { clinicName: string }, Filter extends string> = {
   title: string;
@@ -41,6 +42,7 @@ export function RecordListScreen<Item extends { clinicName: string }, Filter ext
   emptyMessage,
   footer,
 }: Props<Item, Filter>) {
+  const { t } = useT();
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter | null>(null);
@@ -70,7 +72,7 @@ export function RecordListScreen<Item extends { clinicName: string }, Filter ext
           right={
             <IconButton
               icon="help-circle"
-              label="About these records"
+              label={t('About these records')}
               onPress={() => toast('These records are written and signed by your clinic. You can read them here but not change them.')}
             />
           }
@@ -81,13 +83,13 @@ export function RecordListScreen<Item extends { clinicName: string }, Filter ext
         records.error ? (
           <ErrorState message={records.error.message} onAction={records.reload} />
         ) : (
-          <LoadingState label="Loading your records…" />
+          <LoadingState label={t('Loading your records…')} />
         )
       ) : items.length === 0 ? (
         <EmptyState
-          title="Nothing here yet"
+          title={t('Nothing here yet')}
           message={emptyMessage}
-          actionLabel="Connected clinics"
+          actionLabel={t('Connected clinics')}
           onAction={() => router.push('/security')}
         />
       ) : (
@@ -104,9 +106,9 @@ export function RecordListScreen<Item extends { clinicName: string }, Filter ext
           <FilterChips options={options} value={active} onChange={setFilter} />
           {results.length === 0 ? (
             <EmptyState
-              title="Nothing to show"
+              title={t('Nothing to show')}
               message={needle ? 'No records match your search.' : 'There are no records in this category.'}
-              actionLabel="Clear filters"
+              actionLabel={t('Clear filters')}
               onAction={() => {
                 setQuery('');
                 setFilter(null);
@@ -118,7 +120,7 @@ export function RecordListScreen<Item extends { clinicName: string }, Filter ext
           )}
           {total > items.length ? (
             <Text className="text-center text-[12px] leading-[18px] text-slate">
-              Showing your {items.length} most recent of {total}. Ask the clinic for older records.
+              {t('Showing your {shown} most recent of {total}. Ask the clinic for older records.', { shown: items.length, total })}
             </Text>
           ) : null}
         </>

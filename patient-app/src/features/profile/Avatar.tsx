@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 type Props = {
   photoUri: string | null;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function Avatar({ photoUri, initials, size, square }: Props) {
+  const { t } = useT();
   const borderRadius = square ? size / 4 : size / 2;
   if (photoUri) {
     return (
@@ -20,7 +22,7 @@ export function Avatar({ photoUri, initials, size, square }: Props) {
         source={{ uri: photoUri }}
         contentFit="cover"
         style={{ width: size, height: size, borderRadius }}
-        accessibilityLabel="Your profile photo"
+        accessibilityLabel={t('Your profile photo')}
       />
     );
   }

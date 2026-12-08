@@ -12,18 +12,22 @@ import { AppointmentGate } from '@/features/appointments/AppointmentGate';
 import { dayMonth, parseDay, weekday } from '@/lib/dates';
 import { addressText, clock, doctorLine, feeText } from '@/lib/visit';
 import type { Appointment } from '@/types';
+import { useT } from '@/i18n';
+import { Rich } from '@/components/ui/Rich';
 
 const caption = 'font-pj-sb text-[10px] leading-[15px] tracking-[0.5px] text-slate';
 
 export default function AppointmentConfirmed() {
+  const { t } = useT();
   return (
-    <AppointmentGate title="Booking" inTabs={false}>
+    <AppointmentGate title={t('Booking')} inTabs={false}>
       {(appointment) => <Confirmed appointment={appointment} />}
     </AppointmentGate>
   );
 }
 
 function Confirmed({ appointment }: { appointment: Appointment }) {
+  const { t } = useT();
   const toast = useToast();
   const copy = async () => {
     await Clipboard.setStringAsync(appointment.reference);
@@ -43,11 +47,10 @@ function Confirmed({ appointment }: { appointment: Appointment }) {
           </View>
         </View>
         <Text accessibilityRole="header" className="text-center font-pj-bd text-[26px] leading-9 tracking-[-0.6px] text-heading">
-          Appointment Confirmed
+          {t('Appointment Confirmed')}
         </Text>
         <Text className="text-center text-[13px] leading-[21px] text-slate">
-          Your booking is in the schedule at{' '}
-          <Text className="font-pj-sb text-[13px] text-heading">{appointment.clinicName}</Text>.
+          <Rich text={t('Your booking is in the schedule at **{clinic}**.', { clinic: appointment.clinicName })} boldClassName="font-pj-sb text-[13px] text-heading" />
         </Text>
       </View>
 
@@ -58,28 +61,28 @@ function Confirmed({ appointment }: { appointment: Appointment }) {
         </View>
         <View className="flex-row items-center justify-between border-b border-sky-250/60 bg-sky-50 px-4 py-2.5">
           <Pressable accessibilityRole="button" accessibilityLabel={`Copy booking reference ${appointment.reference}`} onPress={copy}>
-            <Text className={caption}>BOOKING REFERENCE</Text>
+            <Text className={caption}>{t('BOOKING REFERENCE')}</Text>
             <View className="flex-row items-center gap-1.5">
               <Text className="font-pj-bd text-[14px] leading-[21px] text-heading">#{appointment.reference}</Text>
               <Icon name="copy" />
             </View>
           </Pressable>
           <View className="items-end">
-            <Text className={caption}>PATIENT</Text>
+            <Text className={caption}>{t('PATIENT')}</Text>
             <Text className="font-pj-sb text-[11px] leading-[17px] text-heading">{appointment.patientName}</Text>
           </View>
         </View>
         <View className="gap-3.5 p-4">
           <View className="flex-row gap-2.5">
             <View className="flex-1 rounded-xl border border-sky-250 bg-sky-50 p-3">
-              <Text className={caption}>CONSULTATION DATE</Text>
+              <Text className={caption}>{t('CONSULTATION DATE')}</Text>
               <Text className="pt-1 font-pj-bd text-[16px] leading-5 text-heading">
                 {weekday(appointment.date)}, {dayMonth(appointment.date)}
               </Text>
               <Text className="font-pj-md text-[11px] leading-[17px] text-slate">{parseDay(appointment.date).getFullYear()}</Text>
             </View>
             <View className="flex-1 rounded-xl border border-sky-250 bg-sky-50 p-3">
-              <Text className={caption}>TIME</Text>
+              <Text className={caption}>{t('TIME')}</Text>
               <Text className="pt-1 font-pj-bd text-[16px] leading-5 text-teal">{clock(appointment.time)}</Text>
               <Text className="font-pj-md text-[11px] leading-[17px] text-slate">to {clock(appointment.endTime)}</Text>
             </View>
@@ -104,20 +107,19 @@ function Confirmed({ appointment }: { appointment: Appointment }) {
           </View>
           <View className="border-t-2 border-dashed border-teal-200/80 pt-3">
             <Text className="text-[10px] leading-4 text-slate">
-              CONSULTATION FEE:{' '}
-              <Text className="font-pj-bd text-[13px] text-heading">{feeText(appointment.fee)}</Text> (pay at the clinic)
+              <Rich text={t('CONSULTATION FEE: **{fee}** (pay at the clinic)', { fee: feeText(appointment.fee) })} boldClassName="font-pj-bd text-[13px] text-heading" />
             </Text>
           </View>
         </View>
       </View>
 
       <Text className="text-[12px] leading-[18px] text-slate">
-        Give your booking reference at reception when you arrive. You get your queue token when you are checked in.
+        {t('Give your booking reference at reception when you arrive. You get your queue token when you are checked in.')}
       </Text>
 
       <View className="gap-2.5">
         <Button
-          label="View My Appointment"
+          label={t('View My Appointment')}
           iconRight="arrow-forward-white"
           onPress={() => {
             router.dismissAll();
@@ -125,7 +127,7 @@ function Confirmed({ appointment }: { appointment: Appointment }) {
           }}
         />
         <Button
-          label="Back to Home Dashboard"
+          label={t('Back to Home Dashboard')}
           variant="outline"
           className="border-edge"
           textClassName="font-pj text-heading"
