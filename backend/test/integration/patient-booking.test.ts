@@ -226,6 +226,32 @@ describe('booking', () => {
     expect(await ctx.prisma.patient.count()).toBe(0)
   })
 
+  it('lets a new patient add only the missing PIN code and then book', async () => {
+    const { book, staff, branchId } = await clinic()
+    // What the app's sign-up collects: no address, so no PIN code.
+    const token = await signUp(MOBILE, 'Asha Rao', { dateOfBirth: BIRTH, gender: 'female' })
+    const preview = async () => (await phone(token).get(`/v1/patient/clinics/${branchId}`).expect(200)).body.data.booking
+    expect(await preview()).toEqual({ status: 'profile_incomplete', missing: ['PIN code'] })
+
+    await phone(token).patch('/v1/patient/me').send({ pinCode: '500084' }).expect(200)
+    expect(await preview()).toEqual({ status: 'new_record', patientName: 'Asha Rao' })
+
+    const created = (await book(token).expect(201)).body.data
+    const day = (await staff.get(`/v1/appointments?date=${DAY}&branchId=${branchId}`).expect(200)).body.data
+    expect(day).toEqual([expect.objectContaining({ id: created.id, channel: 'portal' })])
+    expect((await phone(token).get('/v1/patient/appointments').expect(200)).body.data).toEqual([expect.objectContaining({ id: created.id })])
+  })
+
+  it('does not ask for profile details when the clinic already has the patient’s record', async () => {
+    const { book, addPatient, branchId } = await clinic()
+    const token = await signUp(MOBILE, 'Asha Rao', { dateOfBirth: BIRTH })
+    // Reception registers them after the app account exists, so nothing has linked the two yet.
+    await addPatient('Asha R.')
+    expect((await phone(token).get(`/v1/patient/clinics/${branchId}`).expect(200)).body.data.booking).toEqual({ status: 'linked', patientName: 'Asha R.' })
+    expect((await book(token).expect(201)).body.data.patientName).toBe('Asha R.')
+    expect(await ctx.prisma.patient.count()).toBe(1)
+  })
+
   it('gives a shared time to a second therapist, then refuses without leaving anything behind', async () => {
     const { book, practitionerIds } = await clinic({ therapists: 2 })
     const first = await signUp()

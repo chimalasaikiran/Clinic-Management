@@ -42,17 +42,20 @@ export class PatientRecordService {
     if (linked === 'ambiguous') return { status: 'code_required' }
     if (linked) return { status: 'linked', patientId: linked.id, patientName: linked.fullName }
 
-    const missing = this.missing(account)
-    if (missing.length) return { status: 'profile_incomplete', missing }
+    // Look for an existing record first: someone the clinic already knows needs no further details to book.
     const [matches, earlierLinks] = await Promise.all([
-      this.sameIdentity(this.prisma, orgId, account.mobile!, account.dateOfBirth!),
+      account.dateOfBirth ? this.sameIdentity(this.prisma, orgId, account.mobile!, account.dateOfBirth) : [],
       this.prisma.patientLink.count({ where: { accountId, orgId } }),
     ])
-    if (!matches.length && !earlierLinks) return { status: 'new_record', patientName: account.fullName }
     const [only, ...others] = matches
-    // The same rule that links records automatically (PatientLinksService.autoLink).
-    if (only && !others.length && !earlierLinks && only.status === 'active' && only.appLinks.length === 0) return { status: 'linked', patientId: null, patientName: only.fullName }
-    return { status: 'code_required' }
+    if (only || earlierLinks) {
+      // The same rule that links records automatically (PatientLinksService.autoLink).
+      if (only && !others.length && !earlierLinks && only.status === 'active' && only.appLinks.length === 0) return { status: 'linked', patientId: null, patientName: only.fullName }
+      return { status: 'code_required' }
+    }
+    const missing = this.missing(account)
+    if (missing.length) return { status: 'profile_incomplete', missing }
+    return { status: 'new_record', patientName: account.fullName }
   }
 
   // Links a matching record first, so the transaction that books only has to look for the link.
@@ -69,12 +72,12 @@ export class PatientRecordService {
     if (linked === 'ambiguous') throw codeRequired()
     if (linked) return { patientId: linked.id, created: false }
 
+    const matches = account.dateOfBirth ? await this.sameIdentity(tx, orgId, account.mobile!, account.dateOfBirth) : []
+    if (matches.length || (await tx.patientLink.count({ where: { accountId, orgId } }))) throw codeRequired()
     const missing = this.missing(account)
     if (missing.length) {
       throw unprocessable('PROFILE_INCOMPLETE', `Add your ${missing.join(', ')} in your profile before booking. The clinic needs them to register you.`)
     }
-    const matches = await this.sameIdentity(tx, orgId, account.mobile!, account.dateOfBirth!)
-    if (matches.length || (await tx.patientLink.count({ where: { accountId, orgId } }))) throw codeRequired()
 
     const today = localDate(new Date(), this.env.CLINIC_TIMEZONE)
     const mrn = formatNumber('PT-', await this.counters.next(tx, orgId, 'patient_mrn'))
