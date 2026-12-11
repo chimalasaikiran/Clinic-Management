@@ -26,7 +26,7 @@ export function LogoutSheet({ visible, onClose, warning }: Props) {
     // Ends the session on the server too; the phone forgets it even when offline.
     signOut();
     consultation.reset();
-    if (router.canDismiss()) router.dismissAll();
+    // No dismissAll here: signing out makes SessionGate remove the stack, so nothing is left to handle it.
     router.replace('/');
   };
 
