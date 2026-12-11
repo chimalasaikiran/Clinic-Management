@@ -1,5 +1,7 @@
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
-const TIMEOUT_MS = 15000
+// Long enough for a sleeping server to wake: the free hosting plan stops the API after 15 idle minutes, and the first
+// request then waits up to about a minute. An unreachable network still fails at once; only a silent server waits.
+const TIMEOUT_MS = 90000
 
 export const apiConfigured = () => Boolean(BASE_URL)
 
