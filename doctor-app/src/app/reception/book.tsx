@@ -22,13 +22,12 @@ import {
   weekdayOf,
   type Appointment,
   type AppointmentType,
-  type Paged,
   type Patient,
   type Practitioner,
   type Slots,
 } from '@/features/reception/desk';
 import { ActionButton, Box, Chip, Glyph, ProfileButton, ReceptionHeader } from '@/features/reception/ui';
-import { useResource } from '@/hooks/useResource';
+import { useList, useResource } from '@/hooks/useResource';
 import { ApiError, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useSession, useSignedIn } from '@/state/SessionState';
@@ -87,7 +86,7 @@ export default function BookAppointment() {
   const branchId = pickedBranch ?? (branches.find((entry) => entry.id === primary) ?? branches[0])?.id ?? null;
 
   const patient = useResource<Patient>(patientId ? `/v1/patients/${patientId}` : null);
-  const matches = useResource<Paged<Patient>>(search ? `/v1/patients?status=active&pageSize=8&query=${encodeURIComponent(search)}` : null);
+  const matches = useList<Patient>(search ? `/v1/patients?status=active&pageSize=8&query=${encodeURIComponent(search)}` : null);
   const practitioners = useResource<Practitioner[]>(branchId ? `/v1/practitioners?status=active&branchId=${branchId}` : null);
   const slots = useResource<Slots>(
     practitionerId && branchId ? `/v1/practitioners/${practitionerId}/slots?branchId=${branchId}&from=${localToday()}&days=${DAYS}` : null,
@@ -188,8 +187,8 @@ export default function BookAppointment() {
       ) : (
         <>
           <SearchField value={text} onChangeText={setText} placeholder="Search patient by name, mobile or PT-ID" />
-          {search && matches.data?.items.length === 0 ? <Text className="text-[12px] leading-[17px] text-slate">No active patient matches that search.</Text> : null}
-          {matches.data?.items.map((item) => (
+          {search && matches.data?.data.length === 0 ? <Text className="text-[12px] leading-[17px] text-slate">No active patient matches that search.</Text> : null}
+          {matches.data?.data.map((item) => (
             <Pressable
               key={item.id}
               accessibilityRole="button"

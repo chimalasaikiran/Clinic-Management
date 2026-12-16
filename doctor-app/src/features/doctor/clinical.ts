@@ -1,5 +1,5 @@
-import { useResource } from '@/hooks/useResource';
-import type { Appointment, Day, DayAppointment, Paged, Patient, PatientBrief } from '@/features/reception/desk';
+import { useList, useResource } from '@/hooks/useResource';
+import type { Appointment, Day, DayAppointment, Patient, PatientBrief } from '@/features/reception/desk';
 import { useConsultation } from '@/state/ConsultationState';
 
 /** What the doctor workspace reads from the clinical API. Shapes match the server's responses. */
@@ -262,13 +262,13 @@ export function useActiveEncounter() {
   const patientId = encounter.data?.patientId;
   const chart = useChart(patientId);
   const patient = usePatient(patientId);
-  const visits = useResource<Paged<Appointment>>(patientId ? `/v1/appointments?patientId=${patientId}&pageSize=20` : null, ['appointments']);
+  const visits = useList<Appointment>(patientId ? `/v1/appointments?patientId=${patientId}&pageSize=20` : null, ['appointments']);
 
   const id = encounter.data?.id;
   const data = chart.data;
   const mine = <T extends { encounterId: string | null }>(rows: T[] | undefined) => (rows ?? []).filter((row) => row.encounterId === id);
   const started = encounter.data?.started.date ?? '';
-  const followUp = (visits.data?.items ?? []).find((visit) => visit.id !== encounter.data?.appointmentId && visit.date > started && (visit.status === 'confirmed' || visit.status === 'pending'));
+  const followUp = (visits.data?.data ?? []).find((visit) => visit.id !== encounter.data?.appointmentId && visit.date > started && (visit.status === 'confirmed' || visit.status === 'pending'));
   const done: Record<Step, boolean> = {
     vitals: vitalsOfVisit(data?.vitals, encounter.data).length > 0,
     notes: !!(encounter.data?.soap.subjective.trim() || encounter.data?.soap.objective.trim()),

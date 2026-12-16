@@ -145,8 +145,6 @@ export type Practitioner = {
 export type SlotState = 'available' | 'booked' | 'past' | 'unavailable';
 export type Slots = { slotMinutes: number; days: { date: string; slots: { time: string; state: SlotState }[]; closed?: string }[] };
 
-export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number };
-
 // ---- Reading ----
 
 /** The day's list for the desk, reloaded whenever an appointment changes anywhere in the clinic. */

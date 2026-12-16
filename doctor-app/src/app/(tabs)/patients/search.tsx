@@ -10,8 +10,8 @@ import { SearchField } from '@/components/ui/SearchField';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { useClinicalDay } from '@/features/doctor/clinical';
-import { ageSex, dayLabel, GENDER_LABEL, initialsOf, localToday, phone, STATUS, type Paged, type Patient } from '@/features/reception/desk';
-import { useResource } from '@/hooks/useResource';
+import { ageSex, dayLabel, GENDER_LABEL, initialsOf, localToday, phone, STATUS, type Patient } from '@/features/reception/desk';
+import { useList } from '@/hooks/useResource';
 import { cn } from '@/lib/cn';
 
 function Field({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -32,17 +32,18 @@ export default function PatientSearch() {
     return () => clearTimeout(timer);
   }, [text]);
   // Searches the patients in this doctor's care scope; an empty search shows the most recent.
-  const results = useResource<Paged<Patient>>(`/v1/patients?pageSize=20${query ? `&query=${encodeURIComponent(query)}` : ''}`);
+  const results = useList<Patient>(`/v1/patients?pageSize=20${query ? `&query=${encodeURIComponent(query)}` : ''}`);
   const day = useClinicalDay();
   const today = localToday();
   const todays = new Map((day.data?.appointments ?? []).map((row) => [row.patient.id, row]));
-  const items = results.data?.items ?? [];
+  const items = results.data?.data ?? [];
+  const total = results.data?.meta.total ?? items.length;
 
   return (
     <Screen inTabs className="bg-sky-50" header={<AppHeader title="Patient Search" subtitle="Your patients" />} contentClassName="gap-3 px-4 pt-3 pb-6">
       <SearchField value={text} onChangeText={setText} placeholder="Name, mobile, MRN or ABHA number..." />
       <Text className="text-[12px] leading-[17px] text-slate">
-        {results.data ? `${results.data.total} ${results.data.total === 1 ? 'patient' : 'patients'}${query ? ` match “${query}”` : ''}` : ' '}
+        {results.data ? `${total} ${total === 1 ? 'patient' : 'patients'}${query ? ` match “${query}”` : ''}` : ' '}
       </Text>
       {results.error && !results.data ? <ErrorState message={results.error.message} onAction={results.reload} /> : null}
       {results.loading && !results.data ? <LoadingState label="Searching…" /> : null}

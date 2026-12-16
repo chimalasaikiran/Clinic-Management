@@ -7,9 +7,9 @@ import { FilterChips } from '@/components/ui/FilterChips';
 import { SearchField } from '@/components/ui/SearchField';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
-import { ageSex, dayLabel, GENDER_LABEL, initialsOf, isPresent, localToday, phone, telOf, useDay, type Paged, type Patient } from '@/features/reception/desk';
+import { ageSex, dayLabel, GENDER_LABEL, initialsOf, isPresent, localToday, phone, telOf, useDay, type Patient } from '@/features/reception/desk';
 import { ActionButton, Avatar, Box, Chip, Glyph, IconTile, ProfileButton, ReceptionHeader, RoundButton, useDial } from '@/features/reception/ui';
-import { useResource } from '@/hooks/useResource';
+import { useList } from '@/hooks/useResource';
 import { useSignedIn } from '@/state/SessionState';
 import colors from '@/theme/colors';
 
@@ -47,7 +47,7 @@ export default function PatientDirectory() {
   const pageKey = `${search}|${filter}`;
   const size = paging.key === pageKey ? paging.size : PAGE;
 
-  const list = useResource<Paged<Patient>>(
+  const list = useList<Patient>(
     `/v1/patients?${query({
       query: search,
       pageSize: size,
@@ -56,19 +56,19 @@ export default function PatientDirectory() {
     })}`,
     ['appointments'],
   );
-  const registered = useResource<Paged<Patient>>('/v1/patients?pageSize=1');
-  const recent = useResource<Paged<Patient>>('/v1/patients?pageSize=1&visitWithinDays=30');
+  const registered = useList<Patient>('/v1/patients?pageSize=1');
+  const recent = useList<Patient>('/v1/patients?pageSize=1&visitWithinDays=30');
   const day = useDay();
 
   const today = day.data?.today ?? localToday();
   const inClinic = new Set((day.data?.appointments ?? []).filter((row) => isPresent(row.status)).map((row) => row.patient.id));
-  const items = list.data?.items ?? [];
+  const items = list.data?.data ?? [];
   const visible = byName ? [...items].sort((a, b) => a.fullName.localeCompare(b.fullName)) : items;
-  const total = list.data?.total ?? 0;
+  const total = list.data?.meta.total ?? 0;
 
   const figures = [
-    { label: 'Registered', value: registered.data?.total, note: 'All records' },
-    { label: 'Visited', value: recent.data?.total, note: 'Last 30 days' },
+    { label: 'Registered', value: registered.data?.meta.total, note: 'All records' },
+    { label: 'Visited', value: recent.data?.meta.total, note: 'Last 30 days' },
     { label: 'In Clinic', value: day.data ? inClinic.size : undefined, note: 'Right now' },
   ];
 

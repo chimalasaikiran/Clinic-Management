@@ -22,12 +22,11 @@ import {
   TYPE_LABEL,
   yearsOld,
   type Appointment,
-  type Paged,
   type Patient,
   type Practitioner,
 } from '@/features/reception/desk';
 import { ActionButton, Avatar, Box, Chip, Glyph, Heading, IconTile, Mono, ProfileButton, ReceptionHeader, useDial, type GlyphName } from '@/features/reception/ui';
-import { useResource } from '@/hooks/useResource';
+import { useList, useResource } from '@/hooks/useResource';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/state/SessionState';
@@ -41,7 +40,7 @@ export default function PatientFile() {
   const { call, can } = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
   const record = useResource<Patient>(`/v1/patients/${id}`);
-  const visits = useResource<Paged<Appointment>>(`/v1/appointments?patientId=${id}&pageSize=${HISTORY}`, ['appointments']);
+  const visits = useList<Appointment>(`/v1/appointments?patientId=${id}&pageSize=${HISTORY}`, ['appointments']);
   const [walkIn, setWalkIn] = useState(false);
   const [doctorId, setDoctorId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -68,7 +67,7 @@ export default function PatientFile() {
   }
 
   const today = localToday();
-  const all = visits.data?.items ?? [];
+  const all = visits.data?.data ?? [];
   const upcoming = all.filter((visit) => isOpen(visit.status) && visit.date >= today).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
   const inClinic = all.find((visit) => visit.date === today && (visit.status === 'arrived' || visit.status === 'in_progress'));
   const past = all.filter((visit) => !upcoming.includes(visit) && visit !== inClinic);
