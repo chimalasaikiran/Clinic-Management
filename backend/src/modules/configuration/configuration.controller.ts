@@ -8,7 +8,7 @@ import { parse, uuid } from '../../common/validation/validation'
 import { CurrentAuth } from '../auth/auth.decorators'
 import { CurrentAccess, OrgFromQuery, OrgMember, RequireAnyPermission, RequirePermissions } from '../permissions/access.decorators'
 import {
-  acceptanceSchema, agreementSchema, agreementStateSchema, closureSchema, contactSchema, createBranchSchema, createDepartmentSchema, departmentMembersSchema, hoursSchema, patientAppListingSchema, operationsSchema, organisationSchema,
+  acceptanceSchema, agreementSchema, agreementStateSchema, closureSchema, contactSchema, createBranchSchema, createDepartmentSchema, departmentMembersSchema, hoursSchema, insuranceSetupSchema, patientAppListingSchema, operationsSchema, organisationSchema,
   partnerActiveSchema, partnerSchema, specialtiesSchema, updateAgreementSchema, updateBranchSchema, updateDepartmentSchema,
 } from './configuration.schemas'
 import { DepartmentsService } from './departments.service'
@@ -188,6 +188,26 @@ export class InsuranceController {
   @RequireAnyPermission('settings.organisation', 'accounting.invoices')
   async overview(@CurrentAccess() access: AccessContext) {
     return { data: await this.insurance.overview(access.orgId) }
+  }
+
+  // Totals, partners, agreements and member counts, for the dashboard and Insurance Management.
+  @Get('overview')
+  @RequirePermissions('settings.organisation')
+  async summary(@CurrentAccess() access: AccessContext) {
+    return { data: await this.insurance.summary(access.orgId) }
+  }
+
+  // The insurance step of clinic registration.
+  @Put('setup')
+  @RequirePermissions('settings.organisation')
+  async setup(@Body() body: unknown, @CurrentAuth() auth: AuthContext, @CurrentAccess() access: AccessContext, @Client() client: ClientInfo) {
+    return { data: await this.insurance.saveSetup(access, parse(insuranceSetupSchema, body), auth.userId, client) }
+  }
+
+  @Get('partners')
+  @RequireAnyPermission('settings.organisation', 'insurance.view')
+  async partners(@CurrentAccess() access: AccessContext) {
+    return { data: await this.insurance.partners(access.orgId) }
   }
 
   @Put('acceptance')

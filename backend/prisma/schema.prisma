@@ -150,7 +150,17 @@ model User {
   departmentsCreated           Department[]         @relation("DepartmentCreatedBy")
   insuranceAgreementsCreated   InsuranceAgreement[] @relation("InsuranceAgreementCreatedBy")
   insuranceAgreementsActivated InsuranceAgreement[] @relation("InsuranceAgreementActivatedBy")
+  insuranceAgreementsEnded     InsuranceAgreement[] @relation("InsuranceAgreementEndedBy")
   insuranceDocuments           InsuranceDocument[]  @relation("InsuranceDocumentCreatedBy")
+
+  insurancePoliciesCreated  PatientInsurancePolicy[]      @relation("InsurancePolicyCreatedBy")
+  insurancePoliciesUpdated  PatientInsurancePolicy[]      @relation("InsurancePolicyUpdatedBy")
+  insurancePoliciesVerified PatientInsurancePolicy[]      @relation("InsurancePolicyVerifiedBy")
+  insurancePolicyDocuments  InsurancePolicyDocument[]     @relation("InsurancePolicyDocumentCreatedBy")
+  insuranceClaimsCreated    InsuranceClaim[]              @relation("InsuranceClaimCreatedBy")
+  insuranceClaimsUpdated    InsuranceClaim[]              @relation("InsuranceClaimUpdatedBy")
+  insuranceClaimDocuments   InsuranceClaimDocument[]      @relation("InsuranceClaimDocumentCreatedBy")
+  insuranceClaimChanges     InsuranceClaimStatusHistory[] @relation("InsuranceClaimChangedBy")
 
   patientLinkCodesIssued PatientLinkCode[]   @relation("LinkCodeIssuedBy")
   patientLinksRevoked    PatientLink[]       @relation("LinkRevokedBy")
@@ -316,11 +326,13 @@ model Organisation {
   reviews            Review[]
   escalations        Escalation[]
 
-  logo                MediaAsset?          @relation("OrganisationLogo", fields: [logoId], references: [id])
+  logo                MediaAsset?              @relation("OrganisationLogo", fields: [logoId], references: [id])
   departments         Department[]
   insurancePartners   InsurancePartner[]
   insuranceAgreements InsuranceAgreement[]
   insuranceDocuments  InsuranceDocument[]
+  insurancePolicies   PatientInsurancePolicy[]
+  insuranceClaims     InsuranceClaim[]
   patientLinks        PatientLink[]
   patientLinkCodes    PatientLinkCode[]
   notifications       Notification[]
@@ -397,6 +409,7 @@ model Branch {
   closures            BranchClosure[]
   departments         DepartmentBranch[]
   insuranceAgreements InsuranceAgreementBranch[]
+  insuranceClaims     InsuranceClaim[]
   savedBy             SavedClinic[]
   refillRequests      RefillRequest[]
   supportTickets      SupportTicket[]
@@ -670,6 +683,8 @@ model Patient {
   appLinkCodes        PatientLinkCode[]
   refillRequests      RefillRequest[]
   supportTickets      SupportTicket[]
+  insurancePolicies   PatientInsurancePolicy[]
+  insuranceClaims     InsuranceClaim[]
 
   @@unique([orgId, mrn])
   @@index([orgId, mobile])
@@ -706,13 +721,14 @@ model Practitioner {
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organisation Organisation               @relation(fields: [orgId], references: [id])
-  membership   Membership                 @relation(fields: [membershipId], references: [id])
-  availability PractitionerAvailability[]
-  appointments Appointment[]
-  encounters   Encounter[]
-  referrals    Referral[]
-  carePlans    CarePlan[]
+  organisation    Organisation               @relation(fields: [orgId], references: [id])
+  membership      Membership                 @relation(fields: [membershipId], references: [id])
+  availability    PractitionerAvailability[]
+  appointments    Appointment[]
+  encounters      Encounter[]
+  referrals       Referral[]
+  carePlans       CarePlan[]
+  insuranceClaims InsuranceClaim[]
 
   @@index([orgId, status])
   @@map("practitioners")
@@ -1124,6 +1140,7 @@ model VitalSign {
   recordedBy   User         @relation("VitalsRecordedBy", fields: [recordedById], references: [id])
 
   @@index([orgId, patientId, recordedAt])
+  @@index([encounterId])
   @@map("vital_signs")
 }
 
@@ -1140,7 +1157,6 @@ model Diagnosis {
   patientId    String          @map("patient_id") @db.Uuid
   encounterId  String?         @map("encounter_id") @db.Uuid
   icd          String          @db.VarChar(20)
-  @@index([encounterId])
   snomed       String?         @db.VarChar(20)
   name         String          @db.VarChar(240)
   designation  String          @default("Primary") @db.VarChar(20)
@@ -1158,6 +1174,7 @@ model Diagnosis {
   recordedBy   User         @relation("DiagnosisRecordedBy", fields: [recordedById], references: [id])
 
   @@index([orgId, patientId, status])
+  @@index([encounterId])
   @@map("diagnoses")
 }
 
@@ -1174,7 +1191,6 @@ model Allergy {
   orgId        String          @map("org_id") @db.Uuid
   patientId    String          @map("patient_id") @db.Uuid
   substance    String          @db.VarChar(160)
-  @@index([encounterId])
   // Medicine class used for prescription cross-checks (for example "penicillin", "nsaid").
   drugClass    String?         @map("drug_class") @db.VarChar(60)
   classLabel   String?         @map("class_label") @db.VarChar(120)
@@ -1263,6 +1279,7 @@ model ClinicalNote {
   addenda      NoteAddendum[]
 
   @@index([orgId, patientId, signedAt])
+  @@index([encounterId])
   @@map("clinical_notes")
 }
 
@@ -1279,7 +1296,6 @@ model NoteAddendum {
   @@index([noteId, createdAt])
   @@map("note_addenda")
 }
-  @@index([encounterId])
 
 // ─── Prescriptions, diagnostic orders, referrals, care plans, incidents ─────
 
@@ -1324,6 +1340,7 @@ model Prescription {
 
   @@unique([orgId, reference])
   @@index([orgId, patientId, createdAt])
+  @@index([encounterId])
   @@map("prescriptions")
 }
 
@@ -1340,7 +1357,6 @@ model PrescriptionItem {
   dose            String  @db.VarChar(60)
   frequency       String  @db.VarChar(80)
   frequencyPerDay Int     @map("frequency_per_day") @db.SmallInt
-  @@index([encounterId])
   food            String  @db.VarChar(40)
   durationDays    Int     @map("duration_days") @db.SmallInt
   quantity        Int
@@ -1432,6 +1448,7 @@ model DiagnosticOrder {
   @@unique([orgId, reference])
   @@index([orgId, patientId, createdAt])
   @@index([orgId, status])
+  @@index([encounterId])
   @@map("diagnostic_orders")
 }
 
@@ -1448,7 +1465,6 @@ model DiagnosticOrderItem {
 
   order DiagnosticOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
-  @@index([encounterId])
   @@unique([orderId, position])
   @@map("diagnostic_order_items")
 }
@@ -1525,6 +1541,7 @@ model Referral {
 
   @@unique([orgId, reference])
   @@index([orgId, patientId, createdAt])
+  @@index([encounterId])
   @@map("referrals")
 }
 
@@ -1541,7 +1558,6 @@ model ReferralEvent {
 
   @@index([referralId, createdAt])
   @@map("referral_events")
-  @@index([encounterId])
 }
 
 enum CarePlanStatus {
@@ -1668,6 +1684,7 @@ model Incident {
 
   @@unique([orgId, reference])
   @@index([orgId, createdAt])
+  @@index([patientId])
   @@map("incidents")
 }
 
@@ -1684,7 +1701,6 @@ enum TaxTreatment {
   exempt
   no_tax
   taxable
-  @@index([patientId])
   not_configured
 
   @@map("tax_treatment")
@@ -1855,6 +1871,8 @@ model Charge {
   @@unique([orgId, reference])
   @@index([orgId, patientId, status])
   @@index([orgId, chargeDate])
+  @@index([encounterId])
+  @@index([invoiceId])
   @@map("charges")
 }
 
@@ -1871,8 +1889,6 @@ model Invoice {
   invoiceDate  DateTime @map("invoice_date") @db.Date
   dueDate      DateTime @map("due_date") @db.Date
   title        String   @db.VarChar(240)
-  @@index([encounterId])
-  @@index([invoiceId])
   publicNote   String   @default("") @map("public_note") @db.VarChar(1000)
   internalNote String   @default("") @map("internal_note") @db.VarChar(1000)
   gross        Decimal  @db.Decimal(12, 2)
@@ -1882,18 +1898,20 @@ model Invoice {
   createdById  String   @map("created_by") @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  organisation Organisation        @relation(fields: [orgId], references: [id])
-  patient      Patient             @relation(fields: [patientId], references: [id])
-  branch       Branch              @relation(fields: [branchId], references: [id])
-  encounter    Encounter?          @relation(fields: [encounterId], references: [id])
-  createdBy    User                @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
-  lines        InvoiceLine[]
-  charges      Charge[]
-  allocations  PaymentAllocation[]
+  organisation    Organisation        @relation(fields: [orgId], references: [id])
+  patient         Patient             @relation(fields: [patientId], references: [id])
+  branch          Branch              @relation(fields: [branchId], references: [id])
+  encounter       Encounter?          @relation(fields: [encounterId], references: [id])
+  createdBy       User                @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+  lines           InvoiceLine[]
+  charges         Charge[]
+  allocations     PaymentAllocation[]
+  insuranceClaims InsuranceClaim[]
 
   @@unique([orgId, reference])
   @@index([orgId, patientId])
   @@index([orgId, invoiceDate])
+  @@index([encounterId])
   @@map("invoices")
 }
 
@@ -1911,7 +1929,6 @@ model InvoiceLine {
   unitPrice   Decimal @map("unit_price") @db.Decimal(12, 2)
   discountPct Decimal @default(0) @map("discount_pct") @db.Decimal(5, 2)
   gstPct      Decimal @default(0) @map("gst_pct") @db.Decimal(5, 2)
-  @@index([encounterId])
   total       Decimal @db.Decimal(12, 2)
 
   invoice Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
@@ -2012,6 +2029,7 @@ model Refund {
   @@unique([orgId, reference])
   @@index([paymentId])
   @@index([orgId, status])
+  @@index([patientId])
   @@map("refunds")
 }
 
@@ -2029,7 +2047,6 @@ model StatementImport {
   organisation Organisation    @relation(fields: [orgId], references: [id])
   importedBy   User            @relation("StatementImportedBy", fields: [importedById], references: [id])
   lines        StatementLine[]
-  @@index([patientId])
 
   @@unique([orgId, reference])
   @@map("statement_imports")
@@ -2057,6 +2074,7 @@ model StatementLine {
   @@unique([orgId, source, sourceReference])
   @@index([orgId, txnDate])
   @@index([paymentId])
+  @@index([importId])
   @@map("statement_lines")
 }
 
@@ -2074,7 +2092,6 @@ model ReconException {
   resolutionType String?              @map("resolution_type") @db.VarChar(80)
   resolutionNote String?              @map("resolution_note") @db.VarChar(1000)
   resolvedAt     DateTime?            @map("resolved_at") @db.Timestamptz(6)
-  @@index([importId])
   createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   version        Int                  @default(1)
 
@@ -2388,6 +2405,8 @@ model StockReservation {
   batch       StockBatch       @relation(fields: [batchId], references: [id])
   transfer    StockTransfer?   @relation(fields: [transferId], references: [id])
 
+  @@index([requestLineId])
+  @@index([transferId])
   @@map("stock_reservations")
 }
 
@@ -2405,8 +2424,6 @@ model StockTransfer {
   createdById    String         @map("created_by") @db.Uuid
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   dispatchedAt   DateTime?      @map("dispatched_at") @db.Timestamptz(6)
-  @@index([requestLineId])
-  @@index([transferId])
   receivedAt     DateTime?      @map("received_at") @db.Timestamptz(6)
   version        Int            @default(1)
 
@@ -2435,6 +2452,7 @@ model StockTransferLine {
   transfer StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
   item     StockItem     @relation(fields: [itemId], references: [id])
 
+  @@index([transferId])
   @@map("stock_transfer_lines")
 }
 
@@ -2452,7 +2470,6 @@ model PurchaseOrder {
   draft       Boolean   @default(false)
   closed      Boolean   @default(false)
   createdById String    @map("created_by") @db.Uuid
-  @@index([transferId])
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   organisation Organisation        @relation(fields: [orgId], references: [id])
@@ -2524,6 +2541,7 @@ model GoodsReceiptLine {
   receipt GoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
   item    StockItem    @relation(fields: [itemId], references: [id])
 
+  @@index([receiptId])
   @@map("goods_receipt_lines")
 }
 
@@ -2540,8 +2558,8 @@ model ReceiptDiscrepancy {
 
   receipt GoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
 
-  @@map("receipt_discrepancies")
   @@index([receiptId])
+  @@map("receipt_discrepancies")
 }
 
 model StockAdjustment {
@@ -2558,7 +2576,6 @@ model StockAdjustment {
   decidedById  String?          @map("decided_by") @db.Uuid
   decidedAt    DateTime?        @map("decided_at") @db.Timestamptz(6)
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  @@index([receiptId])
   version      Int              @default(1)
 
   organisation Organisation @relation(fields: [orgId], references: [id])
@@ -2609,6 +2626,7 @@ model DispenseLine {
   item     StockItem @relation(fields: [itemId], references: [id])
 
   @@index([prescriptionItemId])
+  @@index([dispenseId])
   @@map("dispense_lines")
 }
 
@@ -2626,7 +2644,6 @@ model PharmacyCase {
   origin       String             @db.VarChar(120)
   originNote   String             @default("") @map("origin_note") @db.VarChar(160)
   reason       String             @db.VarChar(120)
-  @@index([dispenseId])
   reasonNote   String             @default("") @map("reason_note") @db.VarChar(160)
   location     String             @db.VarChar(120)
   expected     Int?
@@ -2834,6 +2851,7 @@ model PayrollEntry {
   recoveries AdvanceRecovery[]
 
   @@unique([cycleId, staffId])
+  @@index([staffId])
   @@map("payroll_entries")
 }
 
@@ -2851,7 +2869,6 @@ model PayrollAdjustment {
   amount        Int
   reason        String              @db.VarChar(1000)
   documentRef   String?             @map("document_ref") @db.VarChar(80)
-  @@index([staffId])
   status        PayAdjustmentStatus @default(pending)
   requestedById String              @map("requested_by") @db.Uuid
   decidedById   String?             @map("decided_by") @db.Uuid
@@ -2869,6 +2886,7 @@ model PayrollAdjustment {
 
   @@unique([orgId, reference])
   @@index([orgId, month])
+  @@index([staffId])
   @@map("payroll_adjustments")
 }
 
@@ -2886,7 +2904,6 @@ model PayrollAdvance {
   method         String?       @db.VarChar(40)
   notes          String        @default("") @db.VarChar(1000)
   status         AdvanceStatus
-  @@index([staffId])
   disbursalDate  DateTime?     @map("disbursal_date") @db.Date
   decisionNote   String?       @map("decision_note") @db.VarChar(500)
   createdById    String        @map("created_by") @db.Uuid
@@ -2904,6 +2921,7 @@ model PayrollAdvance {
   recoveries   AdvanceRecovery[]
 
   @@unique([orgId, reference])
+  @@index([staffId])
   @@map("payroll_advances")
 }
 
@@ -2921,9 +2939,9 @@ model AdvanceRecovery {
   cycle   PayrollCycle   @relation(fields: [cycleId], references: [id])
   entry   PayrollEntry   @relation(fields: [entryId], references: [id])
 
-  @@index([staffId])
   @@unique([advanceId, cycleId])
   @@unique([advanceId, number])
+  @@index([entryId])
   @@map("advance_recoveries")
 }
 
@@ -2941,7 +2959,6 @@ model PayrollEvent {
   actor        User?        @relation("PayrollEventActor", fields: [actorId], references: [id])
 
   @@index([orgId, createdAt])
-  @@index([entryId])
   @@index([orgId, entityType, entityId])
   @@map("payroll_events")
 }
@@ -3026,6 +3043,7 @@ model Lead {
   @@index([orgId, nextDueAt])
   @@index([orgId, createdAt])
   @@index([orgId, campaignId])
+  @@index([patientId])
   @@map("leads")
 }
 
@@ -3043,7 +3061,6 @@ model LeadActivity {
   occurredAt        DateTime         @map("occurred_at") @db.Timestamptz(6)
   ownerMembershipId String?          @map("owner_membership_id") @db.Uuid
   actorId           String?          @map("actor_id") @db.Uuid
-  @@index([patientId])
   createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
 
   organisation Organisation @relation(fields: [orgId], references: [id])
@@ -3209,6 +3226,8 @@ model Conversation {
   @@unique([orgId, channel, address])
   @@unique([orgId, number])
   @@index([orgId, lastMessageAt])
+  @@index([patientId])
+  @@index([leadId])
   @@map("conversations")
 }
 
@@ -3226,8 +3245,6 @@ enum MessageOrigin {
   workflow
 
   @@map("message_origin")
-  @@index([patientId])
-  @@index([leadId])
 }
 
 // queued → sending → sent → delivered → read, or failed. `unknown` means the provider may or may not have
@@ -3610,6 +3627,7 @@ model WorkflowRun {
 
   @@unique([workflowId, subjectKey])
   @@index([orgId, createdAt])
+  @@index([appointmentId])
   @@map("workflow_runs")
 }
 
@@ -3627,7 +3645,6 @@ enum IntegrationProvider {
 model GrowthIntegration {
   id          String              @id @default(uuid(7)) @db.Uuid
   orgId       String              @map("org_id") @db.Uuid
-  @@index([appointmentId])
   provider    IntegrationProvider
   status      ChannelStatus       @default(not_connected)
   config      Json                @default("{}")
@@ -3977,6 +3994,7 @@ model Escalation {
 
   @@unique([orgId, code])
   @@index([orgId, status, dueAt])
+  @@index([reviewId])
   @@map("escalations")
 }
 
@@ -3994,7 +4012,6 @@ model BranchHours {
 
   branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
-  @@index([reviewId])
   @@index([branchId, weekday])
   @@map("branch_hours")
 }
@@ -4085,9 +4102,13 @@ model InsurancePartner {
   active    Boolean              @default(true)
   createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  organisation      Organisation         @relation(fields: [orgId], references: [id])
-  insurerAgreements InsuranceAgreement[] @relation("AgreementInsurer")
-  tpaAgreements     InsuranceAgreement[] @relation("AgreementTpa")
+  organisation      Organisation             @relation(fields: [orgId], references: [id])
+  insurerAgreements InsuranceAgreement[]     @relation("AgreementInsurer")
+  tpaAgreements     InsuranceAgreement[]     @relation("AgreementTpa")
+  insurerPolicies   PatientInsurancePolicy[] @relation("PolicyInsurer")
+  tpaPolicies       PatientInsurancePolicy[] @relation("PolicyTpa")
+  insurerClaims     InsuranceClaim[]         @relation("ClaimInsurer")
+  tpaClaims         InsuranceClaim[]         @relation("ClaimTpa")
 
   @@unique([orgId, type, name])
   @@map("insurance_partners")
@@ -4110,6 +4131,7 @@ model InsuranceDocument {
   @@map("insurance_documents")
 }
 
+// An active agreement past its end date is shown as expired; that follows from the date and is never stored.
 enum AgreementStatus {
   draft
   active
@@ -4138,6 +4160,8 @@ model InsuranceAgreement {
   createdById   String          @map("created_by") @db.Uuid
   activatedById String?         @map("activated_by") @db.Uuid
   activatedAt   DateTime?       @map("activated_at") @db.Timestamptz(6)
+  endedById     String?         @map("ended_by") @db.Uuid
+  endedAt       DateTime?       @map("ended_at") @db.Timestamptz(6)
   createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -4148,6 +4172,8 @@ model InsuranceAgreement {
   createdBy    User                       @relation("InsuranceAgreementCreatedBy", fields: [createdById], references: [id])
   activatedBy  User?                      @relation("InsuranceAgreementActivatedBy", fields: [activatedById], references: [id])
   branches     InsuranceAgreementBranch[]
+  endedBy      User?                      @relation("InsuranceAgreementEndedBy", fields: [endedById], references: [id])
+  claims       InsuranceClaim[]
 
   @@unique([orgId, code])
   @@unique([orgId, reference])
@@ -4389,6 +4415,7 @@ model RefillRequest {
 
   @@index([orgId, status, createdAt])
   @@index([prescriptionId, createdAt])
+  @@index([patientId])
   @@map("refill_requests")
 }
 
@@ -4415,7 +4442,6 @@ model SupportTicket {
   status     SupportStatus @default(open)
   resolvedAt DateTime?     @map("resolved_at") @db.Timestamptz(6)
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  @@index([patientId])
   updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   version    Int           @default(1)
 
@@ -4428,6 +4454,7 @@ model SupportTicket {
   @@unique([orgId, reference])
   @@index([orgId, status, updatedAt])
   @@index([accountId, updatedAt])
+  @@index([patientId])
   @@map("support_tickets")
 }
 
@@ -4454,7 +4481,6 @@ model StaffAppChallenge {
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
   mobile     String    @db.VarChar(10)
-  @@index([patientId])
   ticketHash String    @unique @map("ticket_hash") @db.Char(64)
   deviceName String    @map("device_name") @db.VarChar(120)
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
@@ -4466,4 +4492,185 @@ model StaffAppChallenge {
   @@index([userId, createdAt])
   @@index([expiresAt])
   @@map("staff_app_challenges")
+}
+
+// ─── Insurance: patient policies and manually tracked claims ────────────────
+
+enum PolicyVerification {
+  pending
+  verified
+
+  @@map("policy_verification")
+}
+
+// A patient's own insurance cover. Policies are archived, not deleted, because claims keep pointing at them.
+model PatientInsurancePolicy {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  orgId          String             @map("org_id") @db.Uuid
+  patientId      String             @map("patient_id") @db.Uuid
+  insurerId      String             @map("insurer_id") @db.Uuid
+  tpaId          String?            @map("tpa_id") @db.Uuid
+  policyNumber   String             @map("policy_number") @db.VarChar(60)
+  memberId       String?            @map("member_id") @db.VarChar(60)
+  holderName     String             @map("holder_name") @db.VarChar(120)
+  relationship   String             @db.VarChar(30)
+  startDate      DateTime           @map("start_date") @db.Date
+  expiryDate     DateTime           @map("expiry_date") @db.Date
+  sumInsured     Decimal            @map("sum_insured") @db.Decimal(12, 2)
+  availableCover Decimal?           @map("available_cover") @db.Decimal(12, 2)
+  policyType     String             @map("policy_type") @db.VarChar(40)
+  cashless       Boolean            @default(false)
+  reimbursement  Boolean            @default(false)
+  verification   PolicyVerification @default(pending)
+  verifiedById   String?            @map("verified_by") @db.Uuid
+  verifiedAt     DateTime?          @map("verified_at") @db.Timestamptz(6)
+  archivedAt     DateTime?          @map("archived_at") @db.Timestamptz(6)
+  version        Int                @default(1)
+  createdById    String             @map("created_by") @db.Uuid
+  updatedById    String?            @map("updated_by") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation              @relation(fields: [orgId], references: [id])
+  patient      Patient                   @relation(fields: [patientId], references: [id])
+  insurer      InsurancePartner          @relation("PolicyInsurer", fields: [insurerId], references: [id])
+  tpa          InsurancePartner?         @relation("PolicyTpa", fields: [tpaId], references: [id])
+  verifiedBy   User?                     @relation("InsurancePolicyVerifiedBy", fields: [verifiedById], references: [id])
+  createdBy    User                      @relation("InsurancePolicyCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?                     @relation("InsurancePolicyUpdatedBy", fields: [updatedById], references: [id])
+  documents    InsurancePolicyDocument[]
+  claims       InsuranceClaim[]
+
+  @@unique([patientId, insurerId, policyNumber])
+  @@index([orgId, patientId])
+  @@map("patient_insurance_policies")
+}
+
+// Insurance cards and other policy papers: a PDF (10 MB) or an image (5 MB).
+model InsurancePolicyDocument {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  policyId    String   @map("policy_id") @db.Uuid
+  kind        String   @db.VarChar(30)
+  fileName    String   @map("file_name") @db.VarChar(200)
+  mimeType    String   @map("mime_type") @db.VarChar(40)
+  size        Int
+  data        Bytes
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  policy    PatientInsurancePolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  createdBy User                   @relation("InsurancePolicyDocumentCreatedBy", fields: [createdById], references: [id])
+
+  @@index([policyId])
+  @@map("insurance_policy_documents")
+}
+
+enum ClaimStatus {
+  draft
+  submitted
+  query
+  approved
+  rejected
+  settled
+
+  @@map("claim_status")
+}
+
+// A claim staff submit on the insurer's or TPA's own portal and track here. It never changes the invoice or its
+// payments. Insurer, TPA, policy number and invoice amount are copied so the claim reads the same later.
+model InsuranceClaim {
+  id                    String      @id @default(uuid(7)) @db.Uuid
+  orgId                 String      @map("org_id") @db.Uuid
+  reference             String      @db.VarChar(20)
+  patientId             String      @map("patient_id") @db.Uuid
+  policyId              String      @map("policy_id") @db.Uuid
+  agreementId           String      @map("agreement_id") @db.Uuid
+  invoiceId             String      @map("invoice_id") @db.Uuid
+  insurerId             String      @map("insurer_id") @db.Uuid
+  tpaId                 String?     @map("tpa_id") @db.Uuid
+  branchId              String      @map("branch_id") @db.Uuid
+  practitionerId        String?     @map("practitioner_id") @db.Uuid
+  policyNumber          String      @map("policy_number") @db.VarChar(60)
+  method                String      @db.VarChar(20)
+  treatment             String      @db.VarChar(1000)
+  status                ClaimStatus @default(draft)
+  invoiceAmount         Decimal     @map("invoice_amount") @db.Decimal(12, 2)
+  requestedAmount       Decimal     @map("requested_amount") @db.Decimal(12, 2)
+  approvedAmount        Decimal?    @map("approved_amount") @db.Decimal(12, 2)
+  patientResponsibility Decimal?    @map("patient_responsibility") @db.Decimal(12, 2)
+  settledAmount         Decimal?    @map("settled_amount") @db.Decimal(12, 2)
+  submittedOn           DateTime?   @map("submitted_on") @db.Date
+  // The day the insurer approved or rejected it.
+  decidedOn             DateTime?   @map("decided_on") @db.Date
+  settledOn             DateTime?   @map("settled_on") @db.Date
+  insurerReference      String?     @map("insurer_reference") @db.VarChar(80)
+  tpaReference          String?     @map("tpa_reference") @db.VarChar(80)
+  settlementReference   String?     @map("settlement_reference") @db.VarChar(80)
+  rejectionReason       String?     @map("rejection_reason") @db.VarChar(1000)
+  queryDetails          String?     @map("query_details") @db.VarChar(1000)
+  staffNotes            String      @default("") @map("staff_notes") @db.VarChar(2000)
+  version               Int         @default(1)
+  createdById           String      @map("created_by") @db.Uuid
+  updatedById           String?     @map("updated_by") @db.Uuid
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation                  @relation(fields: [orgId], references: [id])
+  patient      Patient                       @relation(fields: [patientId], references: [id])
+  policy       PatientInsurancePolicy        @relation(fields: [policyId], references: [id])
+  agreement    InsuranceAgreement            @relation(fields: [agreementId], references: [id])
+  invoice      Invoice                       @relation(fields: [invoiceId], references: [id])
+  insurer      InsurancePartner              @relation("ClaimInsurer", fields: [insurerId], references: [id])
+  tpa          InsurancePartner?             @relation("ClaimTpa", fields: [tpaId], references: [id], onDelete: Restrict)
+  branch       Branch                        @relation(fields: [branchId], references: [id])
+  practitioner Practitioner?                 @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  createdBy    User                          @relation("InsuranceClaimCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?                         @relation("InsuranceClaimUpdatedBy", fields: [updatedById], references: [id])
+  documents    InsuranceClaimDocument[]
+  history      InsuranceClaimStatusHistory[]
+
+  @@unique([orgId, reference])
+  @@index([orgId, status])
+  @@index([orgId, createdAt])
+  @@index([orgId, insurerId])
+  @@index([orgId, branchId])
+  @@index([patientId])
+  @@index([policyId])
+  @@index([invoiceId])
+  @@map("insurance_claims")
+}
+
+model InsuranceClaimDocument {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  claimId     String   @map("claim_id") @db.Uuid
+  kind        String   @db.VarChar(30)
+  fileName    String   @map("file_name") @db.VarChar(200)
+  mimeType    String   @map("mime_type") @db.VarChar(40)
+  size        Int
+  data        Bytes
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  claim     InsuranceClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  createdBy User           @relation("InsuranceClaimDocumentCreatedBy", fields: [createdById], references: [id])
+
+  @@index([claimId])
+  @@map("insurance_claim_documents")
+}
+
+model InsuranceClaimStatusHistory {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  claimId     String       @map("claim_id") @db.Uuid
+  // Null for the entry written when the claim is created.
+  fromStatus  ClaimStatus? @map("from_status")
+  toStatus    ClaimStatus  @map("to_status")
+  remarks     String       @default("") @db.VarChar(1000)
+  changedById String       @map("changed_by") @db.Uuid
+  changedAt   DateTime     @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  claim     InsuranceClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  changedBy User           @relation("InsuranceClaimChangedBy", fields: [changedById], references: [id])
+
+  @@index([claimId, changedAt])
+  @@map("insurance_claim_status_history")
 }

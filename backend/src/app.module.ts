@@ -11,6 +11,7 @@ import { BillingModule } from './modules/billing/billing.module'
 import { ClinicalModule } from './modules/clinical/clinical.module'
 import { SessionGuard } from './modules/auth/session.guard'
 import { HealthModule } from './modules/health/health.module'
+import { InsuranceModule } from './modules/insurance/insurance.module'
 import { InventoryModule } from './modules/inventory/inventory.module'
 import { DashboardModule } from './modules/dashboard/dashboard.module'
 import { LeadsModule } from './modules/leads/leads.module'
@@ -71,6 +72,7 @@ export class AppModule {
         StaffModule,
         ClinicalModule,
         BillingModule,
+        InsuranceModule,
         InventoryModule,
         PayrollModule,
         ReportsModule,

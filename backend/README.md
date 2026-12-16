@@ -281,6 +281,20 @@ The migration marks each organisation's earliest branch as primary and creates d
 already on staff, therapist and service records, at every branch. CHECK constraints keep the PIN format, session and
 special-hours times in order, agreement dates in order, the document size, and an active agreement's activation stamp.
 
+`prisma/migrations/20261216090000_insurance_policies_claims` adds:
+
+| Table | Holds |
+| --- | --- |
+| `insurance_agreements` (new columns) | who ended an agreement and when |
+| `patient_insurance_policies` | a patient's policies: insurer, TPA, policy number and member ID, holder, dates, sum insured, available cover, eligibility, verification, archived date, version |
+| `insurance_policy_documents`, `insurance_claim_documents` | card images and claim papers (PDF at most 10 MB, images at most 5 MB), served through the API only |
+| `insurance_claims` | a claim (`CLM-000001`) on one invoice with its policy, agreement, insurer, TPA, branch, amounts, references and dates |
+| `insurance_claim_status_history` | every status change: from, to, remarks, who and when |
+
+A partial unique index allows one claim that is not rejected per invoice. CHECK constraints keep amounts and dates in
+order. The migration gives the new `insurance.*` permissions to the built-in (system) roles only; other existing roles
+get them in Role Management.
+
 `prisma/migrations/20261122090000_content_reviews` adds:
 
 | Table | Holds |
@@ -1035,12 +1049,54 @@ sessions outside them come back as `hoursWarnings`.
 | `POST /v1/departments/:id/members` | `settings.organisation` | `staffIds[]`, `practitionerIds[]`: moves them into the department (it must be active, `422 DEPARTMENT_INACTIVE`) |
 | `GET /v1/billing/services` | any `accounting.*` or `settings.organisation` | The service catalogue with branch prices and history, without the rest of the ledger |
 | `GET /v1/insurance`, `PUT /acceptance` | `settings.organisation` or `accounting.invoices` / `settings.organisation` | Whether the clinic accepts insurance, its partners and agreements |
+| `GET /v1/insurance/overview` | `settings.organisation` | The dashboard's insurance section: partners, agreements, branches, totals (cover counts only active agreements in date) and members (patients with a policy, counted once; `active` = verified and in date today) |
+| `PUT /v1/insurance/setup` | `settings.organisation` | The insurance step of registration, also used later: `{ accepts: false }`, or insurers, TPAs, draft agreements, branches, methods and coverage, saved together or not at all. Sending it again updates the drafts and never changes an active agreement. Turning insurance off with an active agreement is refused (`409 AGREEMENTS_ACTIVE`) |
 | `POST /v1/insurance/partners`, `PATCH /:id` | `settings.organisation` | Add (or switch back on) a partner; a partner on an active agreement cannot be switched off (`409 PARTNER_IN_USE`) |
 | `POST /v1/insurance/documents`, `GET /:id?orgId=` | `settings.organisation` | The agreement PDF as the raw body (checked by its bytes, at most 10 MB) |
 | `POST /v1/insurance/agreements`, `PATCH /:id`, `POST /:id/activate`, `POST /:id/end` | `settings.organisation` | Draft an agreement (reference unique, `409 REFERENCE_TAKEN`), change it while a draft (`409 AGREEMENT_LOCKED`), activate it (`confirm: true`, not after its end date) or end it |
 
-Billing keeps its own "Insurance / TPA" payer on charges and invoices; agreements record the terms, they do not
-submit claims.
+An agreement past its end date is returned as `expired` (derived, not stored). Ending one records who and when, cannot
+be undone, and leaves existing claims as they are.
+
+Changes to partners, agreements and policies publish an `insurance` live update to staff of the same organisation with
+`settings.organisation` or `insurance.view`, so open dashboards reload. It carries no details and never reaches patients.
+
+### Insurance policies and claims (`/v1/insurance/policies`, `/v1/insurance/claims`)
+
+Claims are tracked by hand: staff submit on the insurer's or TPA's portal and record the result here. A claim reads its
+invoice but never changes it, and a settlement does not record a billing payment. Every endpoint needs `insurance.view`
+and, where shown, one more permission. Branch roles see claims of their branches; therapists only those of patients
+booked with them. Without `insurance.policies`, `insurance.claims` or `insurance.process`, policy numbers come back
+masked (`••••3456`).
+
+| Endpoint | Also needs | Does |
+| --- | --- | --- |
+| `GET /v1/insurance/partners` | (or `settings.organisation`) | Active insurers and TPAs, for the policy form |
+| `GET /policies?patientId=`, `GET /policies/:id/history` | | A patient's policies; what was changed, by whom |
+| `GET /policies/register` | | Every policy of the clinic the person may see: `query`, `insurerId`, `tpaId`, `state` (`active`, `pending`, `expired`, `archived`), paging |
+| `POST /policies`, `PATCH /:id`, `POST /:id/verification`, `POST /:id/archive` | `insurance.policies` | Add, edit, verify and archive (never delete). Editing a verified policy sets it back to pending, except its available cover |
+| `POST /policies/:id/documents?kind=`, `DELETE /:id/documents/:documentId` | `insurance.policies` | `card_front`, `card_back` or `other`, as the raw body |
+| `GET /policies/documents/:id?orgId=`, `GET /claims/documents/:id?orgId=` | | The file; `download=1` saves it |
+| `GET /claims`, `/claims/summary`, `/claims/:id` | | `query`, `insurerId`, `tpaId`, `branchId`, `patientId`, `status` (or `under_review`), `from`, `to` (created), `sort`, `order`, paging |
+| `GET /claims/report`, `GET /claims/export` | `reports.view` / `reports.export` | Counts and amounts by insurer, TPA and branch; at most 5000 rows |
+| `GET /claims/invoices`, `/claims/options?invoiceId=`, `POST /claims`, `PATCH /:id`, `DELETE /:id` | `insurance.claims` | Choose an invoice, see what can be claimed and why not, and write, edit or discard a draft |
+| `POST /claims/:id/status`, `PATCH /:id/references` | `insurance.process` | Submit, record a query, approval, rejection or settlement; change references and notes |
+| `POST /claims/:id/documents?kind=`, `DELETE /:id/documents/:documentId` | `insurance.claims` or `insurance.process`; `clinical.write` may add treatment documents | Claim papers; removable only while a draft or under query |
+
+Status moves draft → submitted → query → approved or rejected → settled (`409 INVALID_STATUS_CHANGE` otherwise). To
+create or submit a claim:
+
+- the policy is the patient's, unexpired today and covers the invoice date (`422 POLICY_NOT_USABLE`);
+- the agreement is active, with the same insurer, and covers the branch and at least one service (`422 AGREEMENT_NOT_USABLE`);
+- both allow the claim type (`422 METHOD_NOT_ALLOWED`);
+- the amount is at most the covered lines and, for cashless, the unpaid balance (`422 AMOUNT_TOO_HIGH`);
+- the invoice has no other open claim (`409 INVOICE_CLAIMED`).
+
+Consultation and Therapy lines count as OPD, Diagnostic & Lab as diagnostics, Procedure as day care; consumables follow
+the other covered lines. "Outstanding" counts cashless claims only, since reimbursements are paid to the patient.
+
+Not done: splitting a bill between insurer and patient, insurer APIs, NHCX, pre-authorisation and matching insurer
+payments to invoices.
 
 ### Search (`/v1/search`)
 

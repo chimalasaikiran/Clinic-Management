@@ -214,6 +214,8 @@ export interface SetupCounts {
   stockItems: number
   stockLocations: number
   payrollSettings: boolean
+  // Whether the clinic has said if it accepts insurance, either way.
+  insuranceAnswered: boolean
 }
 
 // The configuration steps a new clinic works through, each done when its records exist.
@@ -227,5 +229,6 @@ export function setupSteps(counts: SetupCounts) {
     { id: 'billing', done: counts.billingSettings },
     { id: 'pharmacy', done: counts.stockItems > 0 && counts.stockLocations > 0 },
     { id: 'payroll', done: counts.payrollSettings },
+    { id: 'insurance', done: counts.insuranceAnswered },
   ]
 }

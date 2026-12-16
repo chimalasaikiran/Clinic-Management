@@ -31,7 +31,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'dashboard.view', 'dashboard.telemetry', 'branches.view', 'branches.hours', 'branches.staff',
       'bookings.view', 'bookings.create', 'bookings.assign', 'bookings.reschedule', 'bookings.cancel', 'bookings.notes',
       'patients.view', 'patients.create', 'patients.edit', 'staff.view', 'staff.attendance', 'staff.leave', 'inventory.view', 'reports.view',
-      'growth.view', 'growth.leads',
+      'growth.view', 'growth.leads', 'insurance.view', 'insurance.policies', 'insurance.claims',
     ],
   },
   {
@@ -40,7 +40,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     scope: 'branch',
     system: false,
     description: 'Registers patients, books and reschedules appointments, and manages the waiting queue.',
-    permissions: ['dashboard.view', 'bookings.view', 'bookings.create', 'bookings.reschedule', 'bookings.cancel', 'patients.view', 'patients.create', 'patients.edit', 'staff.view', 'growth.view', 'growth.leads'],
+    permissions: ['dashboard.view', 'bookings.view', 'bookings.create', 'bookings.reschedule', 'bookings.cancel', 'patients.view', 'patients.create', 'patients.edit', 'staff.view', 'growth.view', 'growth.leads', 'insurance.view', 'insurance.policies', 'insurance.claims'],
   },
   {
     name: 'Clinician',
@@ -48,7 +48,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     scope: 'branch',
     system: false,
     description: 'Sees their patients, records encounters, prescriptions and orders.',
-    permissions: ['dashboard.view', 'bookings.view', 'bookings.notes', 'patients.view', 'clinical.read', 'clinical.write', 'pharmacy.view'],
+    permissions: ['dashboard.view', 'bookings.view', 'bookings.notes', 'patients.view', 'clinical.read', 'clinical.write', 'pharmacy.view', 'insurance.view'],
   },
   {
     name: 'Nurse',
@@ -82,7 +82,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Manages invoicing, payments, reconciliation and settlements across all branches.',
     permissions: [
       'dashboard.view', 'patients.view', 'accounting.revenue', 'accounting.payments', 'accounting.invoices', 'accounting.expenses', 'accounting.settlements',
-      'reports.view', 'reports.export',
+      'reports.view', 'reports.export', 'insurance.view', 'insurance.policies', 'insurance.claims', 'insurance.process',
     ],
   },
   {

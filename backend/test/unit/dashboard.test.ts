@@ -91,7 +91,7 @@ describe('dashboard stock, team and setup', () => {
   })
 
   it('marks each setup step done once its records exist', () => {
-    const steps = setupSteps({ branches: 1, services: 3, staff: 0, practitionersWithHours: 0, billingSettings: true, stockItems: 2, stockLocations: 0, payrollSettings: false })
+    const steps = setupSteps({ branches: 1, services: 3, staff: 0, practitionersWithHours: 0, billingSettings: true, stockItems: 2, stockLocations: 0, payrollSettings: false, insuranceAnswered: false })
     expect(steps.filter((step) => step.done).map((step) => step.id)).toEqual(['organisation', 'branches', 'services', 'billing'])
   })
 

@@ -316,7 +316,7 @@ export class DashboardService {
   }
 
   private async setup(orgId: string) {
-    const [branches, services, staff, practitionersWithHours, billingSettings, stockItems, stockLocations, payrollSettings] = await Promise.all([
+    const [branches, services, staff, practitionersWithHours, billingSettings, stockItems, stockLocations, payrollSettings, organisation] = await Promise.all([
       this.prisma.branch.count({ where: { orgId } }),
       this.prisma.billingService.count({ where: { orgId, status: 'active' } }),
       this.prisma.staffMember.count({ where: { orgId, status: 'active' } }),
@@ -325,7 +325,8 @@ export class DashboardService {
       this.prisma.stockItem.count({ where: { orgId, active: true } }),
       this.prisma.stockLocation.count({ where: { orgId, active: true } }),
       this.prisma.payrollSettings.count({ where: { orgId } }),
+      this.prisma.organisation.findUniqueOrThrow({ where: { id: orgId }, select: { acceptsInsurance: true } }),
     ])
-    return setupSteps({ branches, services, staff, practitionersWithHours, billingSettings: billingSettings > 0, stockItems, stockLocations, payrollSettings: payrollSettings > 0 })
+    return setupSteps({ branches, services, staff, practitionersWithHours, billingSettings: billingSettings > 0, stockItems, stockLocations, payrollSettings: payrollSettings > 0, insuranceAnswered: organisation.acceptsInsurance !== null })
   }
 }

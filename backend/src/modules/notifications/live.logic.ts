@@ -23,6 +23,8 @@ export const REQUEST_QUEUES = {
   support: ['patients.view'],
 } as const
 
+const INSURANCE_VIEWERS = ['settings.organisation', 'insurance.view']
+
 export function staffSees(event: LiveEvent, viewer: StaffViewer): boolean {
   if (event.orgId !== viewer.orgId) return false
   if (event.topic === 'notifications') return event.membershipId === viewer.membershipId
@@ -30,6 +32,7 @@ export function staffSees(event: LiveEvent, viewer: StaffViewer): boolean {
     const inBranch = viewer.scope.branches === 'all' || viewer.scope.branches.includes(event.branchId)
     return inBranch && REQUEST_QUEUES[event.kind].some((permission) => viewer.permissions.has(permission))
   }
+  if (event.topic === 'insurance') return INSURANCE_VIEWERS.some((permission) => viewer.permissions.has(permission))
   // Only an id travels with the event; the chart itself is read through the clinical routes and their scope.
   if (event.topic === 'records') return viewer.permissions.has('clinical.read') && (viewer.scope.branches === 'all' || viewer.scope.branches.includes(event.branchId))
   if (event.topic !== 'appointments' || !viewer.canViewBookings) return false
@@ -47,6 +50,7 @@ export interface PatientViewer {
 
 export function patientSees(event: LiveEvent, viewer: PatientViewer): boolean {
   if (event.topic === 'appointments' || event.topic === 'records' || event.topic === 'requests') return viewer.patientIds.has(event.patientId)
+  if (event.topic === 'insurance') return false
   return event.accountId === viewer.accountId
 }
 

@@ -139,6 +139,40 @@ const datesInOrder = (value: { startDate: string; endDate: string }) => value.en
 
 export const agreementSchema = z.object(agreementFields).refine(datesInOrder, { path: ['endDate'], message: 'The end date must not be before the start date.' })
 export const updateAgreementSchema = z.object({ ...agreementFields, version }).refine(datesInOrder, { path: ['endDate'], message: 'The end date must not be before the start date.' })
+// The insurance step of clinic registration: everything it asks, saved together. Branches, methods and services
+// apply to each agreement given; an insurer can be added without one and its agreement written later.
+const setupPartner = z.object({ name: text('the partner name', 160), listed: z.boolean().default(false) })
+const setupAgreement = z
+  .object({
+    insurer: text('the insurer', 160),
+    tpa: z.string().trim().max(160).nullish().transform((value) => value || null),
+    reference: agreementFields.reference,
+    startDate: agreementFields.startDate,
+    endDate: agreementFields.endDate,
+    documentId: agreementFields.documentId,
+  })
+  .refine(datesInOrder, { path: ['endDate'], message: 'The end date must not be before the start date.' })
+const acceptedSetup = z
+  .object({
+    accepts: z.literal(true),
+    insurers: z.array(setupPartner).min(1, 'Choose at least one insurance company.').max(50),
+    tpas: z.array(setupPartner).max(50).default([]),
+    agreements: z.array(setupAgreement).max(50).default([]),
+    branchIds: z.array(uuid).max(100).default([]),
+    methods: z.array(z.enum(BILLING_METHODS)).max(2).default([]).transform((list) => [...new Set(list)]),
+    coverage: z.array(z.enum(COVERAGE)).max(3).default([]).transform((list) => [...new Set(list)]),
+  })
+  .superRefine((value, ctx) => {
+    const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
+    if (!value.agreements.length) return
+    if (!value.branchIds.length) issue('branchIds', 'Choose at least one branch that accepts insurance.')
+    if (!value.methods.length) issue('methods', 'Choose cashless, reimbursement or both.')
+    if (!value.coverage.length) issue('coverage', 'Choose the services covered.')
+    const references = value.agreements.map((agreement) => agreement.reference.toLowerCase())
+    if (new Set(references).size !== references.length) issue('agreements', 'Each agreement needs its own reference.')
+  })
+export const insuranceSetupSchema = z.discriminatedUnion('accepts', [z.object({ accepts: z.literal(false) }), acceptedSetup], { error: 'Say whether the clinic accepts insurance.' })
+
 export const agreementStateSchema = z.object({ confirm: z.literal(true, { error: 'Confirm before changing the agreement.' }), version })
 
 export type ContactInput = z.infer<typeof contactSchema>
@@ -154,4 +188,5 @@ export type CreateDepartmentInput = z.infer<typeof createDepartmentSchema>
 export type UpdateDepartmentInput = z.infer<typeof updateDepartmentSchema>
 export type DepartmentMembersInput = z.infer<typeof departmentMembersSchema>
 export type AgreementInput = z.infer<typeof agreementSchema>
+export type InsuranceSetupInput = z.infer<typeof insuranceSetupSchema>
 export type UpdateAgreementInput = z.infer<typeof updateAgreementSchema>
