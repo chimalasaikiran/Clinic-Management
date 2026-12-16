@@ -474,7 +474,7 @@ runs as one always-on web service, not a serverless function.
 | `DIRECT_URL` | the direct connection string of the same branch (migrations only) |
 | `APP_URL`, `CORS_ORIGINS` | `https://app.<your-domain>` (both must be https) |
 | `COOKIE_SECURE` | `true` (production refuses to start otherwise); leave `COOKIE_SAMESITE` as `lax` |
-| `TRUST_PROXY` | `1` (the API sits behind Render's proxy) |
+| `TRUST_PROXY` | `loopback,linklocal,uniquelocal` (Render forwards through several private-network proxies; `1` would make every caller look like one of them) |
 | `TOKEN_PEPPER` | the existing value. A new one invalidates outstanding tokens |
 | `MESSAGING_SECRET_KEY` | the existing value. A new one makes every saved WhatsApp, SMS, email and Meta/Google credential unreadable |
 | `EMAILJS_*` (all four) or `SMTP_URL` + `MAIL_FROM` | as in `backend.env` |
@@ -541,7 +541,7 @@ version keeps serving. Never run `migrate dev` or `migrate reset` against the ma
 | `SMTP_URL`, `MAIL_FROM` | production (or EmailJS) | | SMTP delivery; with neither option set, emails print to the console |
 | `FIREBASE_PROJECT_ID` | for app sign-in | | the Firebase project that verifies phone numbers (see Phone sign-in). Without it, app sign-in answers `503 PHONE_SIGN_IN_NOT_CONFIGURED` |
 | `FIREBASE_AUTH_EMULATOR_HOST` | | | development only: the local Firebase Auth emulator. Refused in production |
-| `TRUST_PROXY` | | `0` | number of proxies in front (set `1` behind a load balancer) |
+| `TRUST_PROXY` | | `0` | proxies allowed to set `X-Forwarded-For`: a hop count (`1` behind one load balancer) or a list of `loopback`, `linklocal`, `uniquelocal`, addresses and CIDR blocks |
 | `CLINIC_TIMEZONE` | | `Asia/Kolkata` | IANA zone used for appointment dates, slots and daily queue tokens |
 | `MESSAGING_SECRET_KEY` | to connect channels | | 32 random bytes, base64: encrypts each organisation's WhatsApp, SMS and email credentials. Changing it makes saved credentials unreadable |
 | `MESSAGING_WORKER` | | `true` | Send queued messages, start due broadcasts, run workflows, publish approved posts and replies, and fetch Google reviews from this process |
@@ -1202,7 +1202,7 @@ region (about 250 ms from India to US East), so a full run there takes around ha
    - `COOKIE_SECURE=true`
    - HTTPS `APP_URL` and `CORS_ORIGINS`
    - the `EMAILJS_` settings, or `SMTP_URL` and `MAIL_FROM`
-   - `TRUST_PROXY=1` behind a load balancer
+   - `TRUST_PROXY` set for your proxies (`1` behind one load balancer; `loopback,linklocal,uniquelocal` on Render)
 3. Build and migrate, then start:
    ```bash
    npm ci

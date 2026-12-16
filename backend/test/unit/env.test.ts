@@ -58,4 +58,13 @@ describe('backend configuration', () => {
     expect(() => loadEnv({ ...base, COOKIE_SAMESITE: 'none' })).toThrow(/COOKIE_SAMESITE/)
     expect(loadEnv({ ...base, COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'true' }).COOKIE_SAMESITE).toBe('none')
   })
+
+  it('takes trusted proxies as a hop count or as address ranges', () => {
+    expect(loadEnv(base).TRUST_PROXY).toBe(0)
+    expect(loadEnv({ ...base, TRUST_PROXY: '2' }).TRUST_PROXY).toBe(2)
+    expect(loadEnv({ ...base, TRUST_PROXY: 'loopback, linklocal,uniquelocal' }).TRUST_PROXY).toEqual(['loopback', 'linklocal', 'uniquelocal'])
+    expect(loadEnv({ ...base, TRUST_PROXY: '10.0.0.0/8,::1' }).TRUST_PROXY).toEqual(['10.0.0.0/8', '::1'])
+    expect(() => loadEnv({ ...base, TRUST_PROXY: 'everything' })).toThrow(/TRUST_PROXY/)
+    expect(() => loadEnv({ ...base, TRUST_PROXY: '-1' })).toThrow(/TRUST_PROXY/)
+  })
 })

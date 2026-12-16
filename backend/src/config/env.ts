@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { z } from 'zod'
 
 const csv = z.string().transform((value) =>
@@ -14,6 +15,17 @@ const postgresUrl = z
   .min(1, 'is required')
   .refine((value) => /^postgres(ql)?:\/\//.test(value), 'must be a postgresql:// connection string')
   .refine((value) => !/USER:PASSWORD|ep-XXXX/.test(value), 'still contains the placeholder from backend.env.example')
+
+// Express's named ranges, or single addresses and CIDR blocks.
+const PROXY_RANGES = new Set(['loopback', 'linklocal', 'uniquelocal'])
+const trustProxy = z.union([
+  z.coerce.number().int().min(0),
+  csv.pipe(
+    z
+      .array(z.string().refine((entry) => PROXY_RANGES.has(entry) || isIP(entry.split('/')[0]!) !== 0, 'must be a hop count, or loopback, linklocal, uniquelocal, addresses and CIDR blocks'))
+      .min(1),
+  ),
+])
 
 const EMAILJS_KEYS = ['EMAILJS_SERVICE_ID', 'EMAILJS_TEMPLATE_ID', 'EMAILJS_PUBLIC_KEY', 'EMAILJS_PRIVATE_KEY'] as const
 
@@ -59,7 +71,10 @@ const schema = z
     PATIENT_SESSION_IDLE_DAYS: z.coerce.number().int().min(1).max(90).default(30),
     PATIENT_SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(365).default(90),
 
-    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    // Which proxies may set X-Forwarded-For, so req.ip (rate limits, audit log) is the caller and not a proxy. A number
+    // trusts that many hops; a list trusts proxies by address. Render passes requests through several private-network
+    // proxies, so behind Render use `loopback,linklocal,uniquelocal`: the first public address is the caller.
+    TRUST_PROXY: trustProxy.default(0),
 
     // Messaging (Growth). The key encrypts each organisation's WhatsApp, SMS and email credentials: 32 random bytes,
     // base64. Without it no channel can be connected. The worker sends queued messages; tests turn it off.
