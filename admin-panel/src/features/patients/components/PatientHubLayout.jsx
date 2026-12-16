@@ -8,6 +8,7 @@ import { ledgerSummary } from '../billing'
 import { isUpcoming } from '../selectors'
 import { usePatient } from '../context/usePatient'
 import { usePatientLedger } from '../../billing/usePatientLedger'
+import { useAuth } from '../../auth/context/useAuth'
 import PatientHeader from './PatientHeader'
 import LoadingState from './LoadingState'
 import PatientNotFound from './PatientNotFound'
@@ -24,6 +25,7 @@ function TabBadge({ children, tone = 'dark' }) {
 export default function PatientHubLayout() {
   const { patient, patientId, mine, loading, loadError, refresh } = usePatient()
   const ledger = usePatientLedger(patientId)
+  const { can } = useAuth()
 
   if (loading) {
     return (
@@ -65,6 +67,7 @@ export default function PatientHubLayout() {
     { label: 'Orders & Results', to: pathFor(ROUTES.patientOrders, { patientId }), badge: awaiting ? <TabBadge tone="warn">{awaiting} Pending</TabBadge> : null },
     { label: 'Referrals', to: pathFor(ROUTES.patientReferrals, { patientId }), badge: referrals ? <TabBadge tone="soft">{referrals}</TabBadge> : null },
     { label: 'Billing & Invoices', to: pathFor(ROUTES.patientBilling, { patientId }), badge: <TabBadge tone="soft">{formatINR(summary.outstanding)} Due</TabBadge> },
+    ...(can('insurance.view') ? [{ label: 'Insurance', to: pathFor(ROUTES.patientInsurance, { patientId }) }] : []),
     { label: 'Family & Caregiver', to: pathFor(ROUTES.patientFamily, { patientId }), badge: family ? <TabBadge tone="soft">{family}</TabBadge> : null },
     { label: 'Communication', to: pathFor(ROUTES.patientCommunication, { patientId }) },
   ]

@@ -48,7 +48,7 @@ export function dashboardFixture({ date = DASHBOARD_TODAY, branchId = null } = {
     ],
     setup: [
       { id: 'organisation', done: true }, { id: 'branches', done: true }, { id: 'services', done: true }, { id: 'staff', done: true },
-      { id: 'schedules', done: false }, { id: 'billing', done: true }, { id: 'pharmacy', done: false }, { id: 'payroll', done: false },
+      { id: 'schedules', done: false }, { id: 'billing', done: true }, { id: 'pharmacy', done: false }, { id: 'payroll', done: false }, { id: 'insurance', done: false },
     ],
   }
 }

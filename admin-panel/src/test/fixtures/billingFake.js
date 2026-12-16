@@ -13,6 +13,7 @@ export const billingFake = {
   campaigns: null,
   content: null,
   config: null,
+  insurance: null,
   use(fake) {
     this.current = fake
     return fake
@@ -55,6 +56,10 @@ export const billingFake = {
   },
   useConfig(fake) {
     this.config = fake
+    return fake
+  },
+  useInsurance(fake) {
+    this.insurance = fake
     return fake
   },
 }

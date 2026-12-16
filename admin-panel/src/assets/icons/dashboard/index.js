@@ -25,9 +25,11 @@ import metricOutstanding from './metric-outstanding.svg'
 import metricPatients from './metric-patients.svg'
 import navAppointments from './nav-appointments.svg'
 import navBilling from './nav-billing.svg'
+import navClaims from './nav-claims.svg'
 import navClinical from './nav-clinical.svg'
 import navConfiguration from './nav-configuration.svg'
 import navGrowth from './nav-growth.svg'
+import navInsurance from './nav-insurance.svg'
 import navInventory from './nav-inventory.svg'
 import navOverview from './nav-overview.svg'
 import navPatients from './nav-patients.svg'
@@ -84,9 +86,11 @@ export const dashboardIcons = {
   metricPatients,
   navAppointments,
   navBilling,
+  navClaims,
   navClinical,
   navConfiguration,
   navGrowth,
+  navInsurance,
   navInventory,
   navOverview,
   navPatients,

@@ -78,8 +78,8 @@ describe('dashboard view', () => {
     expect(activity({ ...view, activity: null }, NOW)).toBeNull()
 
     const checklist = setupChecklist(view)
-    expect(checklist).toMatchObject({ completed: 5, total: 8, next: { title: 'Consulting hours', to: ROUTES.staffDirectory } })
-    expect(checklist.remaining.map((step) => [step.step, step.label])).toEqual([[7, 'Pharmacy & inventory'], [8, 'Payroll rules']])
+    expect(checklist).toMatchObject({ completed: 5, total: 9, next: { title: 'Consulting hours', to: ROUTES.staffDirectory } })
+    expect(checklist.remaining.map((step) => [step.step, step.label])).toEqual([[7, 'Pharmacy & inventory'], [8, 'Payroll rules'], [9, 'Insurance']])
     expect(setupChecklist({ ...view, setup: view.setup.map((step) => ({ ...step, done: true })) })).toBeNull()
   })
 })

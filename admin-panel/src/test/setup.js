@@ -7,6 +7,7 @@ import { createConfigApi } from './fixtures/configApi'
 import { createContentApi } from './fixtures/contentApi'
 import { billingFake } from './fixtures/billingFake'
 import { createDashboardApi } from './fixtures/dashboardApi'
+import { createInsuranceApi } from './fixtures/insuranceApi'
 import { createInventoryApi } from './fixtures/inventoryApi'
 import { createLeadsApi } from './fixtures/leadsApi'
 import { createMessagingApi } from './fixtures/messagingApi'
@@ -61,6 +62,10 @@ vi.mock('../features/configuration/api', () => ({
   configApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.config.api[method](...args) }),
 }))
 
+vi.mock('../features/insurance/api', () => ({
+  insuranceApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.insurance.api[method](...args) }),
+}))
+
 vi.mock('../features/payroll/api', () => ({
   payrollApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.payroll.api[method](...args) }),
 }))
@@ -80,6 +85,7 @@ beforeEach(() => {
   billingFake.useCampaigns(createCampaignsApi())
   billingFake.useContent(createContentApi())
   billingFake.useConfig(createConfigApi())
+  billingFake.useInsurance(createInsuranceApi())
   localStorage.clear()
 })
 

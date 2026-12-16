@@ -40,8 +40,8 @@ export const SAVED_PARTNERS = [
 
 const fail = (status, code, message) => new ApiError(status, code, message)
 
-export function createConfigApi({ organisation = ORGANISATION, branches = BRANCHES, departments = DEPARTMENTS, people = PEOPLE, closures = [], partners = [], agreements = [], today = '2026-11-20' } = {}) {
-  const state = { organisation: clone(organisation), branches: clone(branches), departments: clone(departments), people: clone(people), closures: clone(closures), partners: clone(partners), agreements: clone(agreements), calls: [] }
+export function createConfigApi({ organisation = ORGANISATION, branches = BRANCHES, departments = DEPARTMENTS, people = PEOPLE, closures = [], partners = [], agreements = [], members = { registered: 0, active: 0, byPartner: [] }, today = '2026-11-20' } = {}) {
+  const state = { organisation: clone(organisation), branches: clone(branches), departments: clone(departments), people: clone(people), closures: clone(closures), partners: clone(partners), agreements: clone(agreements), members: clone(members), calls: [] }
   let sequence = 0
   const next = (prefix) => `${prefix}-${++sequence}`
   const record = (name, ...args) => state.calls.push([name, ...args])
@@ -83,6 +83,18 @@ export function createConfigApi({ organisation = ORGANISATION, branches = BRANCH
   }
   const agreementView = (agreement) => ({ ...clone(agreement), insurer: partnerRef(agreement.insurerId), tpa: agreement.tpaId ? partnerRef(agreement.tpaId) : null, branches: state.branches.filter((branch) => agreement.branchIds.includes(branch.id)).map(({ id, name }) => ({ id, name })) })
   const overview = () => ({ acceptsInsurance: state.organisation.acceptsInsurance, partners: clone(state.partners), agreements: state.agreements.map(agreementView) })
+  const totals = () => {
+    const having = (status) => state.agreements.filter((agreement) => agreement.status === status)
+    const listed = (type) => state.partners.filter((entry) => entry.active && entry.type === type).length
+    const distinct = (key) => new Set(having('active').flatMap((agreement) => agreement[key])).size
+    return { insurers: listed('insurer'), tpas: listed('tpa'), coveredBranches: distinct('branchIds'), coveredServices: distinct('coverage'), activeAgreements: having('active').length, draftAgreements: having('draft').length, expiredAgreements: having('expired').length, endedAgreements: having('ended').length }
+  }
+  const draftAgreement = (body) => ({ id: next('a'), code: `AGR-000${sequence}`, status: 'draft', version: 1, activatedAt: null, activatedBy: null, endedAt: null, endedBy: null, endedOn: null, createdBy: 'Siddharth Verma', createdAt: STAMP, updatedAt: STAMP, notes: '', document: body.documentId ? { id: body.documentId, fileName: 'agreement.pdf', size: 1024 } : null, ...clone(body) })
+  const savePartner = (type, { name, listed }) => {
+    const existing = state.partners.find((entry) => entry.type === type && same(entry.name, name))
+    if (existing) existing.active = true
+    else state.partners.push({ id: next('p'), active: true, type, name, listed })
+  }
   const agreementOf = (id) => {
     const agreement = state.agreements.find((entry) => entry.id === id)
     if (!agreement) throw fail(404, 'NOT_FOUND', 'Agreement not found.')
@@ -187,7 +199,29 @@ export function createConfigApi({ organisation = ORGANISATION, branches = BRANCH
     },
 
     insurance: async () => overview(),
-    setAcceptance: async (accepts) => (record('setAcceptance', accepts), (state.organisation.acceptsInsurance = accepts), overview()),
+    insuranceOverview: async () => {
+      record('insuranceOverview')
+      return { ...overview(), branches: state.branches.map(({ id, code, name, city, state: region }) => ({ id, code, name, city, state: region })), totals: totals(), members: clone(state.members) }
+    },
+    saveInsuranceSetup: async (body) => {
+      record('saveInsuranceSetup', body)
+      state.organisation.acceptsInsurance = body.accepts
+      if (!body.accepts) return overview()
+      for (const entry of body.insurers) savePartner('insurer', entry)
+      for (const entry of body.tpas) savePartner('tpa', entry)
+      const idOf = (type, name) => state.partners.find((entry) => entry.type === type && same(entry.name, name)).id
+      state.agreements = state.agreements.filter((agreement) => agreement.status !== 'draft')
+      for (const { insurer, tpa, ...terms } of body.agreements) {
+        state.agreements.unshift(draftAgreement({ ...terms, insurerId: idOf('insurer', insurer), tpaId: tpa ? idOf('tpa', tpa) : null, branchIds: body.branchIds, methods: body.methods, coverage: body.coverage }))
+      }
+      return overview()
+    },
+    setAcceptance: async (accepts) => {
+      record('setAcceptance', accepts)
+      if (!accepts && state.agreements.some((agreement) => agreement.status === 'active')) throw fail(409, 'AGREEMENTS_ACTIVE', 'End the active agreements before turning insurance off.')
+      state.organisation.acceptsInsurance = accepts
+      return overview()
+    },
     addPartner: async (body) => {
       record('addPartner', body)
       const existing = state.partners.find((entry) => entry.type === body.type && same(entry.name, body.name))
@@ -208,7 +242,7 @@ export function createConfigApi({ organisation = ORGANISATION, branches = BRANCH
     createAgreement: async (body) => {
       record('createAgreement', body)
       if (state.agreements.some((entry) => same(entry.reference, body.reference))) throw fail(409, 'REFERENCE_TAKEN', 'Another agreement already uses this reference.')
-      const agreement = { id: next('a'), code: `AGR-000${sequence}`, status: 'draft', version: 1, activatedAt: null, activatedBy: null, createdBy: 'Siddharth Verma', createdAt: STAMP, updatedAt: STAMP, notes: '', document: body.documentId ? { id: body.documentId, fileName: 'agreement.pdf', size: 1024 } : null, ...clone(body) }
+      const agreement = draftAgreement(body)
       state.agreements.unshift(agreement)
       return agreementView(agreement)
     },
@@ -232,7 +266,7 @@ export function createConfigApi({ organisation = ORGANISATION, branches = BRANCH
       record('endAgreement', id, version)
       const agreement = agreementOf(id)
       checkVersion(agreement, version, 'AGREEMENT_CHANGED')
-      agreement.status = 'ended'
+      Object.assign(agreement, { status: 'ended', endedAt: STAMP, endedBy: 'Siddharth Verma', endedOn: STAMP.slice(0, 10) })
       return agreementView(agreement)
     },
   }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { workspaceApi } from './api'
 
-export const LIVE_TOPICS = ['appointments', 'notifications', 'requests']
+export const LIVE_TOPICS = ['appointments', 'notifications', 'requests', 'insurance']
 
 // One event stream for the whole workspace (a browser allows only a few open connections per server), shared by
 // every screen that subscribes. Events name what changed; screens reload it through the normal API.

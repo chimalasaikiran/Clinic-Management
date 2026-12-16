@@ -6,6 +6,7 @@ import LoadingState from '../../patients/components/LoadingState'
 import { formatLongDate, localToday } from '../../patients/format'
 import DashboardFooter from '../components/sections/DashboardFooter'
 import FinancialSnapshot from '../components/sections/FinancialSnapshot'
+import InsuranceOverview from '../components/sections/InsuranceOverview'
 import KeyMetrics from '../components/sections/KeyMetrics'
 import LocationPerformance from '../components/sections/LocationPerformance'
 import NeedsAttention from '../components/sections/NeedsAttention'
@@ -108,6 +109,7 @@ export default function OverviewDashboard() {
           </div>
         )}
 
+        {can('settings.organisation') && <InsuranceOverview tick={syncedAt} />}
         <LocationPerformance locations={locations(view)} onOpen={setBranchId} />
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">

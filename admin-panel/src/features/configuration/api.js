@@ -30,6 +30,8 @@ export const configApi = {
   addDepartmentMembers: (id, body) => send(`/v1/departments/${id}/members`, 'POST', body),
 
   insurance: () => api('/v1/insurance'),
+  insuranceOverview: () => api('/v1/insurance/overview'),
+  saveInsuranceSetup: (body) => send('/v1/insurance/setup', 'PUT', body),
   setAcceptance: (accepts) => send('/v1/insurance/acceptance', 'PUT', { accepts }),
   addPartner: (body) => send('/v1/insurance/partners', 'POST', body),
   setPartnerActive: (id, active) => send(`/v1/insurance/partners/${id}`, 'PATCH', { active }),

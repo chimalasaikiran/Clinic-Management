@@ -1,4 +1,4 @@
-export const TOTAL_ONBOARDING_STEPS = 7
+export const TOTAL_ONBOARDING_STEPS = 9
 
 export const ONBOARDING_STEPS = {
   signup: { current: 2, metaLabel: 'Identity', headerLabel: 'Account Initialization', badge: 'counter' },
@@ -22,4 +22,6 @@ export const ONBOARDING_STEPS = {
     headerLabel: 'Clinical Specialties',
     badge: 'dot',
   },
+  insurance: { current: 8, metaLabel: 'Insurance', headerLabel: 'Insurance Setup', badge: 'dot' },
+  review: { current: 9, metaLabel: 'Review & Confirmation', headerLabel: 'Review', badge: 'dot' },
 }

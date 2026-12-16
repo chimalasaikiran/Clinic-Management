@@ -10,6 +10,7 @@ export const COMPLETED_FOUNDATIONS = [
     title: 'Specialties & departments',
     description: 'Your clinical structure is configured.',
   },
+  { id: 'insurance', title: 'Insurance', description: 'Your insurance choice is saved.' },
 ]
 
 export const NEXT_CAPABILITIES = ['Services & Pricing', 'Doctor Roster', 'Billing & Invoicing', 'Branch Network']

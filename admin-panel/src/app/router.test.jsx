@@ -20,6 +20,8 @@ const signedInPages = [
   [ROUTES.contact, 'Tell us about your clinic'],
   [ROUTES.operations, 'What type of clinic are you setting up?'],
   [ROUTES.specialties, 'What specialties does your clinic offer?'],
+  [ROUTES.registrationInsurance, 'Set up insurance for your clinic'],
+  [ROUTES.registrationReview, 'Review and confirm'],
   [ROUTES.complete, 'Your clinic is ready to go.'],
   [ROUTES.dashboard, /^Good (morning|afternoon|evening), Siddharth Verma$/],
 ]

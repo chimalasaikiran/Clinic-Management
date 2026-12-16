@@ -58,7 +58,7 @@ export default function SetupIntroPage() {
               <span className="inline-flex items-center rounded-full border border-teal-200/70 bg-teal-50 px-[11px] py-[5px]">
                 <span className="size-1.5 rounded-full bg-teal-600" />
                 <span className="pl-1.5 text-[11px] leading-[16.5px] font-bold tracking-[0.55px] text-teal-800 uppercase">
-                  Step 01 of 05 · Initialization
+                  Step 01 of {pad(SETUP_ROADMAP.length)} · Initialization
                 </span>
               </span>
               <span className="text-xs font-semibold tracking-[1.2px] text-slate-400 uppercase">Production v4.2</span>

@@ -18,6 +18,12 @@ export const SETUP_ROADMAP = [
     meta: 'Catalog',
   },
   {
+    id: 'insurance',
+    title: 'Insurance',
+    description: 'Insurers, TPAs, agreements and the branches that accept them.',
+    meta: 'Optional',
+  },
+  {
     id: 'billing',
     title: 'Billing',
     description: 'Invoicing engines, tax structures (GST), and payment gateway settlement.',

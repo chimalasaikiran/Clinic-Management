@@ -177,10 +177,16 @@ import OperationalInfoPage from '../features/onboarding/pages/OperationalInfoPag
 import PracticeContactPage from '../features/onboarding/pages/PracticeContactPage'
 import SetupCompletePage from '../features/onboarding/pages/SetupCompletePage'
 import SetupIntroPage from '../features/onboarding/pages/SetupIntroPage'
-import InsuranceSetupProvider from '../features/insurance/context/InsuranceSetupProvider'
-import AcceptancePage from '../features/insurance/pages/AcceptancePage'
-import AgreementPage from '../features/insurance/pages/AgreementPage'
-import ReviewPage from '../features/insurance/pages/ReviewPage'
+import RegistrationInsurancePage from '../features/onboarding/pages/RegistrationInsurancePage'
+import RegistrationReviewPage from '../features/onboarding/pages/RegistrationReviewPage'
+import InsuranceManagementPage from '../features/insurance/pages/InsuranceManagementPage'
+import ConfigureInsurancePage from '../features/insurance/pages/ConfigureInsurancePage'
+import AgreementDetailPage from '../features/insurance/pages/AgreementDetailPage'
+import ClaimsPage from '../features/insurance/pages/ClaimsPage'
+import ClaimFormPage from '../features/insurance/pages/ClaimFormPage'
+import ClaimDetailPage from '../features/insurance/pages/ClaimDetailPage'
+import InsuranceReportsPage from '../features/insurance/pages/InsuranceReportsPage'
+import InsuranceTab from '../features/patients/pages/InsuranceTab'
 
 export const routes = [
   {
@@ -208,16 +214,9 @@ export const routes = [
           { path: ROUTES.contact, element: <PracticeContactPage /> },
           { path: ROUTES.operations, element: <OperationalInfoPage /> },
           { path: ROUTES.specialties, element: <ClinicalSpecialtiesPage /> },
+          { path: ROUTES.registrationInsurance, element: <RegistrationInsurancePage /> },
+          { path: ROUTES.registrationReview, element: <RegistrationReviewPage /> },
           { path: ROUTES.complete, element: <SetupCompletePage /> },
-
-          {
-            element: <InsuranceSetupProvider />,
-            children: [
-              { path: ROUTES.insurance, element: <AcceptancePage /> },
-              { path: ROUTES.insuranceAgreement, element: <AgreementPage /> },
-              { path: ROUTES.insuranceReview, element: <ReviewPage /> },
-            ],
-          },
         ],
       },
 
@@ -225,6 +224,14 @@ export const routes = [
         element: <RequireWorkspace />,
         children: [
           { path: ROUTES.dashboard, element: <DashboardPage /> },
+          { path: ROUTES.insurance, element: <InsuranceManagementPage /> },
+          { path: ROUTES.insuranceConfigure, element: <ConfigureInsurancePage /> },
+          { path: ROUTES.insuranceAgreementDetail, element: <AgreementDetailPage /> },
+          { path: ROUTES.insuranceClaims, element: <ClaimsPage /> },
+          { path: ROUTES.insuranceClaimNew, element: <ClaimFormPage /> },
+          { path: ROUTES.insuranceClaim, element: <ClaimDetailPage /> },
+          { path: ROUTES.insuranceClaimEdit, element: <ClaimFormPage /> },
+          { path: ROUTES.insuranceReports, element: <InsuranceReportsPage /> },
 
           {
             element: <PatientRecordsProvider />,
@@ -292,6 +299,7 @@ export const routes = [
                   { path: 'orders', element: <OrdersTab /> },
                   { path: 'referrals', element: <ReferralsTab /> },
                   { path: 'billing', element: <BillingTab /> },
+                  { path: 'insurance', element: <InsuranceTab /> },
                   { path: 'family', element: <FamilyTab /> },
                   { path: 'communication', element: <CommunicationTab /> },
                 ],

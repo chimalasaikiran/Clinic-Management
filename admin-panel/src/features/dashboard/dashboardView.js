@@ -359,6 +359,7 @@ const SETUP = {
   billing: { label: 'Billing configuration', hint: 'Payment methods', to: ROUTES.billingConfig },
   pharmacy: { label: 'Pharmacy & inventory', hint: 'Items and locations', to: ROUTES.inventorySetup },
   payroll: { label: 'Payroll rules', hint: 'Statutory settings', to: ROUTES.payrollSetup },
+  insurance: { label: 'Insurance', hint: 'Insurers and agreements', to: ROUTES.insuranceConfigure },
 }
 
 export function setupChecklist(view) {

@@ -1,5 +1,4 @@
 import { icons } from '../../../assets/icons'
-import Button from '../../../components/ui/Button'
 import { cn } from '../../../lib/cn'
 
 export function CheckOption({ checked, onChange, children, className }) {
@@ -35,20 +34,4 @@ export function FieldError({ children }) {
       {children}
     </p>
   ) : null
-}
-
-// Primary action, then a back link on the left and a secondary link on the right.
-export function StepActions({ submitLabel, back, secondary, pending = false, note = 'Optional setup · You can return to this later.' }) {
-  return (
-    <div className="flex flex-col gap-3.5 border-t border-slate-200/70 pt-5">
-      <Button type="submit" fullWidth disabled={pending} trailing={<img src={icons.arrowRight} alt="" />}>
-        {submitLabel}
-      </Button>
-      <div className="flex items-center justify-between gap-3 text-xs font-semibold">
-        {back}
-        {secondary}
-      </div>
-      <p className="text-center text-[11px] text-slate-400">{note}</p>
-    </div>
-  )
 }

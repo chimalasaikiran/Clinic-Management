@@ -88,6 +88,16 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    id: 'insurance',
+    label: 'Insurance',
+    permissions: [
+      { id: 'insurance.view', label: 'View patient insurance & claims' },
+      { id: 'insurance.policies', label: 'Add & verify patient insurance policies' },
+      { id: 'insurance.claims', label: 'Create draft claims & upload documents' },
+      { id: 'insurance.process', label: 'Submit claims & record decisions and settlements' },
+    ],
+  },
+  {
     id: 'pharmacy',
     label: 'Pharmacy',
     permissions: [

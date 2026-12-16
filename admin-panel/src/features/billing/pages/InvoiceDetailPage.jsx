@@ -1,10 +1,11 @@
-import { Download, Printer } from 'lucide-react'
+import { Download, Printer, ShieldCheck } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import ActionButton from '../../../components/workspace/ActionButton'
 import StatusPill from '../../../components/workspace/StatusPill'
 import { pathFor, ROUTES } from '../../../config/routes'
 import { exportCsv } from '../../../lib/exportCsv'
 import { allocatedToInvoice, invoiceBalance, invoiceStatus, invoiceTotals, lineAmounts, paymentUnallocated } from '../../patients/billing'
+import { useAuth } from '../../auth/context/useAuth'
 import { useBilling } from '../context/useBilling'
 import { MissingRecord } from '../../inventory/components/DetailFrame'
 import { formatDate, formatINR, formatTime } from '../../patients/format'
@@ -17,6 +18,7 @@ const Fact = ({ label, value }) => <div className="flex justify-between gap-4 bo
 export default function InvoiceDetailPage() {
   const { invoiceId } = useParams()
   const { records, getPatient, orgName } = useBilling()
+  const { can } = useAuth()
   const location = useLocation()
   const invoice = records.invoices.find((entry) => entry.id === invoiceId)
   if (!invoice) return <MissingRecord what="invoice" backTo={ROUTES.billingInvoices} backLabel="Back to the invoice register" />
@@ -37,7 +39,7 @@ export default function InvoiceDetailPage() {
 
   return (
     <BillingFrame back={{ to: back, label: 'Invoice Register' }} crumb={`Billing & Finance / Invoices / ${invoice.id}`} code="Billing & Finance" title={invoice.id} description={`${invoice.title} · ${formatDate(invoice.date)}, ${formatTime(invoice.time)} IST`} scope={false}
-      actions={<><ActionButton icon={Download} onClick={download}>Download</ActionButton><ActionButton icon={Printer} onClick={() => window.print()}>Print</ActionButton>{balance > 0 && <ActionButton variant="primary" to={billingTab} state={{ recordPayment: true }}>Record Payment</ActionButton>}</>}>
+      actions={<><ActionButton icon={Download} onClick={download}>Download</ActionButton><ActionButton icon={Printer} onClick={() => window.print()}>Print</ActionButton>{can('insurance.claims') && <ActionButton icon={ShieldCheck} to={`${ROUTES.insuranceClaimNew}?invoice=${invoice.uuid}`}>Create Insurance Claim</ActionButton>}{balance > 0 && <ActionButton variant="primary" to={billingTab} state={{ recordPayment: true }}>Record Payment</ActionButton>}</>}>
       <p className="mb-5 flex flex-wrap items-center gap-2 text-xs"><StatusPill tone={TONE[status]}>{status}</StatusPill><StatusPill>Protected financial record</StatusPill><span className="text-outline">Record Payment requires payment-create permission · payment and allocation remain separate records.</span></p>
 
       <div className="grid gap-5 lg:grid-cols-[1.9fr_1fr]">

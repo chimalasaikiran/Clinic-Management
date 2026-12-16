@@ -145,7 +145,7 @@ describe('clinical specialties page', () => {
     const user = userEvent.setup()
     const router = renderRoute(ROUTES.specialties)
 
-    await user.click(screen.getByRole('button', { name: /complete practice setup/i }))
+    await user.click(screen.getByRole('button', { name: /continue to insurance setup/i }))
 
     expect(screen.getByText('Select at least one specialty.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(ROUTES.specialties)
@@ -178,16 +178,16 @@ describe('clinical specialties page', () => {
     expect(screen.queryByText('Cardiology Wing')).not.toBeInTheDocument()
   })
 
-  it('saves the specialties, creates their departments and finishes setup', async () => {
+  it('saves the specialties, creates their departments and continues to insurance', async () => {
     const user = userEvent.setup()
     const config = billingFake.useConfig(createConfigApi({ departments: [], organisation: { ...createConfigApi().state.organisation, status: 'onboarding', specialties: [] } }))
     const router = renderRoute(ROUTES.specialties)
 
     await user.click(screen.getByRole('checkbox', { name: /cardiology/i }))
-    await user.click(screen.getByRole('button', { name: /complete practice setup/i }))
+    await user.click(screen.getByRole('button', { name: /continue to insurance setup/i }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe(ROUTES.complete))
-    expect(config.state.organisation.status).toBe('active')
+    await waitFor(() => expect(router.state.location.pathname).toBe(ROUTES.registrationInsurance))
+    expect(config.state.organisation.status).toBe('onboarding')
     expect(config.state.departments.map((department) => department.name)).toContain(config.state.organisation.specialties[0])
   })
 })

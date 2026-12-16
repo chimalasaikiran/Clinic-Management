@@ -93,8 +93,7 @@ export default function ClinicalSpecialtiesPage() {
     try {
       const names = SPECIALTIES.filter((specialty) => selected.includes(specialty.id)).map((specialty) => specialty.name)
       await configApi.saveSpecialties({ specialties: names, departments: departments.map((department) => department.name) })
-      await configApi.completeSetup()
-      navigate(ROUTES.complete)
+      navigate(ROUTES.registrationInsurance)
     } catch (error) {
       setFailure(error.message)
       setPending(false)
@@ -218,7 +217,7 @@ export default function ClinicalSpecialtiesPage() {
         <div className="flex flex-col gap-4 pt-7">
           <FormMessage>{failure}</FormMessage>
           <Button type="submit" fullWidth disabled={pending} trailing={<img src={icons.arrowRight} alt="" />}>
-            {pending ? 'Saving…' : 'Complete Practice Setup & Launch Workspace'}
+            {pending ? 'Saving…' : 'Continue to Insurance Setup'}
           </Button>
           <div className="flex justify-center">
             <TextLink to={ROUTES.operations} className="text-xs leading-4 font-medium">
