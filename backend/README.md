@@ -474,7 +474,7 @@ runs as one always-on web service, not a serverless function.
 | `DIRECT_URL` | the direct connection string of the same branch (migrations only) |
 | `APP_URL`, `CORS_ORIGINS` | `https://app.<your-domain>` (both must be https) |
 | `COOKIE_SECURE` | `true` (production refuses to start otherwise); leave `COOKIE_SAMESITE` as `lax` |
-| `TRUST_PROXY` | `loopback,linklocal,uniquelocal` (Render forwards through several private-network proxies; `1` would make every caller look like one of them) |
+| `TRUST_PROXY` | `loopback,linklocal,uniquelocal` followed by Cloudflare's ranges from https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6, comma-separated (requests reach Render through Cloudflare and then several private-network proxies; leaving either out records a proxy as the caller) |
 | `TOKEN_PEPPER` | the existing value. A new one invalidates outstanding tokens |
 | `MESSAGING_SECRET_KEY` | the existing value. A new one makes every saved WhatsApp, SMS, email and Meta/Google credential unreadable |
 | `EMAILJS_*` (all four) or `SMTP_URL` + `MAIL_FROM` | as in `backend.env` |
@@ -1202,7 +1202,7 @@ region (about 250 ms from India to US East), so a full run there takes around ha
    - `COOKIE_SECURE=true`
    - HTTPS `APP_URL` and `CORS_ORIGINS`
    - the `EMAILJS_` settings, or `SMTP_URL` and `MAIL_FROM`
-   - `TRUST_PROXY` set for your proxies (`1` behind one load balancer; `loopback,linklocal,uniquelocal` on Render)
+   - `TRUST_PROXY` set for your proxies (`1` behind one load balancer; private ranges plus Cloudflare's on Render, see above)
 3. Build and migrate, then start:
    ```bash
    npm ci

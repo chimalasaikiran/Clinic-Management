@@ -19,16 +19,20 @@ async function callerIp(trustProxy: string, forwardedFor: string) {
   return res.body.ip as string
 }
 
-// As seen on Render: whatever the caller sent, then the caller's public address, then Render's private-network hops.
-const RENDER_CHAIN = '198.51.100.7, 203.0.113.9, 10.25.4.1, 10.29.0.12'
+// As seen on Render: whatever the caller sent, the caller's public address, Cloudflare, then Render's private network.
+const RENDER_CHAIN = '198.51.100.7, 203.0.113.9, 162.159.114.41, 10.25.4.1, 10.29.0.12'
 
 describe('caller address behind proxies', () => {
   it('ends up on a private proxy when only one hop is trusted', async () => {
     expect(await callerIp('1', RENDER_CHAIN)).toBe('10.29.0.12')
   })
 
-  it('finds the first public address when private networks are trusted, ignoring what the caller made up', async () => {
-    expect(await callerIp('loopback,linklocal,uniquelocal', RENDER_CHAIN)).toBe('203.0.113.9')
+  it('stops at Cloudflare when only private networks are trusted', async () => {
+    expect(await callerIp('loopback,linklocal,uniquelocal', RENDER_CHAIN)).toBe('162.159.114.41')
+  })
+
+  it('finds the caller when Cloudflare is trusted too, ignoring what the caller made up', async () => {
+    expect(await callerIp('loopback,linklocal,uniquelocal,162.158.0.0/15,2400:cb00::/32', RENDER_CHAIN)).toBe('203.0.113.9')
   })
 
   it('ignores the header when no proxy is trusted', async () => {

@@ -72,8 +72,8 @@ const schema = z
     PATIENT_SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(365).default(90),
 
     // Which proxies may set X-Forwarded-For, so req.ip (rate limits, audit log) is the caller and not a proxy. A number
-    // trusts that many hops; a list trusts proxies by address. Render passes requests through several private-network
-    // proxies, so behind Render use `loopback,linklocal,uniquelocal`: the first public address is the caller.
+    // trusts that many hops; a list trusts proxies by address. Render receives requests through Cloudflare and its own
+    // private network, so there the list is `loopback,linklocal,uniquelocal` plus Cloudflare's published ranges.
     TRUST_PROXY: trustProxy.default(0),
 
     // Messaging (Growth). The key encrypts each organisation's WhatsApp, SMS and email credentials: 32 random bytes,
