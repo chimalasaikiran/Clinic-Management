@@ -77,6 +77,12 @@ describe('api client', () => {
     expect(onSessionEnded).toHaveBeenCalledTimes(1)
   })
 
+  it('says the server is down when the hosting proxy answers instead of the API', async () => {
+    const { api } = await loadApi()
+    fetchMock.mockResolvedValue(new Response('<!DOCTYPE html><title>502</title>', { status: 502, headers: { 'Content-Type': 'text/html' } }))
+    await expect(api('/v1/auth/login', { method: 'POST', body: {} })).rejects.toMatchObject({ status: 502, code: 'UNAVAILABLE', message: 'ClinicOS is not responding right now. Please try again in a minute.' })
+  })
+
   it('explains network failures in plain language', async () => {
     const { api } = await loadApi()
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))

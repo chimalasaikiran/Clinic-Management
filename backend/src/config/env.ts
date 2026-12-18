@@ -85,6 +85,8 @@ const schema = z
     MESSAGING_WORKER: bool.default(true),
     // Where providers reach this API, shown on the Channels screen as the webhook address (an https tunnel in development).
     PUBLIC_API_URL: z.url().optional(),
+    // Calls PUBLIC_API_URL every ten minutes so a free Render instance never sleeps (it does not always wake again).
+    KEEP_AWAKE: bool.default(false),
     // Neon's direct (unpooled) connection, used only to LISTEN for live updates from other API instances.
     REALTIME_DATABASE_URL: postgresUrl.optional(),
 
@@ -109,6 +111,7 @@ const schema = z
     const problem = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
 
     if (env.COOKIE_SAMESITE === 'none' && !env.COOKIE_SECURE) problem('COOKIE_SAMESITE', '"none" requires COOKIE_SECURE=true')
+    if (env.KEEP_AWAKE && !env.PUBLIC_API_URL) problem('KEEP_AWAKE', 'requires PUBLIC_API_URL')
 
     const emailJs = EMAILJS_KEYS.filter((key) => env[key])
     if (emailJs.length > 0 && emailJs.length < EMAILJS_KEYS.length) {
