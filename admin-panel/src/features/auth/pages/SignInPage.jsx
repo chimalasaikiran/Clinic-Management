@@ -11,6 +11,7 @@ import { ROUTES } from '../../../config/routes'
 import { useFormFields } from '../../../hooks/useFormFields'
 import OnboardingLayout from '../../onboarding/components/OnboardingLayout'
 import { SESSION_END_MESSAGES } from '../authErrors'
+import DemoAccounts from '../components/DemoAccounts'
 import FormMessage from '../components/FormMessage'
 import { landingPath } from '../landing'
 import { useAuth } from '../context/useAuth'
@@ -20,7 +21,7 @@ export default function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const auth = useAuth()
-  const [values, handleChange] = useFormFields({ email: location.state?.email ?? '', password: '' })
+  const [values, handleChange, setValues] = useFormFields({ email: location.state?.email ?? '', password: '' })
   const [submitted, setSubmitted] = useState(false)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState('')
@@ -108,6 +109,8 @@ export default function SignInPage() {
           </TextLink>
         </p>
       </form>
+
+      <DemoAccounts selectedEmail={values.email.trim()} onPick={setValues} />
     </OnboardingLayout>
   )
 }

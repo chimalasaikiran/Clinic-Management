@@ -9,7 +9,7 @@ import { PrismaService } from '../../src/database/prisma.service'
 
 export const WEB_ORIGIN = 'http://localhost:5173'
 
-export const testEnv = () =>
+export const testEnv = (extra: Record<string, string> = {}) =>
   loadEnv({
     NODE_ENV: 'test',
     // TEST_LOG_LEVEL=error shows server errors behind unexpected 500s.
@@ -25,6 +25,7 @@ export const testEnv = () =>
     // Tests run the sending worker by hand, so each step is deterministic.
     MESSAGING_WORKER: 'false',
     PUBLIC_API_URL: 'https://api.clinic.test',
+    ...extra,
   })
 
 // Records outgoing email so tests can read the codes and links a person would receive.
@@ -74,9 +75,10 @@ export interface TestContext {
 }
 
 // `overrides` replace further providers, for example the messaging transport with fake WhatsApp / SMS / email.
-export async function startApp(overrides: Array<{ provide: unknown; useValue: unknown }> = []): Promise<TestContext> {
+// `env` adds settings, for example DEMO_ACCOUNTS for the demo-account tests.
+export async function startApp(overrides: Array<{ provide: unknown; useValue: unknown }> = [], env: Record<string, string> = {}): Promise<TestContext> {
   const mail = new CaptureMailSender()
-  const app = await createTestApp(testEnv(), [{ provide: MailSender, useValue: mail }, { provide: PhoneIdentityVerifier, useValue: new FakePhoneVerifier() }, ...overrides])
+  const app = await createTestApp(testEnv(env), [{ provide: MailSender, useValue: mail }, { provide: PhoneIdentityVerifier, useValue: new FakePhoneVerifier() }, ...overrides])
   return {
     app,
     mail,

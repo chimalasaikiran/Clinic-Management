@@ -18,6 +18,7 @@ export const ROUTES = {
   insuranceConfigure: '/setup/insurance/configure',
   insuranceAgreementDetail: '/setup/insurance/agreements/:agreementId',
   dashboard: '/dashboard',
+  roleDashboard: '/dashboard/:role',
 
   patients: '/patients',
   helpRequests: '/patients/help-requests',

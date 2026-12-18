@@ -6,6 +6,7 @@ import { RateLimitService } from '../../common/security/rate-limit.service'
 import type { AuthContext, ClientInfo } from '../../common/utils/request'
 import { isUniqueViolation } from '../../database/prisma-errors'
 import { PrismaService } from '../../database/prisma.service'
+import { isDemoEmail } from '../demo/demo-accounts'
 import { AccessService } from '../permissions/access.service'
 import { UsersRepository } from '../users/users.repository'
 import { publicUser } from '../users/users.service'
@@ -217,6 +218,8 @@ export class AuthService {
     if (!user || !(await this.passwords.verify(user.passwordHash, input.currentPassword))) {
       throw badRequest('PASSWORD_INCORRECT', 'Your current password is incorrect.', [{ field: 'currentPassword', issue: 'Your current password is incorrect.' }])
     }
+    // Testers share these accounts; one changing a password would lock the others out.
+    if (isDemoEmail(user.email)) throw forbidden('DEMO_ACCOUNT', 'Demo accounts keep their listed password, so it cannot be changed.')
     const passwordHash = await this.passwords.hash(input.newPassword)
     await this.prisma.transaction(async (tx) => {
       await this.users.setPassword(user.id, passwordHash, tx)

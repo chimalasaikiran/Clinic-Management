@@ -8,6 +8,7 @@ import { dayFixture } from '../../../test/fixtures/dayApi'
 import { renderRoute } from '../../../test/renderRoute'
 import { appointmentsApi, clinicalApi } from '../../patients/api'
 import { dashboardKind } from '../day/dayView'
+import { roleAddress } from '../roleAddress'
 
 const day = vi.hoisted(() => vi.fn())
 vi.mock('../api', () => ({ dashboardApi: { day, overview: () => new Promise(() => {}) } }))
@@ -124,5 +125,38 @@ describe('desk dashboards', () => {
   it('refuses a page the role cannot open, even by address', async () => {
     renderRoute(ROUTES.payroll, undefined, { auth: auth('nurse') })
     expect(await screen.findByText(/access/i, { selector: 'h1, h2' })).toBeInTheDocument()
+  })
+})
+
+describe('dashboard address per role', () => {
+  const at = (role) => renderRoute(ROUTES.dashboard, undefined, { auth: authState({ permissions: ROLES.manager, roles: [{ id: 'r', name: role }] }) }).state.location.pathname
+
+  it('gives each default role its own address', () => {
+    expect(roleAddress([{ name: 'Super Admin' }])).toBe('owner')
+    expect(roleAddress([{ name: 'Branch Manager' }])).toBe('branch-manager')
+    expect(roleAddress([{ name: 'Front Desk & Reception' }])).toBe('reception')
+    expect(roleAddress([{ name: 'Clinician' }])).toBe('doctor')
+    expect(roleAddress([{ name: 'Nurse' }])).toBe('nurse')
+    expect(roleAddress([{ name: 'Pharmacist' }])).toBe('pharmacist')
+    expect(roleAddress([{ name: 'Accountant / Billing' }])).toBe('accounts')
+    expect(roleAddress([{ name: 'HR & Compliance Officer' }])).toBe('hr')
+  })
+
+  it('names custom roles from their name and prefers the owner role', () => {
+    expect(roleAddress([{ name: 'Lab Technician (Night)' }])).toBe('lab-technician-night')
+    expect(roleAddress([{ name: 'Nurse' }, { name: 'Super Admin' }])).toBe('owner')
+    expect(roleAddress([])).toBe('home')
+  })
+
+  it('opens /dashboard at the role address', () => {
+    expect(at('Pharmacist')).toBe('/dashboard/pharmacist')
+    expect(at('HR & Compliance Officer')).toBe('/dashboard/hr')
+  })
+
+  it('sends another role address back to your own', async () => {
+    day.mockResolvedValue(dayFixture())
+    const router = renderRoute('/dashboard/owner', undefined, { auth: auth('clinician') })
+    expect(router.state.location.pathname).toBe('/dashboard/clinician')
+    expect(await screen.findByRole('region', { name: 'Clinical Work Queue' })).toBeInTheDocument()
   })
 })

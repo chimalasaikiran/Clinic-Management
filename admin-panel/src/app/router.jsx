@@ -134,7 +134,7 @@ import CreateBranchPage from '../features/configuration/pages/CreateBranchPage'
 import OperatingHoursPage from '../features/configuration/pages/OperatingHoursPage'
 import OrganisationPage from '../features/configuration/pages/OrganisationPage'
 import StaffProfilePage from '../features/configuration/pages/StaffProfilePage'
-import DashboardPage from '../features/dashboard/pages/DashboardPage'
+import DashboardPage, { DashboardRedirect } from '../features/dashboard/pages/DashboardPage'
 import GrowthHomePage from '../features/growth/pages/GrowthHomePage'
 import LeadRegisterPage from '../features/growth/pages/LeadRegisterPage'
 import LeadFormPage from '../features/growth/pages/LeadFormPage'
@@ -223,7 +223,8 @@ export const routes = [
       {
         element: <RequireWorkspace />,
         children: [
-          { path: ROUTES.dashboard, element: <DashboardPage /> },
+          { path: ROUTES.dashboard, element: <DashboardRedirect /> },
+          { path: ROUTES.roleDashboard, element: <DashboardPage /> },
           { path: ROUTES.insurance, element: <InsuranceManagementPage /> },
           { path: ROUTES.insuranceConfigure, element: <ConfigureInsurancePage /> },
           { path: ROUTES.insuranceAgreementDetail, element: <AgreementDetailPage /> },

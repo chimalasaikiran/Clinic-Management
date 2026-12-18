@@ -13,6 +13,7 @@ export const authApi = {
   logout: () => post('/v1/auth/logout'),
   logoutEverywhere: () => post('/v1/auth/logout-all'),
   session: () => api('/v1/auth/session', { org: false }),
+  demoAccounts: () => api('/v1/auth/demo-accounts', { org: false }),
   createOrganisation: (values) => post('/v1/organisations', values),
 
   previewInvitation: (token) => post('/v1/invitations/preview', { token }),

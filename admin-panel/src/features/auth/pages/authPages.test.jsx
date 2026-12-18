@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '../../../config/routes'
@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   acceptInvitationAsNewUser: vi.fn(),
   acceptInvitation: vi.fn(),
   createOrganisation: vi.fn(),
+  demoAccounts: vi.fn(),
 }))
 vi.mock('../api', () => ({ authApi: api, accessApi: {} }))
 
@@ -265,6 +266,28 @@ describe('sign in page', () => {
     expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled()
   })
 
+  it('fills the form from a demo account and signs in through the normal login', async () => {
+    const user = userEvent.setup()
+    api.demoAccounts.mockResolvedValue([
+      { email: 'nurse@demo.clinicos.example', fullName: 'Demo Nurse', role: 'Nurse', password: 'nurse1234', summary: 'Vitals.' },
+    ])
+    const auth = authState({ status: 'signedOut', signIn: vi.fn(async () => ({ status: 'ready', can: () => true })) })
+    renderRoute(ROUTES.signin, undefined, { auth })
+
+    await user.click(await screen.findByRole('button', { name: /nurse/i }))
+    expect(screen.getByLabelText('Work email')).toHaveValue('nurse@demo.clinicos.example')
+    await user.click(screen.getByRole('button', { name: /^sign in/i }))
+
+    expect(auth.signIn).toHaveBeenCalledWith('nurse@demo.clinicos.example', 'nurse1234')
+  })
+
+  it('shows no demo accounts when the backend offers none', async () => {
+    api.demoAccounts.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Not found.'))
+    renderRoute(ROUTES.signin, undefined, { auth: signedOut() })
+    await waitFor(() => expect(api.demoAccounts).toHaveBeenCalled())
+    expect(screen.queryByText('Demo accounts')).not.toBeInTheDocument()
+  })
+
   it('explains why the previous session ended', () => {
     renderRoute(ROUTES.signin, undefined, { auth: authState({ status: 'signedOut', endedReason: 'IDLE' }) })
     expect(screen.getByRole('status')).toHaveTextContent('signed out after 30 minutes')
@@ -278,7 +301,7 @@ describe('sign in page', () => {
 
   it('sends someone already signed in to their workspace', () => {
     const router = renderRoute(ROUTES.signin)
-    expect(router.state.location.pathname).toBe(ROUTES.dashboard)
+    expect(router.state.location.pathname).toBe('/dashboard/owner')
   })
 })
 

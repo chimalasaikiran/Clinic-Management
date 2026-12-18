@@ -379,6 +379,36 @@ npm run dev                # http://localhost:5173
 With no email delivery configured, emails (including verification and reset codes) are printed in the backend
 terminal.
 
+### Demo accounts
+
+For testing each role, `npm run demo:seed` (after `npm run build`) creates a separate **ClinicOS Demo Clinic** with
+one account per default role:
+
+| Role | Email | Password | Opens at |
+| --- | --- | --- | --- |
+| Super Admin (owner) | `owner@demo.clinicos.example` | `owner1234` | `/dashboard/owner` |
+| Branch Manager | `branch.manager@demo.clinicos.example` | `manager1234` | `/dashboard/branch-manager` |
+| Front Desk & Reception | `reception@demo.clinicos.example` | `reception1234` | `/dashboard/reception` |
+| Clinician (with a practitioner profile, Mon–Sat 09:00–17:00) | `doctor@demo.clinicos.example` | `doctor1234` | `/dashboard/doctor` |
+| Nurse | `nurse@demo.clinicos.example` | `nurse1234` | `/dashboard/nurse` |
+| Pharmacist | `pharmacist@demo.clinicos.example` | `pharmacist1234` | `/dashboard/pharmacist` |
+| Accountant / Billing | `accounts@demo.clinicos.example` | `accounts1234` | `/dashboard/accounts` |
+| HR & Compliance Officer | `hr@demo.clinicos.example` | `hr1234` | `/dashboard/hr` |
+| Growth & Marketing | `growth@demo.clinicos.example` | `growth1234` | `/growth` |
+
+The list and passwords live in `src/modules/demo/demo-accounts.ts`. In the admin panel `/dashboard` opens the
+address of the signed-in person's role (custom roles use their name, e.g. `/dashboard/lab-technician`); the address
+only names the page, and what it shows still follows the role's permissions. Growth & Marketing has no dashboard
+permission, so it opens the Growth workspace.
+
+They are ordinary accounts in the database DATABASE_URL points at (shell variables override `backend.env`), see
+only the demo clinic, and cannot change their password. `.example` addresses receive no mail, so nobody can take
+one over by password reset. Run the seed again to undo what testers changed: it restores the password, each
+account's role, the default roles' permissions and the doctor's hours, and touches nothing outside the demo clinic.
+With `DEMO_ACCOUNTS=true` the sign-in page lists the accounts and passwords (`GET /v1/auth/demo-accounts`). The
+passwords are public either way, so seed and turn this on only for a test or demo deployment, never where real
+clinics sign in.
+
 ### Email delivery
 
 The backend generates and checks every code; the mail provider only delivers the message. It picks the first
@@ -528,6 +558,7 @@ version keeps serving. Never run `migrate dev` or `migrate reset` against the ma
 | `DIRECT_URL` | for migrations | | Neon **direct** connection string (Prisma CLI) |
 | `DATABASE_POOL_MAX` | | `10` | connections per API process |
 | `DATABASE_TX_TIMEOUT_MS` | | `10000` | longest a transaction may run; raise it (for example to `30000`) when the database region is far from the API |
+| `DEMO_ACCOUNTS` | | `false` | `true` lists the demo accounts and passwords on the sign-in page; test or demo deployments only |
 | `SHADOW_DATABASE_URL` | | | only if `migrate dev` cannot create its shadow database |
 | `TEST_DATABASE_URL`, `TEST_DIRECT_URL` | for integration tests | | a separate Neon branch |
 | `CORS_ORIGINS` | yes | | admin panel origin(s), comma-separated, no trailing slash |
@@ -578,7 +609,8 @@ Base path `/v1`. JSON in, JSON out.
 | `DELETE /sessions/:id` | signed in | | `204`, ends one of your sessions |
 | `POST /password-reset/request` | public | `email` | `202` (always) |
 | `POST /password-reset/confirm` | public | `email, code, password` | `200`, ends all sessions |
-| `POST /password/change` | signed in | `currentPassword, newPassword` | `200`, keeps this session, ends the others |
+| `POST /password/change` | signed in | `currentPassword, newPassword` | `200`, keeps this session, ends the others; `403 DEMO_ACCOUNT` for demo accounts |
+| `GET /demo-accounts` | public | | `200 [{ email, fullName, role, password, summary }]` when `DEMO_ACCOUNTS=true`, else `404` |
 
 Session body: `{ user: { id, email, fullName, emailVerified }, memberships: [{ membershipId, organisation: { id, name, status }, roles: [{ id, name, scope, isSystem }], permissions: [string], branchScope: 'all' | [branchId] }] }`.
 

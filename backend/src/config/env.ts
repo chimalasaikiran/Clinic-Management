@@ -88,6 +88,10 @@ const schema = z
     // Neon's direct (unpooled) connection, used only to LISTEN for live updates from other API instances.
     REALTIME_DATABASE_URL: postgresUrl.optional(),
 
+    // Lists the demo accounts (npm run demo:seed) and their passwords on the sign-in page. Leave off wherever real
+    // clinics sign in.
+    DEMO_ACCOUNTS: bool.default(false),
+
     // Local time zone of the clinics: appointment slots and dates are shown and generated in this zone.
     CLINIC_TIMEZONE: z
       .string()

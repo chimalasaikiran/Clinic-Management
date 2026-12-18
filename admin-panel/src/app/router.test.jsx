@@ -42,7 +42,7 @@ describe('routes', () => {
   })
 
   it('sends the root path to the workspace when signed in', () => {
-    expect(renderRoute(ROUTES.root).state.location.pathname).toBe(ROUTES.dashboard)
+    expect(renderRoute(ROUTES.root).state.location.pathname).toBe('/dashboard/owner')
   })
 
   it('redirects unknown paths the same way as the root path', () => {
@@ -62,6 +62,6 @@ describe('routes', () => {
     const router = renderRoute(ROUTES.complete)
 
     await user.click(await screen.findByRole('button', { name: /go to my workspace/i }))
-    expect(router.state.location.pathname).toBe(ROUTES.dashboard)
+    expect(router.state.location.pathname).toBe('/dashboard/owner')
   })
 })
