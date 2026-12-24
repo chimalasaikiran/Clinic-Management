@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -6,6 +6,7 @@ import { TextField } from '@/components/form/TextField';
 import { Screen } from '@/components/layout/Screen';
 import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
+import { ALREADY_LINKED, isoToForm, registerPath, suggestedTitle, type AbhaFlow, type AbhaProfile, type ShareDetail } from '@/features/reception/abha';
 import { localToday, useDay, yearsOld, type Gender, type Patient } from '@/features/reception/desk';
 import { ActionButton, Box, Chip, Glyph, IconTile, ProfileButton, ReceptionHeader, type GlyphName } from '@/features/reception/ui';
 import { useResource } from '@/hooks/useResource';
@@ -53,9 +54,54 @@ function SectionTitle({ icon, title, body, tag }: { icon: GlyphName; title: stri
   );
 }
 
+/** The ABHA the record is registered from: a verified one, or a profile shared at a Scan & Share counter. */
+function AbhaPanel({ profile, fromShare, loading, problem, canVerify, onVerify, onRemove }: {
+  profile: AbhaProfile | null;
+  fromShare: boolean;
+  loading: boolean;
+  problem: string | null;
+  canVerify: boolean;
+  onVerify: () => void;
+  onRemove: () => void;
+}) {
+  if (loading) return <Text className="text-[12px] leading-[17px] text-slate">Loading the ABHA…</Text>;
+  if (problem) return <Text accessibilityRole="alert" className="text-[12px] leading-4 text-danger">{problem}</Text>;
+  if (profile) {
+    return (
+      <View className="gap-1 rounded-xl bg-mint p-3">
+        <View className="flex-row items-center gap-2">
+          <Glyph name="verified" size={16} />
+          <Text className="flex-1 font-pj-bd text-[13px] leading-[18px] text-ink">{fromShare ? 'Shared at a Scan & Share counter' : 'ABHA verified with ABDM'}</Text>
+        </View>
+        <Text className="font-pj-md text-[13px] leading-[18px] text-ink">{[profile.abhaNumber, profile.abhaAddress].filter(Boolean).join(' · ')}</Text>
+        <Text className="text-[11px] leading-4 text-slate">Fields filled from the ABHA cannot be changed here.</Text>
+        {!fromShare ? (
+          <Pressable accessibilityRole="button" onPress={onRemove} hitSlop={6}>
+            <Text className="font-pj-bd text-[12px] leading-4 text-ink underline">Register without this ABHA</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+  if (!canVerify) return null;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Create or verify ABHA" onPress={onVerify} className="flex-row items-center gap-2.5 rounded-xl border border-sky-150 bg-white p-3">
+      <IconTile icon="badge" box="bg-sky-100" />
+      <View className="flex-1">
+        <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">Create or verify ABHA</Text>
+        <Text className="text-[11px] leading-4 text-slate">Fills the name, date of birth and gender from ABDM</Text>
+      </View>
+      <Glyph name="chevron-right" size={18} color={colors.slate} />
+    </Pressable>
+  );
+}
+
 export default function RegisterPatient() {
   const toast = useToast();
-  const { call } = useSession();
+  const { call, can } = useSession();
+  const params = useLocalSearchParams<{ abhaFlow?: string; share?: string }>();
+  const flowId = params.abhaFlow || undefined;
+  const shareId = flowId ? undefined : params.share || undefined;
   const signedIn = useSignedIn();
   const day = useDay();
   const [title, setTitle] = useState<(typeof TITLES)[number] | ''>('');
@@ -74,6 +120,23 @@ export default function RegisterPatient() {
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<{ field?: string; message: string } | null>(null);
 
+  const verified = useResource<AbhaFlow>(flowId ? `/v1/abha/flows/${flowId}` : null);
+  const shared = useResource<ShareDetail>(shareId ? `/v1/abdm/shares/${shareId}` : null);
+  const profile = flowId ? (verified.data?.step === 'verified' ? verified.data.profile : null) : shareId ? (shared.data?.profile ?? null) : null;
+  const sourceProblem = flowId
+    ? (verified.error?.message ?? (verified.data && verified.data.step !== 'verified' ? 'This ABHA journey is no longer open. Verify the ABHA again.' : null))
+    : shareId
+      ? (shared.error?.message ?? (shared.data && (shared.data.status !== 'held' || !shared.data.profile) ? 'This Scan & Share entry is no longer waiting to be registered.' : null))
+      : null;
+  // A field the ABHA fills is read-only (VRFY_ABHA_101); a share also fixes the mobile and PIN code it carried.
+  const locked = {
+    name: !!profile?.name,
+    birth: !!profile?.dateOfBirth,
+    gender: !!profile?.gender,
+    mobile: !!shareId && !!profile?.mobile,
+    pinCode: !!shareId && !!profile?.pinCode,
+  };
+
   const today = day.data?.today ?? localToday();
   const branches = day.data?.branches ?? [];
   const primary = signedIn?.me.staff?.branches.find((entry) => entry.primary)?.id;
@@ -83,6 +146,22 @@ export default function RegisterPatient() {
   const duplicates = useResource<Patient[]>(isMobileNumber(mobile) ? `/v1/patients/duplicates?mobile=${mobile}` : null);
   const matches = duplicates.data ?? [];
   const dateOfBirth = birthIso(birth, today);
+
+  // Fills the form once from the ABHA; what the ABHA lacks stays as the desk typed it.
+  const filledFrom = flowId ?? shareId ?? null;
+  const [filled, setFilled] = useState<string | null>(null);
+  if (profile && filledFrom && filled !== filledFrom) {
+    setFilled(filledFrom);
+    if (profile.name) setName(profile.name);
+    if (profile.gender) setGender(profile.gender);
+    if (profile.dateOfBirth) setBirth(isoToForm(profile.dateOfBirth));
+    if (profile.mobile) setMobile(profile.mobile);
+    if (profile.email) setEmail(profile.email);
+    if (profile.addressLine) setAddress(profile.addressLine);
+    if (profile.pinCode) setPinCode(profile.pinCode);
+    const suggested = suggestedTitle(profile.gender, profile.dateOfBirth, today);
+    if (suggested && !title) setTitle(suggested as (typeof TITLES)[number]);
+  }
 
   const errors = {
     title: title ? '' : 'Choose a title.',
@@ -107,7 +186,7 @@ export default function RegisterPatient() {
     }
     setSaving(true);
     try {
-      const patient = await call<Patient>('/v1/patients', {
+      const patient = await call<Patient>(registerPath({ flowId, shareId }), {
         method: 'POST',
         body: {
           title,
@@ -127,7 +206,11 @@ export default function RegisterPatient() {
       toast(`Patient record ${patient.mrn} created.`);
       router.replace(`/reception/patient/${patient.id}`);
     } catch (failure) {
-      if (failure instanceof ApiError && failure.code === 'POSSIBLE_DUPLICATE') {
+      if (failure instanceof ApiError && failure.code === 'ABHA_ALREADY_LINKED') {
+        const holder = failure.details[0]?.issue;
+        setServerError({ message: `${ALREADY_LINKED}${holder ? ` ${holder}.` : ''}` });
+        toast(ALREADY_LINKED);
+      } else if (failure instanceof ApiError && failure.code === 'POSSIBLE_DUPLICATE') {
         duplicates.reload();
         setServerError({ field: 'mobile', message: failure.message });
       } else {
@@ -156,6 +239,23 @@ export default function RegisterPatient() {
 
       <Box>
         <SectionTitle icon="badge" title="Required Identity Information" body="What the clinic needs to open a record" tag="Required *" />
+        <AbhaPanel
+          profile={profile}
+          fromShare={!!shareId}
+          loading={(!!flowId && !verified.data && !verified.error) || (!!shareId && !shared.data && !shared.error)}
+          problem={sourceProblem}
+          canVerify={!shareId && can('patients.create')}
+          onVerify={() => router.push({ pathname: '/reception/abha', params: { name: name.trim(), mobile, from: 'register' } })}
+          onRemove={() => {
+            setFilled(null);
+            router.setParams({ abhaFlow: '' });
+          }}
+        />
+        {serverError && !serverError.field && serverError.message.startsWith(ALREADY_LINKED) ? (
+          <Text accessibilityRole="alert" className="text-[12px] leading-4 text-danger">
+            {serverError.message}
+          </Text>
+        ) : null}
         <Text className="font-pj-sb text-[13px] leading-4 text-ink">Title *</Text>
         <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
           {TITLES.map((value) => (
@@ -178,6 +278,7 @@ export default function RegisterPatient() {
           placeholder="As on an ID document"
           autoCapitalize="words"
           maxLength={120}
+          editable={!locked.name}
           boxClassName={field}
           error={shown('name', 'fullName')}
         />
@@ -193,6 +294,7 @@ export default function RegisterPatient() {
           placeholder="10-digit mobile"
           keyboardType="number-pad"
           maxLength={10}
+          editable={!locked.mobile}
           boxClassName={field}
           error={matches.length && !different ? errors.mobile : shown('mobile')}
         />
@@ -230,6 +332,8 @@ export default function RegisterPatient() {
           placeholder="DD/MM/YYYY"
           keyboardType="numbers-and-punctuation"
           maxLength={10}
+          editable={!locked.birth}
+          hint={profile && !profile.dateOfBirth && profile.yearOfBirth ? `The ABHA gives only the year, ${profile.yearOfBirth}. Enter the day and month in that year.` : undefined}
           boxClassName={field}
           error={shown('birth', 'dateOfBirth')}
         />
@@ -241,9 +345,10 @@ export default function RegisterPatient() {
               key={option.value}
               accessibilityRole="radio"
               accessibilityLabel={option.label}
-              accessibilityState={{ checked: gender === option.value }}
+              accessibilityState={{ checked: gender === option.value, disabled: locked.gender }}
+              disabled={locked.gender}
               onPress={() => setGender(option.value)}
-              className={cn('flex-1 items-center rounded-xl py-3', gender === option.value ? 'bg-black' : 'bg-sky-100')}>
+              className={cn('flex-1 items-center rounded-xl py-3', gender === option.value ? 'bg-black' : 'bg-sky-100', locked.gender && gender !== option.value && 'opacity-40')}>
               <Text className={cn('font-pj-sb text-[13px] leading-[18px]', gender === option.value ? 'text-white' : 'text-ink')}>{option.label}</Text>
             </Pressable>
           ))}
@@ -256,6 +361,7 @@ export default function RegisterPatient() {
           placeholder="6 digits"
           keyboardType="number-pad"
           maxLength={6}
+          editable={!locked.pinCode}
           boxClassName={field}
           error={shown('pinCode')}
         />

@@ -26,7 +26,7 @@ import {
 } from '@/features/reception/desk';
 import { ActionButton, Chip, Glyph, Heading, IconTile, RoundButton, type GlyphName } from '@/features/reception/ui';
 import { cn } from '@/lib/cn';
-import { useSignedIn } from '@/state/SessionState';
+import { useSession, useSignedIn } from '@/state/SessionState';
 import colors from '@/theme/colors';
 
 const shortcuts: { title: string; body: string; icon: GlyphName; href: Href; dark?: boolean }[] = [
@@ -54,6 +54,7 @@ export default function ReceptionCockpit() {
   const toast = useToast();
   const now = useNow();
   const signedIn = useSignedIn();
+  const { can } = useSession();
   const day = useDay();
   const action = useAppointmentAction();
   const [filter, setFilter] = useState('all');
@@ -171,6 +172,20 @@ export default function ReceptionCockpit() {
               </Pressable>
             ))}
           </View>
+          {can('patients.create') || can('bookings.create') ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Scan & Share queue"
+              onPress={() => router.push('/reception/scan-share')}
+              className="flex-row items-center gap-3 rounded-2xl border border-sky-150/50 bg-white p-3.5 active:opacity-80">
+              <IconTile icon="qr-code-scanner" box="bg-sky-150" color={colors.ink} className="size-7" />
+              <View className="flex-1">
+                <Text className="font-pj-bd text-[14px] leading-[18px] text-ink">Scan & Share Queue</Text>
+                <Text className="font-pj-sb text-[11px] leading-4 text-slate">Patients who shared their ABHA at a counter</Text>
+              </View>
+              <Glyph name="arrow-forward" size={15} color={colors.slate} />
+            </Pressable>
+          ) : null}
 
           <View className="flex-row items-center gap-2">
             <View className="size-2.5 rounded-full bg-danger" />

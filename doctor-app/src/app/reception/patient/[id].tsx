@@ -25,6 +25,7 @@ import {
   type Patient,
   type Practitioner,
 } from '@/features/reception/desk';
+import { sourceText, when, type PatientAbha } from '@/features/reception/abha';
 import { ActionButton, Avatar, Box, Chip, Glyph, Heading, IconTile, Mono, ProfileButton, ReceptionHeader, useDial, type GlyphName } from '@/features/reception/ui';
 import { useList, useResource } from '@/hooks/useResource';
 import { errorMessage } from '@/lib/api';
@@ -34,12 +35,62 @@ import colors from '@/theme/colors';
 
 const HISTORY = 50;
 
+/** The record's ABHA as ABDM verified it, or the way to create or verify one. Unlinking stays in the admin panel. */
+function AbhaRow({ abha, error, onRetry, canAct, patientId }: { abha: PatientAbha | null; error: string | null; onRetry: () => void; canAct: boolean; patientId: string }) {
+  const current = abha?.current;
+  return (
+    <View className="gap-2 rounded-xl bg-sky-100 p-2.5">
+      <View className="flex-row items-center gap-2.5">
+        <IconTile icon="badge" box="bg-white" />
+        <View className="flex-1">
+          <Text className="font-pj-bd text-[10px] leading-[15px] text-slate">ABHA (ABDM)</Text>
+          {error ? (
+            <Pressable accessibilityRole="button" onPress={onRetry}>
+              <Text className="text-[13px] leading-[18px] text-ink">ABHA details could not be loaded. Tap to try again.</Text>
+            </Pressable>
+          ) : !abha ? (
+            <Text className="text-[13px] leading-[18px] text-slate">Loading…</Text>
+          ) : current ? (
+            <>
+              <Mono className="text-[13px] leading-[18px] text-ink">{current.abhaNumber}</Mono>
+              <Text className="text-[12px] leading-[17px] text-ink">{current.abhaAddress ?? 'No ABHA address'}</Text>
+            </>
+          ) : abha.unverifiedNumber ? (
+            <Text className="text-[13px] leading-[18px] text-ink">
+              <Mono className="text-[13px] leading-[18px] text-ink">{abha.unverifiedNumber}</Mono> typed on the record, not verified with ABDM
+            </Text>
+          ) : (
+            <Text className="text-[13px] leading-[18px] text-ink">No ABHA is linked to this record.</Text>
+          )}
+        </View>
+        {abha ? <Chip label={current ? 'Verified' : abha.unverifiedNumber ? 'Not verified' : 'Not linked'} tone={current ? 'green' : abha.unverifiedNumber ? 'amber' : 'pale'} className="self-center" /> : null}
+      </View>
+      {current ? (
+        <Text className="text-[11px] leading-4 text-slate">
+          {sourceText(current.source)} · {when(current.linkedAt)}
+          {current.linkedBy ? ` by ${current.linkedBy.fullName}` : ''}
+          {current.kycVerified === false ? ' · Not KYC verified' : ''}
+        </Text>
+      ) : null}
+      {abha && canAct ? (
+        <ActionButton
+          label={current ? 'Verify again' : abha.unverifiedNumber ? 'Verify ABHA' : 'Create or verify ABHA'}
+          icon="verified-user"
+          tone="white"
+          onPress={() => router.push({ pathname: '/reception/abha', params: { patientId } })}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 export default function PatientFile() {
   const toast = useToast();
   const dial = useDial();
   const { call, can } = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
   const record = useResource<Patient>(`/v1/patients/${id}`);
+  const abha = useResource<PatientAbha>(`/v1/abha/patients/${id}`);
   const visits = useList<Appointment>(`/v1/appointments?patientId=${id}&pageSize=${HISTORY}`, ['appointments']);
   const [walkIn, setWalkIn] = useState(false);
   const [doctorId, setDoctorId] = useState<string | null>(null);
@@ -82,7 +133,6 @@ export default function PatientFile() {
   ];
   const address = [patient.addressLine, patient.area, patient.city, patient.state, patient.pinCode].filter(Boolean).join(', ');
   const contacts: { icon: GlyphName; label: string; value: string }[] = [
-    ...(patient.abhaNumber ? [{ icon: 'badge' as const, label: 'ABHA Number', value: patient.abhaNumber }] : []),
     { icon: 'place', label: 'Address', value: address },
     ...(patient.emergencyName || patient.emergencyPhone
       ? [{ icon: 'contact-emergency' as const, label: 'Emergency Contact', value: [patient.emergencyName, patient.emergencyRelation && `(${patient.emergencyRelation})`, phone(patient.emergencyPhone)].filter(Boolean).join(' · ') }]
@@ -143,7 +193,7 @@ export default function PatientFile() {
 
       <Box>
         <View className="flex-row gap-3">
-          <Avatar initials={initialsOf(patient.fullName)} verified={!!patient.abhaNumber} className="size-14" />
+          <Avatar initials={initialsOf(patient.fullName)} verified={!!abha.data?.current} className="size-14" />
           <View className="flex-1">
             <View className="flex-row flex-wrap items-center gap-2">
               <Text className="font-pj-bd text-[20px] leading-7 text-ink">
@@ -174,6 +224,7 @@ export default function PatientFile() {
             <IconTile icon="call" box="bg-black" color="#ffffff" />
           </Pressable>
         </View>
+        <AbhaRow abha={abha.data} error={abha.error?.message ?? null} onRetry={abha.reload} canAct={active && (can('patients.create') || can('patients.edit'))} patientId={patient.id} />
         {contacts.map((item) => (
           <View key={item.label} className="flex-row items-center gap-2.5 rounded-xl bg-sky-100 p-2.5">
             <IconTile icon={item.icon} box="bg-white" />
