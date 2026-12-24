@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { IconButton } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
+import { firstAbha, useAbhaRecords } from '@/features/abha/abha';
 import { Icon } from '@/components/ui/Icon';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
@@ -48,6 +49,7 @@ function modules({ counts, latest }: RecordsOverview): Module[] {
 
 export default function MyHealth() {
   const { t } = useT();
+  const abha = firstAbha(useAbhaRecords().data);
   const toast = useToast();
   const account = useAccount();
   const overview = useResource<RecordsOverview>('/v1/patient/records/overview', ['records', 'app_access']);
@@ -99,9 +101,11 @@ export default function MyHealth() {
             <Text className="text-[12px] leading-[18px] text-[#cbd5e1]">{t('No clinic connected yet')}</Text>
           )}
         </View>
-        <Text className="border-t border-white/10 pt-2.5 text-[11px] leading-4 text-[#94a3b8]">
-          {t('National health ID (ABHA): linking is not available in the app yet.')}
-        </Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/abha')} className="border-t border-white/10 pt-2.5">
+          <Text className="text-[11px] leading-4 text-[#94a3b8]">
+            {abha ? t('National health ID (ABHA): {number}', { number: abha.abhaNumber }) : t('National health ID (ABHA): not linked. Tap to link it.')}
+          </Text>
+        </Pressable>
       </LinearGradient>
 
       {!overview.data ? (

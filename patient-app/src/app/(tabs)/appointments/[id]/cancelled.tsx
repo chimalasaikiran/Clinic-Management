@@ -86,7 +86,9 @@ function CancelledSummary({ appointment }: { appointment: Appointment }) {
         <View className="flex-1 gap-0.5">
           <Text className="font-pj-sb text-[15px] leading-5 text-ink">{t('Kept in your history')}</Text>
           <Text className="text-[13px] leading-[18px] text-slate">
-            {t('This booking stays under Cancelled in My Appointments. If you paid the clinic anything in advance, ask its reception desk about it.')}
+            {appointment.payment?.status === 'paid'
+              ? t('This booking stays under Cancelled in My Appointments. You paid online: the clinic decides on the refund, and you can follow it under Payments in your profile.')
+              : t('This booking stays under Cancelled in My Appointments. If you paid the clinic anything in advance, ask its reception desk about it.')}
           </Text>
         </View>
       </View>

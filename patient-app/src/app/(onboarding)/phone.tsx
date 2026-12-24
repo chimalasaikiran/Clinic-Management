@@ -95,7 +95,7 @@ export default function MobileNumber() {
       <View className="flex-row items-center gap-1.5 self-start rounded-full bg-sky-150 px-2.5 py-1">
         <Icon name="shield-solid" />
         <Text className="font-pj-bd text-[11px] leading-[14px] tracking-[0.27px] text-black">
-          {t('Secure ABDM Gateway')}
+          {t('Secure sign-in')}
         </Text>
       </View>
       <Text
@@ -156,7 +156,7 @@ export default function MobileNumber() {
         <View className="flex-row gap-2 border-t border-line/30 pt-3">
           <Icon name="verified-solid" />
           <Text className="flex-1 text-[13px] leading-4 text-body">
-            {t('Your number is securely linked to your official health registry (ABHA/ABDM).')}
+            {t('Your number is used to sign you in and to find your records at your clinics.')}
           </Text>
         </View>
       </View>

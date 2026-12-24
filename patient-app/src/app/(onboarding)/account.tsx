@@ -177,7 +177,7 @@ export default function CreateAccount() {
         <Icon name="shield-card" />
         <View className="flex-1 gap-0.5">
           <Text className="font-pj-bd text-[13px] leading-4 tracking-[0.26px] text-ink">
-            {t('ABDM & ISO 27001 Certified')}
+            {t('Your data stays private')}
           </Text>
           <Text className="text-[13px] leading-[21px] text-body">
             {t('Your health data is protected with 256-bit encryption and never shared without your consent.')}

@@ -29,6 +29,7 @@ const TARGETS: Record<string, { href: (id: string) => Href; label: string; icon:
   prescription: { href: (id) => `/health/prescriptions/${id}`, label: 'View Prescription', icon: 'module-prescriptions' },
   order: { href: (id) => `/health/orders/${id}`, label: 'View Result', icon: 'module-lab' },
   care_plan: { href: (id) => `/health/care-plans/${id}`, label: 'View Care Plan', icon: 'module-careplans' },
+  online_payment: { href: (id) => `/payments/${id}`, label: 'View Payment', icon: 'verified-user' },
   support_ticket: { href: (id) => `/profile/help/ticket/${id}`, label: 'View Request', icon: 'help-circle' },
 };
 const targetOf = (item: Notice) => (item.entityType && item.entityId ? TARGETS[item.entityType] : undefined);
@@ -50,7 +51,7 @@ export default function Notifications() {
   const toast = useToast();
   const { call } = useSession();
   const [filter, setFilter] = useState<Filter>('all');
-  const notices = useList<Notice>('/v1/patient/notifications?pageSize=50', ['notifications', 'records', 'requests', 'app_access']);
+  const notices = useList<Notice>('/v1/patient/notifications?pageSize=50', ['notifications', 'records', 'requests', 'app_access', 'payments']);
   const items = notices.data?.data ?? [];
   const unread = notices.data?.meta.unread ?? 0;
   const visible = filter === 'unread' ? items.filter((item) => !item.readAt) : items;

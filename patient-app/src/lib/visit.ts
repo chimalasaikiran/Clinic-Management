@@ -20,7 +20,8 @@ export function relativeDay(iso: string, today = clinicToday()): string {
   return days > 0 ? tr('In {count} days', { count: days }) : tr('{count} days ago', { count: -days });
 }
 
-export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+export const rupees = (amount: number) =>
+  `₹${amount.toLocaleString('en-IN', Number.isInteger(amount) ? undefined : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** What the patient was quoted when they booked; visits the desk booked have no quoted fee. */
 export const feeText = (fee: number | null) => (fee === null ? 'Confirm at the clinic' : rupees(fee));
@@ -42,6 +43,11 @@ export const STATUS_TEXT: Record<AppointmentStatus, string> = {
   cancelled: 'Cancelled',
   no_show: 'Missed',
 };
+
+/** Booked in the app and not paid yet: the clinic is only holding the time. */
+export const awaitsPayment = ({ status, payment }: Appointment) => status === 'pending' && !!payment && payment.status !== 'paid';
+
+export const statusText = (appointment: Appointment) => (awaitsPayment(appointment) ? tr('Waiting for your payment') : STATUS_TEXT[appointment.status]);
 
 export const statusTone = (status: AppointmentStatus) =>
   status === 'cancelled' || status === 'no_show' ? ('red' as const) : status === 'pending' ? ('amber' as const) : status === 'completed' ? ('mint' as const) : ('sky' as const);

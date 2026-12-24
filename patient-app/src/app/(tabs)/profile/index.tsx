@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { AppHeader, IconButton } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
+import { firstAbha, useAbhaRecords } from '@/features/abha/abha';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { Sheet } from '@/components/ui/Sheet';
@@ -29,6 +30,7 @@ const genders = { female: 'F', male: 'M', other: 'Other' } as const;
 
 export default function ProfileHome() {
   const { t } = useT();
+  const abha = firstAbha(useAbhaRecords().data);
   const toast = useToast();
   const account = useAccount();
   const { call, updateAccount } = useSession();
@@ -98,7 +100,7 @@ export default function ProfileHome() {
         </View>
         <View className="gap-2 border-t border-line/30 pt-3">
           {[
-            ['ABHA ID', 'Not linked'],
+            [t('ABHA ID'), abha ? abha.abhaNumber : t('Not linked')],
             ['Mobile', `+91 ${formatMobile(account?.mobile ?? '')}`],
             ['Email', account?.email ?? 'Not added'],
           ].map(([label, value]) => (
@@ -140,6 +142,7 @@ export default function ProfileHome() {
           caption={address || 'Not added'}
           onPress={edit}
         />
+        <MenuRow icon="abha-link" title={t('ABHA (Health ID)')} caption={abha ? abha.abhaNumber : t('Not linked')} onPress={() => router.push('/abha')} />
       </View>
 
       <View>
@@ -196,7 +199,8 @@ export default function ProfileHome() {
 
       <Text className={kicker}>{t('ACCOUNT & HEALTH LOCKER')}</Text>
       <View className={group}>
-        <MenuRow first icon="bell" title={t('Notification Preferences')} caption={t('Push, WhatsApp, SMS matrix')} onPress={() => router.push('/profile/notification-preferences')} />
+        <MenuRow first icon="verified-user" title={t('Payments')} caption={t('Online payments, receipts and refunds')} onPress={() => router.push('/payments')} />
+        <MenuRow icon="bell" title={t('Notification Preferences')} caption={t('Push, WhatsApp, SMS matrix')} onPress={() => router.push('/profile/notification-preferences')} />
         <MenuRow icon="translate" title={t('Language Preferences')} caption={t('{language} selected', { language: languageName ?? '' })} onPress={() => setPickingLanguage(true)} />
         <MenuRow icon="shield-check" title={t('Privacy & Consent Locker')} caption={t('Sign-in and consent settings')} onPress={() => router.push('/security')} />
         <MenuRow icon="fingerprint" title={t('Security & Biometrics')} caption={t('Signed-in devices')} onPress={() => router.push('/security')} />

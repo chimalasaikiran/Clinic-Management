@@ -68,6 +68,32 @@ the console (for iPhone, upload the APNs key), remove the line above, and remove
 Cloud `preview` and `production` builds contain the code, so give EAS `EXPO_PUBLIC_API_URL` (the https API address) for
 them. Neither app has a web version.
 
+## Online payments (Razorpay)
+
+When a clinic has connected Razorpay in the admin panel, Review & Pay offers **Pay online now** beside paying at the clinic.
+Everything secret stays on the API: the app receives only the public key ID and the order it should open.
+
+- **Native checkout needs a new build.** `react-native-razorpay` is a native package. Expo Go does not contain it, so
+  there the app shows Razorpay's web checkout inside the app instead (`src/features/payments/WebCheckout.tsx`).
+- **The app never decides that a payment succeeded.** After the checkout closes for any reason, it asks the API, which
+  checks the signature and Razorpay's own record. If the app is closed or offline, the API finds out from the webhook
+  or its own check, and the payment screen shows the result when it is opened again.
+- **Screens:** `src/app/payments/index.tsx` (history), `src/app/payments/[id].tsx` (paying, status, receipt, refunds).
+  The logic is in `src/features/payments`.
+
+To test, connect Razorpay **test** keys to a separate test clinic (see "Online payments" in `../backend/README.md`),
+then try these on each platform. None of them moves money.
+
+| Case | How |
+| --- | --- |
+| Success | UPI ID `success@razorpay`, or a Razorpay test card |
+| Failure, then retry | UPI ID `failure@razorpay`, then pay again from the same screen |
+| Cancelled | Close the checkout; the payment screen offers to pay again until the time is released |
+| App closed during checkout | Force-stop the app after paying, then reopen it: Home links to the payment |
+| No network | Turn on airplane mode after paying; the screen updates once the network returns |
+| Duplicate attempts | Press Pay twice, and try to book the same visit again |
+| Refund | Refund part, then the rest, in the admin panel; both appear on the receipt |
+
 ## Trying the flows
 
 - **Verification code:** Firebase sends it by SMS. A "phone number for testing" added in the Firebase console takes

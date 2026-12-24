@@ -6,6 +6,7 @@ import { TextField } from '@/components/form/TextField';
 import { AppHeader, goBack } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
+import { firstAbha, useAbhaRecords } from '@/features/abha/abha';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
@@ -51,6 +52,7 @@ function draftOf(account: Account | null): Draft {
 
 export default function EditProfile() {
   const { t } = useT();
+  const abha = firstAbha(useAbhaRecords().data);
   const toast = useToast();
   const account = useAccount();
   const { call, updateAccount } = useSession();
@@ -163,11 +165,13 @@ export default function EditProfile() {
             <Text className="font-pj-bd text-[11px] leading-4 text-slate">
               {t('NATIONAL HEALTH ID (ABHA)')}
             </Text>
-            <Text className="font-pj-bd text-[16px] leading-6 text-ink">{t('Not linked')}</Text>
+            <Text className="font-pj-bd text-[16px] leading-6 text-ink">{abha ? abha.abhaNumber : t('Not linked')}</Text>
+            {abha?.abhaAddress ? <Text className="text-[12px] leading-[18px] text-slate">{abha.abhaAddress}</Text> : null}
           </View>
+          <Button label={abha ? t('Manage') : t('Link ABHA')} variant="outline" size="sm" onPress={() => router.push('/abha')} />
         </View>
         <Text className="text-[12px] leading-[18px] text-slate">
-          {t('ABHA linking is not available yet.')}
+          {t('Verified with ABDM by OTP. Name and date of birth on your ABHA are not changed here.')}
         </Text>
       </View>
 

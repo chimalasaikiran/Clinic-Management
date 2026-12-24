@@ -87,3 +87,9 @@ export function dateTime(timestamp: string): string {
   const clock = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   return `${date.getDate()} ${shortMonths[date.getMonth()]} ${date.getFullYear()}, ${clock}`;
 }
+
+/** A server timestamp as "26 Oct 2026" in the phone's time zone. */
+export function shortDate(timestamp: string): string {
+  const date = new Date(timestamp);
+  return `${date.getDate()} ${tr(shortMonths[date.getMonth()])} ${date.getFullYear()}`;
+}

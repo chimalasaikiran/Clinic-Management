@@ -54,6 +54,9 @@ export type ClinicService = {
   department: string;
   fee: number;
   gstRate: number;
+  tax: number;
+  /** What online payment charges: the fee with GST. */
+  total: number;
   slotMinutes: number;
 };
 
@@ -63,6 +66,7 @@ export type ClinicDetail = Clinic & {
   services: ClinicService[];
   hours: { weekday: number; start: string; end: string }[];
   closures: { date: string; kind: string; reason: string }[];
+  onlinePayment: boolean;
   /** Whose record a booking at this clinic would go on. */
   booking:
     | { status: 'linked' | 'new_record'; patientName: string }
@@ -79,7 +83,7 @@ export type AppointmentEvent = {
   id: string;
   action: string;
   status: AppointmentStatus;
-  by: 'you' | 'clinic';
+  by: 'you' | 'clinic' | 'system';
   from: { date: string; time: string } | null;
   to: { date: string; time: string } | null;
   at: string;
@@ -103,11 +107,57 @@ export type Appointment = {
   queueToken: string | null;
   cancelReason: string | null;
   bookedInApp: boolean;
+  /** Only for visits this account chose to pay online. */
+  payment: { id: string; status: PaymentStatus; amount: number; refundedAmount: number; refundState: RefundState; expiresAt: string } | null;
   canCancel: boolean;
   canReschedule: boolean;
   /** Sent with a single appointment, not with lists. */
   events?: AppointmentEvent[];
 };
+
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled';
+export type RefundState = 'none' | 'partial' | 'full';
+
+export type Payment = {
+  id: string;
+  reference: string;
+  status: PaymentStatus;
+  test: boolean;
+  amount: number;
+  tax: number;
+  currency: string;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  method: string | null;
+  methodDetail: string | null;
+  error: string | null;
+  expiresAt: string;
+  paidAt: string | null;
+  createdAt: string;
+  receiptNumber: string | null;
+  refundedAmount: number;
+  refundState: RefundState;
+  refunds: { amount: number; status: 'pending' | 'processed' | 'failed'; razorpayRefundId: string | null; requestedAt: string; completedAt: string | null }[];
+  clinicName: string;
+  branch: { name: string; addressLine1: string | null; city: string; phone: string | null };
+  patientName: string;
+  mrn: string;
+  appointment: { id: string; reference: string; status: AppointmentStatus; date: string; time: string; serviceName: string | null; practitionerName: string };
+};
+
+/** What Razorpay's checkout needs. The amount is in paise; the key ID is public. */
+export type Checkout = {
+  keyId: string;
+  orderId: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  prefill: { name: string; email: string | null; contact: string | null };
+};
+
+/** Sent with a single payment. `checkout` is null once it can no longer be paid. */
+export type PaymentDetail = Payment & { processing: boolean; checkout: Checkout | null };
 
 export type Notice = {
   id: string;

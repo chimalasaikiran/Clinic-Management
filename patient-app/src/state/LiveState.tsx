@@ -7,7 +7,7 @@ import { createEventParser } from '@/lib/sse';
 
 import { useSession } from './SessionState';
 
-export type LiveTopic = 'appointments' | 'notifications' | 'records' | 'requests' | 'app_access';
+export type LiveTopic = 'appointments' | 'notifications' | 'records' | 'requests' | 'app_access' | 'payments';
 
 type Subscribe = (topics: readonly LiveTopic[], notify: () => void) => () => void;
 

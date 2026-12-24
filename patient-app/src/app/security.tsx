@@ -6,6 +6,7 @@ import { Select } from '@/components/form/Select';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
+import { firstAbha, useAbhaRecords } from '@/features/abha/abha';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
@@ -24,6 +25,7 @@ const kicker = 'font-pj-bd text-[11px] leading-4 tracking-[0.5px] text-slate';
 
 export default function SecurityAndLogin() {
   const { t } = useT();
+  const abha = firstAbha(useAbhaRecords().data);
   const toast = useToast();
   const { session, call } = useSession();
   const [devices, setDevices] = useState<DeviceSession[] | null>(null);
@@ -87,8 +89,7 @@ export default function SecurityAndLogin() {
       </Text>
       <View className="flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-line/40 bg-white p-3">
         <Text className="text-[12px] leading-[18px] text-slate">
-          <Text className="font-pj-bd text-[12px] text-ink">{account.fullName}</Text> · ABHA: Not
-          linked
+          <Text className="font-pj-bd text-[12px] text-ink">{account.fullName}</Text> · ABHA: {abha ? abha.abhaNumber : t('Not linked')}
         </Text>
       </View>
 
@@ -136,9 +137,10 @@ export default function SecurityAndLogin() {
         <Text className={kicker}>{t('LINKED IDENTITY & ABHA')}</Text>
         <View className="flex-row items-center gap-3 rounded-xl bg-sky-100 p-3">
           <View className="flex-1">
-            <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">{t('ABHA not linked')}</Text>
-            <Text className="text-[12px] leading-[18px] text-slate">{t('ABHA linking is not available yet')}</Text>
+            <Text className="font-pj-bd text-[13px] leading-[18px] text-ink">{abha ? abha.abhaNumber : t('ABHA not linked')}</Text>
+            <Text className="text-[12px] leading-[18px] text-slate">{abha ? (abha.abhaAddress ?? t('Verified with ABDM by OTP')) : t('Verify the ABHA you already have with an OTP')}</Text>
           </View>
+          <Button label={abha ? t('Manage') : t('Link ABHA')} variant="soft" size="sm" onPress={() => router.push('/abha')} />
         </View>
         {account.email ? (
           <View className="flex-row items-center gap-3 rounded-xl bg-sky-100 p-3">

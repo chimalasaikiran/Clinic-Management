@@ -10,7 +10,7 @@ import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
 import { AppointmentGate } from '@/features/appointments/AppointmentGate';
 import { dayMonth, parseDay, weekday } from '@/lib/dates';
-import { addressText, clock, doctorLine, feeText } from '@/lib/visit';
+import { addressText, clock, doctorLine, feeText, rupees } from '@/lib/visit';
 import type { Appointment } from '@/types';
 import { useT } from '@/i18n';
 import { Rich } from '@/components/ui/Rich';
@@ -29,6 +29,7 @@ export default function AppointmentConfirmed() {
 function Confirmed({ appointment }: { appointment: Appointment }) {
   const { t } = useT();
   const toast = useToast();
+  const { payment } = appointment;
   const copy = async () => {
     await Clipboard.setStringAsync(appointment.reference);
     toast('Booking reference copied.');
@@ -107,7 +108,14 @@ function Confirmed({ appointment }: { appointment: Appointment }) {
           </View>
           <View className="border-t-2 border-dashed border-teal-200/80 pt-3">
             <Text className="text-[10px] leading-4 text-slate">
-              <Rich text={t('CONSULTATION FEE: **{fee}** (pay at the clinic)', { fee: feeText(appointment.fee) })} boldClassName="font-pj-bd text-[13px] text-heading" />
+              <Rich
+                text={
+                  payment?.status === 'paid'
+                    ? t('PAID ONLINE: **{fee}**', { fee: rupees(payment.amount) })
+                    : t('CONSULTATION FEE: **{fee}** (pay at the clinic)', { fee: feeText(appointment.fee) })
+                }
+                boldClassName="font-pj-bd text-[13px] text-heading"
+              />
             </Text>
           </View>
         </View>
@@ -126,6 +134,9 @@ function Confirmed({ appointment }: { appointment: Appointment }) {
             router.push(`/appointments/${appointment.id}`);
           }}
         />
+        {payment?.status === 'paid' ? (
+          <Button label={t('View receipt')} variant="outline" onPress={() => router.push(`/payments/${payment.id}`)} />
+        ) : null}
         <Button
           label={t('Back to Home Dashboard')}
           variant="outline"

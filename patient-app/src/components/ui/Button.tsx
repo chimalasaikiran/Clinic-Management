@@ -44,6 +44,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!inactive, busy: loading }}
       disabled={inactive}
       {...props}

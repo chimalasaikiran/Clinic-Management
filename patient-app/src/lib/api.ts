@@ -63,6 +63,10 @@ export async function apiRequest<T>(path: string, { method = 'GET', body, token,
   } | null;
   if (!response.ok || !payload) {
     const error = payload?.error;
+    // The server has no such address: it runs an older version than this app.
+    if (response.status === 404 && error?.message.startsWith(`Cannot ${method} `)) {
+      throw new ApiError(404, 'NOT_AVAILABLE', 'This feature is not available on the clinic service yet. Please try again later.');
+    }
     throw new ApiError(response.status, error?.code ?? 'UNKNOWN', error?.message ?? 'Something went wrong. Please try again.', error?.details);
   }
   return (meta ? { data: payload.data, meta: payload.meta ?? {} } : payload.data) as T;

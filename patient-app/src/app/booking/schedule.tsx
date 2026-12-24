@@ -14,6 +14,7 @@ import { Calendar } from '@/features/booking/Calendar';
 import { MissingDetails } from '@/features/booking/MissingDetails';
 import { QuickDates } from '@/features/booking/QuickDates';
 import { SlotPicker } from '@/features/booking/SlotPicker';
+import { PaymentChoice, type PayWith } from '@/features/payments/PaymentChoice';
 import { useResource } from '@/hooks/useResource';
 import { ApiError, errorMessage } from '@/lib/api';
 import { dayMonth, fullDay, weekday } from '@/lib/dates';
@@ -30,7 +31,8 @@ export default function SelectDateTime() {
   const [reviewing, setReviewing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
-  const [failure, setFailure] = useState<{ code: string; message: string } | null>(null);
+  const [failure, setFailure] = useState<{ code: string; message: string; paymentId?: string } | null>(null);
+  const [payWith, setPayWith] = useState<PayWith>('clinic');
   const clinic = useResource<ClinicDetail>(branchId ? `/v1/patient/clinics/${branchId}` : null, ['app_access']);
   const slots = useResource<Slots>(
     branchId && serviceId ? `/v1/patient/clinics/${branchId}/slots?serviceId=${serviceId}&from=${date}&days=1` : null,
@@ -64,6 +66,8 @@ export default function SelectDateTime() {
   const chosen = time && open ? time : null;
   const summary = chosen ? `${weekday(date)}, ${dayMonth(date)} at ${clock(chosen)}` : 'Choose a time slot';
   const record = place.booking;
+  const canPayOnline = place.onlinePayment && service.total >= 1;
+  const online = canPayOnline && payWith === 'online';
 
   const confirm = async () => {
     if (!chosen) return;
@@ -72,12 +76,15 @@ export default function SelectDateTime() {
     try {
       const created = await call<Appointment>('/v1/patient/appointments', {
         method: 'POST',
-        body: { branchId, serviceId, date, time: chosen, reason: reason.trim() || null },
+        body: { branchId, serviceId, date, time: chosen, reason: reason.trim() || null, payment: online ? 'online' : 'clinic' },
       });
       setReviewing(false);
-      router.replace({ pathname: '/booking/confirmed', params: { id: created.id } });
+      if (online && created.payment) router.replace({ pathname: '/payments/[id]', params: { id: created.payment.id, pay: '1' } });
+      else router.replace({ pathname: '/booking/confirmed', params: { id: created.id } });
     } catch (error) {
-      setFailure({ code: error instanceof ApiError ? error.code : 'UNKNOWN', message: errorMessage(error) });
+      // An earlier booking of this service still waits for its payment: offer that one instead of a second.
+      const paymentId = error instanceof ApiError && error.code === 'PAYMENT_IN_PROGRESS' ? error.field('paymentId') : undefined;
+      setFailure({ code: error instanceof ApiError ? error.code : 'UNKNOWN', message: paymentId ? (error as ApiError).message : errorMessage(error), paymentId });
       // The time may have just been taken, so show what is open now.
       slots.reload();
       clinic.reload();
@@ -107,7 +114,7 @@ export default function SelectDateTime() {
             <View>
               <Text className="text-[11px] leading-[17px] text-slate">{t('Total Amount')}</Text>
               <Text className="font-pj-bd text-[18px] leading-5 text-ink">{fee}</Text>
-              <Text className="text-[10px] leading-[15px] text-slate">{t('Pay at the clinic')}</Text>
+              <Text className="text-[10px] leading-[15px] text-slate">{canPayOnline ? t('Pay online or at the clinic') : t('Pay at the clinic')}</Text>
             </View>
             <Button
               label={t('Continue to Review')}
@@ -183,7 +190,9 @@ export default function SelectDateTime() {
             ['Clinic', `${place.clinicName}, ${place.name}`],
             ['Service', service.name],
             ['When', chosen ? `${fullDay(date)} · ${clock(chosen)}` : 'That time is no longer open'],
-            ['Consultation fee', t('{fee}{gst}, paid at the clinic', { fee, gst: service.gstRate > 0 ? ` ${t('+ {rate}% GST', { rate: service.gstRate })}` : '' })],
+            online
+              ? ['To pay now', service.tax > 0 ? `${rupees(service.total)} (${t('includes {tax} GST', { tax: rupees(service.tax) })})` : rupees(service.total)]
+              : ['Consultation fee', t('{fee}{gst}, paid at the clinic', { fee, gst: service.gstRate > 0 ? ` ${t('+ {rate}% GST', { rate: service.gstRate })}` : '' })],
             ...(record.status === 'linked' || record.status === 'new_record' ? [['Patient', record.patientName]] : []),
           ].map(([name, value]) => (
             <View key={name} className="flex-row justify-between gap-4 border-b border-line/30 pb-2">
@@ -208,6 +217,7 @@ export default function SelectDateTime() {
               inputClassName="min-h-[56px] text-[13px]"
             />
           )}
+          {canPayOnline && (record.status === 'linked' || record.status === 'new_record') ? <PaymentChoice value={payWith} onChange={setPayWith} /> : null}
         </View>
 
         {record.status === 'profile_incomplete' ? (
@@ -226,7 +236,17 @@ export default function SelectDateTime() {
                 {failure.message}
               </Text>
             ) : null}
-            <Button label={t('Confirm Appointment')} loading={confirming} disabled={!chosen} onPress={confirm} />
+            {failure?.paymentId ? (
+              <Button
+                label={t('Finish that payment')}
+                variant="outline"
+                onPress={() => {
+                  setReviewing(false);
+                  router.push(`/payments/${failure.paymentId}`);
+                }}
+              />
+            ) : null}
+            <Button label={online ? t('Pay {amount} and confirm', { amount: rupees(service.total) }) : t('Confirm Appointment')} loading={confirming} disabled={!chosen} onPress={confirm} />
           </View>
         )}
       </Sheet>

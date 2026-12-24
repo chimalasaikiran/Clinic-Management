@@ -44,8 +44,8 @@ export const faqs = [
     topics: 'otp login code sms',
   },
   {
-    question: 'Is ABHA (national health ID) linking available?',
-    answer: 'Not yet. Your records are kept by each clinic you are connected to, and only you and that clinic can see them in the app.',
+    question: 'How do I link my ABHA (national health ID)?',
+    answer: 'Open Profile, then ABHA (Health ID), and verify the ABHA you already have with an OTP. It is linked to your record at that clinic. To create a new ABHA, ask the clinic desk: it needs your Aadhaar.',
     topics: 'abdm abha privacy data',
   },
 ];

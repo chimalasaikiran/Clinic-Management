@@ -6,7 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
 import { fullDay } from '@/lib/dates';
-import { addressText, clock, doctorLine, isUpcoming, relativeDay, STATUS_TEXT, statusTone } from '@/lib/visit';
+import { addressText, clock, doctorLine, isUpcoming, relativeDay, statusText, statusTone } from '@/lib/visit';
 import type { Appointment } from '@/types';
 import { useT } from '@/i18n';
 
@@ -60,7 +60,7 @@ export function NextVisitCard({ appointment, onMore }: { appointment: Appointmen
           <View className="flex-1">
             <Text className={label}>{t('BOOKING REFERENCE')}</Text>
             <Text className="pt-1 font-pj-sb text-[14px] leading-5 text-ink">#{appointment.reference}</Text>
-            <Text className="text-[11px] leading-[17px] text-[#668b83]">{STATUS_TEXT[appointment.status]}</Text>
+            <Text className="text-[11px] leading-[17px] text-[#668b83]">{statusText(appointment)}</Text>
           </View>
         </View>
         <View className="flex-row gap-2 border-t border-line/20 pt-2">
@@ -114,7 +114,7 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
   return (
     <View className="gap-2.5 rounded-2xl border border-line/40 bg-white p-4">
       <View className="flex-row items-center justify-between gap-2 border-b border-line/20 pb-2.5">
-        <Pill label={STATUS_TEXT[appointment.status]} tone={statusTone(appointment.status)} />
+        <Pill label={statusText(appointment)} tone={statusTone(appointment.status)} />
         {upcoming ? <Pill label={relativeDay(appointment.date)} tone="sky" /> : null}
       </View>
       <View>

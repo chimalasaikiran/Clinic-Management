@@ -28,9 +28,9 @@ const permissions: Permission[] = [
   {
     id: 'abha',
     icon: 'permission-shield',
-    title: 'ABHA Health Records Sync',
+    title: 'ABHA Linking',
     description:
-      'ABHA linking is not available yet. Switch this on to record that you want it when it is.',
+      'Link your ABHA (national health ID) to your clinic records. You verify it yourself from Profile, with an OTP from ABDM.',
     recommended: true,
   },
   {

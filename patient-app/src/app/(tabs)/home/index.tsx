@@ -10,9 +10,10 @@ import { Text } from '@/components/ui/Text';
 import { ServiceTile } from '@/features/home/ServiceTile';
 import { useList, useResource } from '@/hooks/useResource';
 import { fullDay } from '@/lib/dates';
-import { clock, doctorLine, relativeDay, STATUS_TEXT } from '@/lib/visit';
+import { clock, doctorLine, relativeDay, rupees, statusText } from '@/lib/visit';
 import { useAccount } from '@/state/SessionState';
-import type { Appointment, ClinicLink, Notice } from '@/types';
+import { awaitingPayment } from '@/features/payments/paymentView';
+import type { Appointment, ClinicLink, Notice, Payment } from '@/types';
 import { useT } from '@/i18n';
 
 const sectionTitle = 'font-pj-bd text-[18px] leading-6 tracking-[-0.18px] text-ink';
@@ -25,6 +26,9 @@ export default function Home() {
   const links = useResource<ClinicLink[]>('/v1/patient/links', ['app_access']);
   const upcoming = useList<Appointment>('/v1/patient/appointments?scope=upcoming&pageSize=1', ['appointments', 'app_access']);
   const notices = useList<Notice>('/v1/patient/notifications?pageSize=1', ['notifications', 'app_access']);
+  // Also how a payment is found again after the app was closed during checkout.
+  const payments = useList<Payment>('/v1/patient/payments?pageSize=1', ['payments']);
+  const unpaid = payments.data?.data.find((payment) => awaitingPayment(payment));
   const next = upcoming.data?.data[0];
   const count = upcoming.data?.meta.total ?? 0;
   const unread = notices.data?.meta.unread ?? 0;
@@ -59,6 +63,20 @@ export default function Home() {
           </Pressable>
         </View>
       }>
+      {unpaid ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(`/payments/${unpaid.id}`)}
+          className="flex-row items-center gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4 active:opacity-80">
+          <View className="flex-1 gap-0.5">
+            <Text className="font-pj-bd text-[14px] leading-5 text-[#92400e]">{t('Finish your booking')}</Text>
+            <Text className="text-[12px] leading-[18px] text-[#92400e]">
+              {t('{amount} is still to be paid. Your time is held for a few minutes.', { amount: rupees(unpaid.amount) })}
+            </Text>
+          </View>
+          <Icon name="chevron-right-ink" />
+        </Pressable>
+      ) : null}
       <LinearGradient
         colors={['#e6f3f1', '#f1f8f6']}
         style={{ borderRadius: 16, borderWidth: 1, borderColor: '#b7ded5', padding: 16, gap: 12 }}>
@@ -138,7 +156,7 @@ export default function Home() {
                 </Text>
               </View>
               <View className="shrink rounded-full bg-[#eaf2ea] px-3 py-1">
-                <Text className="font-pj-sb text-[11px] leading-4 text-[#26634d]">{STATUS_TEXT[next.status]}</Text>
+                <Text className="font-pj-sb text-[11px] leading-4 text-[#26634d]">{statusText(next)}</Text>
               </View>
             </View>
             <View className="my-3.5 h-px bg-[#e4e0e8]" />

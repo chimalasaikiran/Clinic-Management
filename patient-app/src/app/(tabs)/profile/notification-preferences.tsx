@@ -44,7 +44,7 @@ const categories: { title: string; items: Preference[] }[] = [
       { id: 'reports', title: 'New Lab Reports & Scans', body: 'Alert when certified by Dr. Siddharth Verma', channels: ['Push', 'WhatsApp PDF'] },
       { id: 'prescriptions', title: 'Prescription Updates & Refills', body: 'Dosage adjustments and automated refill countdowns' },
       { id: 'carePlans', title: 'Care Plan Milestones & Follow-ups', body: 'Cardiovascular telemetry & protocol review reminders' },
-      { id: 'signed', title: 'Cryptographic Document Signed', body: 'ABDM electronic certificate stamped by clinic registry' },
+      { id: 'signed', title: 'Document Signed', body: 'When your doctor signs a consultation note or report' },
     ],
   },
   {
@@ -193,7 +193,7 @@ export default function NotificationPreferences() {
             />
           </View>
           <Text className="text-center text-[11px] leading-4 text-[#566b74]">
-            {changed ? 'You have unsaved changes' : 'All preferences synchronized with ABDM gateway'}
+            {changed ? 'You have unsaved changes' : 'All preferences saved'}
           </Text>
         </View>
       }
@@ -204,7 +204,7 @@ export default function NotificationPreferences() {
           <Pill label={t('DISHA V2')} tone="plain" />
         </View>
         <Text className={recordMeta}>
-          {t('Critical clinical alerts (prescribed medication recalls, emergency reschedule notices, and statutory ABHA cryptographic authorizations) are mandatory and sent via verified SMS/WhatsApp for patient safety.')}
+          {t('Critical clinical alerts (prescribed medication recalls and emergency reschedule notices) are mandatory and sent via verified SMS/WhatsApp for patient safety.')}
         </Text>
       </View>
 

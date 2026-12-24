@@ -13,7 +13,7 @@ import { AppointmentGate } from '@/features/appointments/AppointmentGate';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullDay } from '@/lib/dates';
-import { addressText, clock, feeText } from '@/lib/visit';
+import { addressText, clock, feeText, rupees } from '@/lib/visit';
 import { useSession } from '@/state/SessionState';
 import type { Appointment } from '@/types';
 import { useT } from '@/i18n';
@@ -114,8 +114,13 @@ function CancelForm({ appointment }: { appointment: Appointment }) {
         </View>
         <View className="flex-row justify-between gap-3 rounded-xl border border-[#a8cec6]/40 bg-mint/30 p-2.5">
           <Text className={label}>{t('Consultation Fee')}</Text>
-          <Text className="font-pj-sb text-[14px] leading-5 text-black">{feeText(appointment.fee)}</Text>
+          <Text className="font-pj-sb text-[14px] leading-5 text-black">{appointment.payment ? rupees(appointment.payment.amount) : feeText(appointment.fee)}</Text>
         </View>
+        {appointment.payment?.status === 'paid' ? (
+          <Text className="text-[12px] leading-[18px] text-slate">
+            {t('You paid online. Cancelling does not refund you automatically: the clinic decides on the refund and you see it under Payments.')}
+          </Text>
+        ) : null}
       </View>
 
       {appointment.canReschedule ? (

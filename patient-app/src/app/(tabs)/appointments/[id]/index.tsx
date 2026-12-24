@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
 import { AppointmentGate } from '@/features/appointments/AppointmentGate';
 import { dateTime, dayMonth, longWeekday, parseDay } from '@/lib/dates';
-import { addressText, clock, directionsUrl, doctorLine, feeText, isUpcoming, relativeDay, STATUS_TEXT } from '@/lib/visit';
+import { addressText, clock, directionsUrl, doctorLine, feeText, isUpcoming, relativeDay, rupees, STATUS_TEXT, statusText, awaitsPayment } from '@/lib/visit';
 import { formatMobile } from '@/lib/validation';
 import { useAccount } from '@/state/SessionState';
 import type { Appointment, AppointmentEvent } from '@/types';
@@ -33,10 +33,24 @@ const ACTIONS: Record<string, string> = {
   complete: 'Visit completed',
   cancel: 'Cancelled',
   noShow: 'Marked as missed',
+  held: 'Time held for payment',
+  paid_online: 'Paid online and confirmed',
+  payment_expired: 'Released: not paid in time',
+  order_failed: 'Released: payment could not start',
+  cancelled: 'Cancelled before paying',
+};
+
+const PAYMENT_LINE = {
+  paid: 'Paid online.',
+  pending: 'Online payment is not finished yet.',
+  failed: 'Online payment failed.',
+  cancelled: 'Not paid.',
 };
 
 const historyLine = (event: AppointmentEvent) =>
-  tr('{action} by {who}', { action: tr(ACTIONS[event.action] ?? STATUS_TEXT[event.status]), who: tr(event.by === 'you' ? 'you' : 'the clinic') });
+  event.by === 'system'
+    ? tr(ACTIONS[event.action] ?? STATUS_TEXT[event.status])
+    : tr('{action} by {who}', { action: tr(ACTIONS[event.action] ?? STATUS_TEXT[event.status]), who: tr(event.by === 'you' ? 'you' : 'the clinic') });
 
 export default function AppointmentDetails() {
   const { t } = useT();
@@ -47,7 +61,7 @@ function Details({ appointment }: { appointment: Appointment }) {
   const { t } = useT();
   const toast = useToast();
   const account = useAccount();
-  const { branch, practitioner } = appointment;
+  const { branch, practitioner, payment } = appointment;
   const upcoming = isUpcoming(appointment);
   const summary = `${appointment.clinicName}, ${longWeekday(appointment.date)} ${dayMonth(appointment.date)} at ${clock(appointment.time)}`;
   const openLink = (url: string) => Linking.openURL(url).catch(() => toast('This device cannot open that link.'));
@@ -77,7 +91,7 @@ function Details({ appointment }: { appointment: Appointment }) {
           <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.4)', '#ffffff']} style={StyleSheet.absoluteFill} />
           <View className="flex-row items-center gap-1.5 self-start rounded-full border border-line/30 bg-white/90 px-2.5 py-1">
             <View className="size-2 rounded-full bg-black" />
-            <Text className="font-pj-bd text-[11px] leading-[17px] text-ink">{STATUS_TEXT[appointment.status].toUpperCase()}</Text>
+            <Text className="font-pj-bd text-[11px] leading-[17px] text-ink">{statusText(appointment).toUpperCase()}</Text>
           </View>
           <View className="flex-row items-center gap-1.5">
             <Icon name="clinic-building" />
@@ -180,10 +194,21 @@ function Details({ appointment }: { appointment: Appointment }) {
         </View>
         <View className="rounded-xl border border-line/30 bg-sky-100/40 p-3.5">
           <Text className={caption}>{t('CONSULTATION CHARGE')}</Text>
-          <Text className={cardTitle}>{feeText(appointment.fee)}</Text>
+          <Text className={cardTitle}>{payment ? rupees(payment.amount) : feeText(appointment.fee)}</Text>
           <Text className="mt-2 border-t border-line/20 pt-2 text-[13px] leading-[18px] text-slate">
-            {appointment.serviceName ? `${appointment.serviceName}. ` : ''}Payment is made at the clinic.
+            {appointment.serviceName ? `${appointment.serviceName}. ` : ''}
+            {payment ? t(PAYMENT_LINE[payment.status]) : 'Payment is made at the clinic.'}
+            {payment && payment.refundedAmount > 0 ? ` ${t('{amount} refunded.', { amount: rupees(payment.refundedAmount) })}` : ''}
           </Text>
+          {payment ? (
+            <Button
+              label={awaitsPayment(appointment) ? t('Finish payment') : payment.status === 'paid' ? t('View receipt') : t('View payment')}
+              variant={awaitsPayment(appointment) ? 'primary' : 'soft'}
+              size="md"
+              className="mt-3"
+              onPress={() => router.push(`/payments/${payment.id}`)}
+            />
+          ) : null}
         </View>
       </View>
 
