@@ -581,6 +581,7 @@ version keeps serving. Never run `migrate dev` or `migrate reset` against the ma
 | `RAZORPAY_LIVE_MODE` | | `false` | Whether live Razorpay keys (`rzp_live_`) are accepted. Test keys always are |
 | `RAZORPAY_WORKER` | | `true` | Check unfinished payments and refunds with Razorpay and free unpaid slots from this process |
 | `PUBLIC_API_URL` | for webhooks and post images | | Public https address of this API, shown as the webhook URL and used for the signed image links Meta fetches (a tunnel in development) |
+| `KEEP_AWAKE` | | `false` | `true` calls `PUBLIC_API_URL/health/live` every ten minutes so a free Render instance never sleeps; a sleeping one does not always wake and answers `502` until redeployed |
 | `REALTIME_DATABASE_URL` | | | Neon **direct** connection string, so live updates (inbox, bookings, notifications) reach every API instance |
 | `ABDM_CLIENT_ID`, `ABDM_CLIENT_SECRET` | for ABDM | | the platform's ABDM integrator credentials (one set for every clinic); both or neither. Without them ABDM stays off |
 | `ABDM_SECRET_KEY` | with the ABDM credentials | | 32 random bytes, base64: encrypts ABDM message bodies while they are kept |

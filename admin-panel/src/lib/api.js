@@ -40,6 +40,10 @@ async function errorFrom(response) {
   const payload = await response.json().catch(() => null)
   const error = payload?.error
   const retryAfter = Number(response.headers.get('Retry-After')) || null
+  // A 502–504 without an API error body comes from the hosting proxy: the API itself is down or starting.
+  if (!error && response.status >= 502 && response.status <= 504) {
+    return new ApiError(response.status, 'UNAVAILABLE', 'ClinicOS is not responding right now. Please try again in a minute.', [], retryAfter)
+  }
   return new ApiError(response.status, error?.code ?? 'UNKNOWN', error?.message ?? 'Something went wrong. Please try again.', error?.details ?? [], retryAfter)
 }
 

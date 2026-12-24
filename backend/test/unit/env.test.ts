@@ -59,6 +59,12 @@ describe('backend configuration', () => {
     expect(loadEnv({ ...base, COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'true' }).COOKIE_SAMESITE).toBe('none')
   })
 
+  it('keeps the API awake only when it knows its public address', () => {
+    expect(loadEnv(base).KEEP_AWAKE).toBe(false)
+    expect(() => loadEnv({ ...base, KEEP_AWAKE: 'true' })).toThrow(/KEEP_AWAKE/)
+    expect(loadEnv({ ...base, KEEP_AWAKE: 'true', PUBLIC_API_URL: 'https://api.example.com' }).KEEP_AWAKE).toBe(true)
+  })
+
   it('takes trusted proxies as a hop count or as address ranges', () => {
     expect(loadEnv(base).TRUST_PROXY).toBe(0)
     expect(loadEnv({ ...base, TRUST_PROXY: '2' }).TRUST_PROXY).toBe(2)

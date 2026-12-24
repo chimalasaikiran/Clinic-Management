@@ -76,7 +76,7 @@ export interface TestContext {
 }
 
 // `overrides` replace further providers, for example the messaging transport with fake WhatsApp / SMS / email.
-// `env` adds settings, for example ABDM credentials for the ABDM tests.
+// `env` adds settings, for example ABDM credentials or DEMO_ACCOUNTS.
 export async function startApp(overrides: Array<{ provide: unknown; useValue: unknown }> = [], env: Record<string, string> = {}): Promise<TestContext> {
   const mail = new CaptureMailSender()
   const app = await createTestApp(testEnv(env), [{ provide: MailSender, useValue: mail }, { provide: PhoneIdentityVerifier, useValue: new FakePhoneVerifier() }, ...overrides])
