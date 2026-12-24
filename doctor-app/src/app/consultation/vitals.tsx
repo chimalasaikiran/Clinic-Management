@@ -66,14 +66,15 @@ export default function Vitals() {
   const diastolicHigh = values.systolic && values.diastolic && Number(values.diastolic) >= Number(values.systolic);
   const invalid = (Object.keys(fields) as Key[]).some((key) => errorFor(key)) || !!diastolicHigh;
   const bmi = bodyMassIndex(Number(values.height), Number(values.weight));
-  const stage = values.systolic && values.diastolic ? bloodPressureStage(Number(values.systolic), Number(values.diastolic)) : null;
+  const stage = !errorFor('systolic') && !errorFor('diastolic') && !diastolicHigh ? bloodPressureStage(Number(values.systolic), Number(values.diastolic)) : null;
 
   // Starts from the last measured height, which rarely changes between visits.
   const fillFrom = (row: VitalsRow) => setValues((current) => ({ ...current, height: current.height || String(row.heightCm) }));
 
-  const input = (key: Key) => (
+  // flex-1 is only for fields side by side in a row. In a card's column it collapses the field to no height.
+  const input = (key: Key, className = 'flex-1') => (
     <TextField
-      className="flex-1"
+      className={className}
       label={fields[key].label}
       labelClassName="font-pj-bd text-[10px] leading-[15px] text-slate"
       boxClassName="min-h-[48px] border-edge bg-white"
@@ -157,12 +158,12 @@ export default function Vitals() {
       </Card>
 
       <View className="flex-row gap-2">
-        <Card className="flex-1">{input('pulse')}</Card>
-        <Card className="flex-1">{input('spo2')}</Card>
+        <Card className="flex-1">{input('pulse', '')}</Card>
+        <Card className="flex-1">{input('spo2', '')}</Card>
       </View>
       <View className="flex-row gap-2">
-        <Card className="flex-1">{input('respiration')}</Card>
-        <Card className="flex-1">{input('temperature')}</Card>
+        <Card className="flex-1">{input('respiration', '')}</Card>
+        <Card className="flex-1">{input('temperature', '')}</Card>
       </View>
 
       <Card>
