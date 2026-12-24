@@ -14,6 +14,8 @@ export const billingFake = {
   content: null,
   config: null,
   insurance: null,
+  onlinePayments: null,
+  abha: null,
   use(fake) {
     this.current = fake
     return fake
@@ -52,6 +54,14 @@ export const billingFake = {
   },
   useContent(fake) {
     this.content = fake
+    return fake
+  },
+  useOnlinePayments(fake) {
+    this.onlinePayments = fake
+    return fake
+  },
+  useAbha(fake) {
+    this.abha = fake
     return fake
   },
   useConfig(fake) {

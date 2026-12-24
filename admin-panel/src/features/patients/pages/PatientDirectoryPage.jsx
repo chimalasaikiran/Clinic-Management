@@ -161,6 +161,7 @@ export default function PatientDirectoryPage() {
         actions={
           <>
             <ActionButton to={ROUTES.helpRequests}>Help Requests</ActionButton>
+            {(can('patients.create') || can('bookings.create')) && <ActionButton to={ROUTES.scanShare}>Scan &amp; Share</ActionButton>}
             <ActionButton icon={FileUp} disabled title="Bulk import is not connected yet">Import Patients <span className="rounded bg-surface-low px-1 font-mono text-[10px]">CSV / FHIR</span></ActionButton>
             {can('patients.create') && <ActionButton variant="primary" icon={UserPlus} to={ROUTES.patientNew}>Register Patient</ActionButton>}
           </>

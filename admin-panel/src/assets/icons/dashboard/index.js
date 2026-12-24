@@ -31,6 +31,7 @@ import navConfiguration from './nav-configuration.svg'
 import navGrowth from './nav-growth.svg'
 import navInsurance from './nav-insurance.svg'
 import navInventory from './nav-inventory.svg'
+import navOnline from './nav-online.svg'
 import navOverview from './nav-overview.svg'
 import navPatients from './nav-patients.svg'
 import navPayroll from './nav-payroll.svg'
@@ -92,6 +93,7 @@ export const dashboardIcons = {
   navGrowth,
   navInsurance,
   navInventory,
+  navOnline,
   navOverview,
   navPatients,
   navPayroll,

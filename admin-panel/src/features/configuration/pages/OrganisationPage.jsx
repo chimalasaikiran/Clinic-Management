@@ -216,7 +216,10 @@ export default function OrganisationPage() {
             <p className="text-xs leading-5 text-on-surface-variant">Each branch has its own hours, staff deployment, doctor availability, stock locations and prices, and rolls up into organization-wide reports. Organization-wide roles see every branch; branch-limited roles see the branches they are given.</p>
           </div>
         </div>
-        {primary && <ActionButton size="sm" className="text-brand" to={pathFor(ROUTES.branchAccess, { branchId: primary.id })}>Configure role-based access &amp; permissions <ArrowRight className="size-3" aria-hidden="true" /></ActionButton>}
+        <div className="flex flex-wrap gap-2">
+          <ActionButton size="sm" className="text-brand" to={ROUTES.abdm}>ABDM &amp; NHCX <ArrowRight className="size-3" aria-hidden="true" /></ActionButton>
+          {primary && <ActionButton size="sm" className="text-brand" to={pathFor(ROUTES.branchAccess, { branchId: primary.id })}>Configure role-based access &amp; permissions <ArrowRight className="size-3" aria-hidden="true" /></ActionButton>}
+        </div>
       </aside>
     </ConfigPage>
   )

@@ -10,6 +10,7 @@ const RULES = [
   ['/staff/new', ['staff.create']],
   ['/dashboard', ['dashboard.view']],
   ['/patients/new', ['patients.create']],
+  ['/patients/scan-share', ['patients.create', 'bookings.create']],
   ['/patients/:patientId/edit', ['patients.edit']],
   ['/patients/:patientId/book', ['bookings.create']],
   ['/patients/:patientId/appointment/:appointmentId/reschedule', ['bookings.reschedule']],
@@ -26,6 +27,8 @@ const RULES = [
   ['/appointments', ['bookings.view']],
   ['/clinical', ['clinical.read']],
   ['/billing', FINANCE],
+  ['/online-transactions/gateway', ['settings.organisation']],
+  ['/online-transactions', ['accounting.payments']],
   ['/setup/insurance', ['settings.organisation']],
   ['/insurance/claims/new', ['insurance.claims']],
   ['/insurance/claims/:claimId/edit', ['insurance.claims']],
@@ -48,6 +51,8 @@ const RULES = [
   ['/staff', ['staff.view']],
   ['/roles', ['settings.roles']],
   ['/payroll', ['staff.payroll']],
+  // The exchange log is for whoever runs the ABDM integration, who need not edit organisation settings.
+  ['/configuration/abdm', ['settings.organisation', 'abdm.manage']],
   ['/configuration', ['settings.organisation']],
 ]
 

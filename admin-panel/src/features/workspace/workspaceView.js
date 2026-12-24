@@ -40,6 +40,7 @@ export function alertItems(alerts) {
 // Where a notice opens: the booking, the refill queue or the help request it is about.
 function noticeTarget(item) {
   if (item.entityType === 'refill_request') return ROUTES.pharmacyRefills
+  if (item.entityType === 'online_payment' && item.entityId) return pathFor(ROUTES.onlineTransaction, { transactionId: item.entityId })
   if (item.entityType === 'support_ticket' && item.entityId) return pathFor(ROUTES.helpRequest, { ticketId: item.entityId })
   if (item.entityType === 'appointment' && item.patientId) return pathFor(ROUTES.appointment, { patientId: item.patientId, appointmentId: item.entityId })
   return ROUTES.appointments

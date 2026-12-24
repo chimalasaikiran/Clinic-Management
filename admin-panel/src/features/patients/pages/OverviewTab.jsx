@@ -10,6 +10,9 @@ import { KeyValueRows } from '../components/parts'
 import Timeline from '../components/Timeline'
 import { usePatient } from '../context/usePatient'
 import { usePatientLedger } from '../../billing/usePatientLedger'
+import PatientAbhaCard from '../../abha/PatientAbhaCard'
+import PatientRecordSharingCard from '../../abha/PatientRecordSharingCard'
+import { useAuth } from '../../auth/context/useAuth'
 import { formatDate, formatINR, formatLongDate, formatTime } from '../format'
 import { activeAlerts, activityFeed, byNewest, daysLabel, isChangeable, nextAppointment } from '../selectors'
 
@@ -26,7 +29,8 @@ function Card({ title, tag, children, className }) {
 }
 
 export default function OverviewTab() {
-  const { patient, patientId, mine } = usePatient()
+  const { patient, patientId, mine, refresh } = usePatient()
+  const { can } = useAuth()
   const ledger = usePatientLedger(patientId)
   const appointments = mine('appointments')
   const encounters = mine('encounters').sort(byNewest)
@@ -161,6 +165,10 @@ export default function OverviewTab() {
               ))}
             </dl>
           </Card>
+
+          <PatientAbhaCard record={patient.record} onChanged={refresh} />
+
+          {can('abdm.manage') && <PatientRecordSharingCard patientId={patientId} />}
 
           <PatientAppAccess patientId={patientId} />
 

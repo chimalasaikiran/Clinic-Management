@@ -51,7 +51,9 @@ export default function ClaimsPage() {
   const claims = list.data?.data ?? []
   const total = list.data?.meta.total ?? 0
   const filtered = FILTERS.some((name) => filters.get(name))
-  const { counts, amounts } = summary.data ?? {}
+  const { counts, amounts, nhcx } = summary.data ?? {}
+  // How many of each the insurer confirmed through NHCX; the rest were recorded by hand from portals and letters.
+  const viaNhcx = (key, hint) => (nhcx?.counts.total ? [hint, `${nhcx.counts[key]} through NHCX, ${counts[key] - nhcx.counts[key]} recorded by hand`].filter(Boolean).join(' · ') : hint)
   const choices = (type, all) => [['', all], ...(partners.data ?? []).filter((partner) => partner.type === type).map((partner) => [partner.id, partner.name])]
 
   const download = async () => {
@@ -85,11 +87,11 @@ export default function ClaimsPage() {
           items={[
             { label: 'Total claims', value: counts?.total ?? '—' },
             { label: 'Draft', value: counts?.draft ?? '—' },
-            { label: 'Submitted', value: counts?.submitted ?? '—' },
-            { label: 'Under review', value: counts?.underReview ?? '—', hint: 'Submitted, or with a query' },
-            { label: 'Approved', value: counts?.approved ?? '—' },
-            { label: 'Rejected', value: counts?.rejected ?? '—' },
-            { label: 'Settled', value: counts?.settled ?? '—' },
+            { label: 'Submitted', value: counts?.submitted ?? '—', hint: viaNhcx('submitted') },
+            { label: 'Under review', value: counts?.underReview ?? '—', hint: viaNhcx('underReview', 'Submitted, or with a query') },
+            { label: 'Approved', value: counts?.approved ?? '—', hint: viaNhcx('approved') },
+            { label: 'Rejected', value: counts?.rejected ?? '—', hint: viaNhcx('rejected') },
+            { label: 'Settled', value: counts?.settled ?? '—', hint: viaNhcx('settled') },
             { label: 'Total outstanding', value: amounts ? rupees(amounts.outstanding) : '—', hint: 'Cashless claims not yet settled' },
           ]}
         />

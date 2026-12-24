@@ -32,6 +32,11 @@ const ACTION_TEXT = {
   complete: 'Visit completed',
   cancel: 'Appointment cancelled',
   noShow: 'Marked as no-show',
+  held: 'Time held while the patient pays online',
+  paid_online: 'Paid online and confirmed',
+  payment_expired: 'Released: not paid in time',
+  order_failed: 'Released: online payment could not start',
+  cancelled: 'Cancelled by the patient before paying',
 }
 
 // "+91 98452 11029" for a stored 10-digit number.
@@ -177,6 +182,7 @@ export function toAppointmentView(appointment) {
     reason: appointment.reason,
     note: appointment.internalNote ?? '',
     channel: CHANNEL_LABELS[appointment.channel],
+    onlinePayment: appointment.onlinePayment ?? null,
     walkIn: appointment.channel === 'walk_in',
     waitingQueue: appointment.waitingQueue,
     bookedBy: appointment.bookedBy,

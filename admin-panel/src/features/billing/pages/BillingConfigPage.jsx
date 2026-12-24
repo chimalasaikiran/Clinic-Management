@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import ActionButton from '../../../components/workspace/ActionButton'
 import Modal from '../../../components/workspace/Modal'
 import { ROUTES } from '../../../config/routes'
+import { useAuth } from '../../auth/context/useAuth'
 import { OptionSelect } from '../../patients/components/parts'
 import BillingFrame, { Card, Note } from '../components/BillingFrame'
 import { toSettingsRequest } from '../adapters'
@@ -28,6 +30,7 @@ export default function BillingConfigPage() {
 
 function ConfigForm({ notice, onSaved }) {
   const { config, saveConfig } = useBilling()
+  const { can } = useAuth()
   const [draft, setDraft] = useState(config)
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -81,7 +84,7 @@ function ConfigForm({ notice, onSaved }) {
         <Card title="Payment preferences" aside={JSON.stringify(draft.methods) === JSON.stringify(config.methods) ? 'Saved' : 'Changed'}>
           <p className="mb-2 text-[13px] font-semibold">Enabled payment methods</p>
           <div className="flex flex-wrap gap-5 text-xs">{METHODS.map(([key, label]) => <label key={key} className="flex items-center gap-2"><input type="checkbox" checked={draft.methods[key]} onChange={(event) => set('methods', { ...draft.methods, [key]: event.target.checked })} className="accent-[#006a61]" />{label}</label>)}</div>
-          <p className="mt-4 text-[13px] font-semibold">Payment gateway</p><p className="text-xs text-on-surface-variant">Connection status is unavailable. Online methods depend on a verified integration.</p>
+          <p className="mt-4 text-[13px] font-semibold">Payment gateway</p><p className="text-xs text-on-surface-variant">Patients pay in the app through the clinic’s Razorpay account. {can('settings.organisation') ? <Link to={ROUTES.paymentGateway} className="font-semibold text-brand hover:underline">Open the gateway settings ↗</Link> : 'An administrator connects it.'}</p>
         </Card>
 
         <Card title="Financial rules" aside="Organization default">

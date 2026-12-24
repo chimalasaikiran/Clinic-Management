@@ -18,9 +18,11 @@ export const ROUTES = {
   insuranceConfigure: '/setup/insurance/configure',
   insuranceAgreementDetail: '/setup/insurance/agreements/:agreementId',
   dashboard: '/dashboard',
+  roleDashboard: '/dashboard/:role',
 
   patients: '/patients',
   helpRequests: '/patients/help-requests',
+  scanShare: '/patients/scan-share',
   helpRequest: '/patients/help-requests/:ticketId',
   patientNew: '/patients/new',
   patientHub: '/patients/:patientId',
@@ -71,6 +73,10 @@ export const ROUTES = {
   billingBalances: '/billing/balances',
   billingSettlements: '/billing/settlements',
   billingReports: '/billing/reports',
+
+  onlineTransactions: '/online-transactions',
+  paymentGateway: '/online-transactions/gateway',
+  onlineTransaction: '/online-transactions/:transactionId',
 
   insuranceClaims: '/insurance/claims',
   insuranceClaimNew: '/insurance/claims/new',
@@ -188,6 +194,7 @@ export const ROUTES = {
   payrollRunProcess: '/payroll/run/process',
 
   organisation: '/configuration/organisation',
+  abdm: '/configuration/abdm',
   branchNew: '/configuration/branches/new',
   branch: '/configuration/branches/:branchId',
   branchHours: '/configuration/branches/:branchId/hours',

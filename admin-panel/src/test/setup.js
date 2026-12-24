@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { createAbhaApi } from './fixtures/abhaApi'
 import { createBillingApi } from './fixtures/billingApi'
 import { createCampaignsApi } from './fixtures/campaignsApi'
 import { createConfigApi } from './fixtures/configApi'
@@ -11,6 +12,7 @@ import { createInsuranceApi } from './fixtures/insuranceApi'
 import { createInventoryApi } from './fixtures/inventoryApi'
 import { createLeadsApi } from './fixtures/leadsApi'
 import { createMessagingApi } from './fixtures/messagingApi'
+import { createOnlinePaymentsApi } from './fixtures/onlinePaymentsApi'
 import { createPayrollApi } from './fixtures/payrollApi'
 import { createReportsApi } from './fixtures/reportsApi'
 import { createWorkspaceApi } from './fixtures/workspaceApi'
@@ -66,8 +68,17 @@ vi.mock('../features/insurance/api', () => ({
   insuranceApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.insurance.api[method](...args) }),
 }))
 
+vi.mock('../features/online-payments/api', () => ({
+  onlinePaymentsApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.onlinePayments.api[method](...args) }),
+}))
+
 vi.mock('../features/payroll/api', () => ({
   payrollApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.payroll.api[method](...args) }),
+}))
+
+vi.mock('../features/abha/abhaApi', () => ({
+  abhaApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.abha.abhaApi[method](...args) }),
+  scanShareApi: new Proxy({}, { get: (_, method) => (...args) => billingFake.abha.scanShareApi[method](...args) }),
 }))
 
 // Address lookup would call a public geocoder; tests never reach the network.
@@ -86,6 +97,8 @@ beforeEach(() => {
   billingFake.useContent(createContentApi())
   billingFake.useConfig(createConfigApi())
   billingFake.useInsurance(createInsuranceApi())
+  billingFake.useOnlinePayments(createOnlinePaymentsApi())
+  billingFake.useAbha(createAbhaApi())
   localStorage.clear()
 })
 

@@ -12,6 +12,7 @@ import PatientRecordsProvider from '../features/patients/context/PatientRecordsP
 import PatientHubLayout from '../features/patients/components/PatientHubLayout'
 import PatientDirectoryPage from '../features/patients/pages/PatientDirectoryPage'
 import RegisterPatientPage from '../features/patients/pages/RegisterPatientPage'
+import ScanShareQueuePage from '../features/abha/ScanShareQueuePage'
 import OverviewTab from '../features/patients/pages/OverviewTab'
 import AppointmentsTab from '../features/patients/pages/AppointmentsTab'
 import EncountersTab from '../features/patients/pages/EncountersTab'
@@ -133,8 +134,9 @@ import BranchStaffPage from '../features/configuration/pages/BranchStaffPage'
 import CreateBranchPage from '../features/configuration/pages/CreateBranchPage'
 import OperatingHoursPage from '../features/configuration/pages/OperatingHoursPage'
 import OrganisationPage from '../features/configuration/pages/OrganisationPage'
+import AbdmPage from '../features/configuration/pages/AbdmPage'
 import StaffProfilePage from '../features/configuration/pages/StaffProfilePage'
-import DashboardPage from '../features/dashboard/pages/DashboardPage'
+import DashboardPage, { DashboardRedirect } from '../features/dashboard/pages/DashboardPage'
 import GrowthHomePage from '../features/growth/pages/GrowthHomePage'
 import LeadRegisterPage from '../features/growth/pages/LeadRegisterPage'
 import LeadFormPage from '../features/growth/pages/LeadFormPage'
@@ -186,6 +188,9 @@ import ClaimsPage from '../features/insurance/pages/ClaimsPage'
 import ClaimFormPage from '../features/insurance/pages/ClaimFormPage'
 import ClaimDetailPage from '../features/insurance/pages/ClaimDetailPage'
 import InsuranceReportsPage from '../features/insurance/pages/InsuranceReportsPage'
+import OnlineTransactionsPage from '../features/online-payments/pages/OnlineTransactionsPage'
+import OnlineTransactionPage from '../features/online-payments/pages/OnlineTransactionPage'
+import PaymentGatewayPage from '../features/online-payments/pages/PaymentGatewayPage'
 import InsuranceTab from '../features/patients/pages/InsuranceTab'
 
 export const routes = [
@@ -223,7 +228,8 @@ export const routes = [
       {
         element: <RequireWorkspace />,
         children: [
-          { path: ROUTES.dashboard, element: <DashboardPage /> },
+          { path: ROUTES.dashboard, element: <DashboardRedirect /> },
+          { path: ROUTES.roleDashboard, element: <DashboardPage /> },
           { path: ROUTES.insurance, element: <InsuranceManagementPage /> },
           { path: ROUTES.insuranceConfigure, element: <ConfigureInsurancePage /> },
           { path: ROUTES.insuranceAgreementDetail, element: <AgreementDetailPage /> },
@@ -232,6 +238,9 @@ export const routes = [
           { path: ROUTES.insuranceClaim, element: <ClaimDetailPage /> },
           { path: ROUTES.insuranceClaimEdit, element: <ClaimFormPage /> },
           { path: ROUTES.insuranceReports, element: <InsuranceReportsPage /> },
+          { path: ROUTES.onlineTransactions, element: <OnlineTransactionsPage /> },
+          { path: ROUTES.paymentGateway, element: <PaymentGatewayPage /> },
+          { path: ROUTES.onlineTransaction, element: <OnlineTransactionPage /> },
 
           {
             element: <PatientRecordsProvider />,
@@ -277,6 +286,7 @@ export const routes = [
               { path: ROUTES.patientCarePlanNew, element: <CreateCarePlanPage /> },
               { path: ROUTES.patients, element: <PatientDirectoryPage /> },
               { path: ROUTES.patientNew, element: <RegisterPatientPage /> },
+              { path: ROUTES.scanShare, element: <ScanShareQueuePage /> },
               { path: ROUTES.patientEdit, element: <RegisterPatientPage /> },
               { path: ROUTES.appointmentNew, element: <BookAppointmentPage /> },
               { path: ROUTES.appointment, element: <AppointmentDetailPage /> },
@@ -404,6 +414,7 @@ export const routes = [
           { path: ROUTES.staffAttendance, element: <AttendancePage /> },
 
           { path: ROUTES.organisation, element: <OrganisationPage /> },
+          { path: ROUTES.abdm, element: <AbdmPage /> },
           { path: ROUTES.branchNew, element: <CreateBranchPage /> },
           { path: ROUTES.branch, element: <BranchDetailPage /> },
           { path: ROUTES.branchHours, element: <OperatingHoursPage /> },

@@ -12,6 +12,7 @@ import { formatDate } from '../../patients/format'
 import { insuranceApi } from '../api'
 import { POLICY_DOCUMENTS, policyEvent, policyStatus, rupees, stamp } from '../claimLogic'
 import DocumentList from './DocumentList'
+import NhcxEligibility from './NhcxEligibility'
 
 const eligibility = ({ cashless, reimbursement }) => [cashless && 'Cashless', reimbursement && 'Reimbursement'].filter(Boolean).join(' and ') || 'Not recorded'
 
@@ -66,6 +67,7 @@ export default function PolicyCard({ policy, editable, onEdit, onChanged }) {
           { label: 'Last updated', value: stamp(policy.updatedAt) },
         ]}
       />
+      <NhcxEligibility policy={policy} />
       <h3 className="mt-6 mb-2 text-[13px] font-semibold">Card and documents</h3>
       <DocumentList
         documents={policy.documents}

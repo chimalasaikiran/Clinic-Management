@@ -8,6 +8,7 @@ export const NAV_ITEMS = [
   { id: 'appointments', label: 'Appointments', icon: icons.navAppointments, to: ROUTES.appointments, match: '/appointments' },
   { id: 'clinical', label: 'Clinical', icon: icons.navClinical, to: ROUTES.clinical, match: '/clinical' },
   { id: 'billing', label: 'Billing & Finance', icon: icons.navBilling, to: ROUTES.billing, match: '/billing' },
+  { id: 'online-transactions', label: 'Online Transactions', icon: icons.navOnline, to: ROUTES.onlineTransactions, match: '/online-transactions' },
   { id: 'insurance-claims', label: 'Insurance Claims', icon: icons.navClaims, to: ROUTES.insuranceClaims, match: '/insurance' },
   { id: 'insurance-management', label: 'Insurance Management', icon: icons.navInsurance, to: ROUTES.insurance, match: ROUTES.insurance },
   { id: 'pharmacy', label: 'Pharmacy', icon: icons.navPharmacy, to: ROUTES.pharmacy, match: '/pharmacy' },

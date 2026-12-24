@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Landmark, Lock, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, CheckCircle2, Landmark, Lock, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ActionButton from '../../../components/workspace/ActionButton'
 import { InfoNote, Toggle } from '../../../components/workspace/controls'
@@ -8,6 +8,10 @@ import StatusPill from '../../../components/workspace/StatusPill'
 import WorkspacePage from '../../../components/workspace/WorkspacePage'
 import { pathFor, ROUTES } from '../../../config/routes'
 import { useApiResource } from '../../../hooks/useApiResource'
+import { useAuth } from '../../auth/context/useAuth'
+import { abhaApi, scanShareApi } from '../../abha/abhaApi'
+import AbhaJourney from '../../abha/AbhaJourney'
+import { ALREADY_LINKED, lockedFields, valuesFromProfile } from '../../abha/abhaRules'
 import { cn } from '../../../lib/cn'
 import { formValuesFromPatient, patientPayload, toPatientView } from '../adapters'
 import { branchesApi, patientsApi } from '../api'
@@ -36,8 +40,11 @@ const formErrors = (error) => Object.fromEntries(Object.entries(error.fieldError
 
 export default function RegisterPatientPage() {
   const { patientId } = useParams()
-  const fromLead = useSearchParams()[0].get('fromLead')
+  const [search] = useSearchParams()
+  const fromLead = search.get('fromLead')
+  const fromShare = search.get('fromShare')
   if (!patientId && fromLead) return <RegisterFromLead leadId={fromLead} />
+  if (!patientId && fromShare) return <RegisterFromShare shareId={fromShare} />
   return <RegisterOrEdit patientId={patientId} />
 }
 
@@ -52,6 +59,20 @@ function RegisterFromLead({ leadId }) {
     )
   }
   return <PatientForm key={lead.id} lead={lead} />
+}
+
+// Registration of a Scan & Share entry held for the desk: what the patient shared is filled in, and only what it lacked
+// is typed.
+function RegisterFromShare({ shareId }) {
+  const { data: share, error, reload } = useApiResource(() => scanShareApi.detail(shareId), `share:${shareId}`)
+  if (!share) {
+    return (
+      <WorkspacePage>
+        <LoadingState label="Loading the shared profile…" error={error} onRetry={reload} />
+      </WorkspacePage>
+    )
+  }
+  return <PatientForm key={share.id} share={share} />
 }
 
 function RegisterOrEdit({ patientId }) {
@@ -73,9 +94,25 @@ function RegisterOrEdit({ patientId }) {
   return <PatientForm key={editing?.id ?? 'new'} editing={editing} refresh={refresh} />
 }
 
-function PatientForm({ editing, refresh, lead }) {
+function initialValues({ editing, lead, share }) {
+  if (editing) return formValuesFromPatient(editing.record, BLANK)
+  if (lead) return { ...BLANK, fullName: lead.name, mobile: lead.phone, email: lead.email, branchId: lead.branchId }
+  if (share?.profile) return { ...valuesFromProfile(BLANK, share.profile, localToday()), branchId: share.branchId, intakeUnit: BLANK.intakeUnit }
+  return BLANK
+}
+
+function PatientForm({ editing, refresh, lead, share }) {
   const navigate = useNavigate()
-  const [values, setValues] = useState(() => (editing ? formValuesFromPatient(editing.record, BLANK) : lead ? { ...BLANK, fullName: lead.name, mobile: lead.phone, email: lead.email, branchId: lead.branchId } : BLANK))
+  const { can } = useAuth()
+  const [values, setValues] = useState(() => initialValues({ editing, lead, share }))
+  // A verified ABHA chosen in the ABHA journey: saving registers from it, and its name, date of birth and gender are
+  // read only (ABDM M1 screen rule).
+  const [abhaFlow, setAbhaFlow] = useState(null)
+  const [journey, setJourney] = useState(false)
+  const verifiedProfile = abhaFlow?.profile ?? share?.profile ?? null
+  const locked = lockedFields(verifiedProfile)
+  const editingAbha = useApiResource(() => (editing ? abhaApi.forPatient(editing.id) : Promise.resolve(null)), `abha-edit:${editing?.id ?? 'new'}`)
+  const verifiedOnRecord = editingAbha.data?.current ?? null
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [serverErrors, setServerErrors] = useState({})
@@ -118,7 +155,13 @@ function PatientForm({ editing, refresh, lead }) {
         navigate(pathFor(ROUTES.lead, { leadId: lead.id }))
         return
       }
-      const saved = editing ? await patientsApi.update(editing.id, { ...body, version: editing.version }) : await patientsApi.create({ ...body, confirmedNotDuplicate })
+      const saved = editing
+        ? await patientsApi.update(editing.id, { ...body, version: editing.version })
+        : share
+          ? await scanShareApi.register(share.id, { ...body, confirmedNotDuplicate })
+          : abhaFlow
+            ? await abhaApi.register(abhaFlow.id, { ...body, confirmedNotDuplicate })
+            : await patientsApi.create({ ...body, confirmedNotDuplicate })
       if (editing) await refresh()
       navigate(pathFor(ROUTES.patientHub, { patientId: saved.id }))
     } catch (error) {
@@ -126,6 +169,8 @@ function PatientForm({ editing, refresh, lead }) {
       if (error.code === 'POSSIBLE_DUPLICATE') {
         matches.reload()
         setFormError(error.message)
+      } else if (error.code === 'ABHA_ALREADY_LINKED') {
+        setFormError(`${ALREADY_LINKED}${error.details?.[0]?.issue ? ` ${error.details[0].issue}.` : ''}`)
       } else if (error.code === 'VALIDATION_FAILED') {
         setServerErrors(formErrors(error))
         setFormError('Some fields need attention.')
@@ -139,7 +184,7 @@ function PatientForm({ editing, refresh, lead }) {
     <WorkspacePage>
       <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-xs text-outline">
         <Link to={ROUTES.patients} className="hover:text-on-surface">Patients</Link>›
-        <span className="font-medium text-on-surface">{editing ? 'Edit patient' : 'Register patient'}</span>
+        <span className="font-medium text-on-surface">{editing ? 'Edit patient' : share ? 'Register from Scan & Share' : 'Register patient'}</span>
       </nav>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
@@ -155,6 +200,12 @@ function PatientForm({ editing, refresh, lead }) {
         </InfoNote>
       </div>
 
+      {share && (
+        <InfoNote tone="brand" icon={BadgeCheck} className="mb-5">
+          <strong className="text-on-surface">Shared at counter {share.counter.counterId} · token {share.tokenNumber}</strong>
+          <br />{share.heldReason ?? 'The shared profile is filled in.'} What the patient shared cannot be changed here; fill in only what is missing.
+        </InfoNote>
+      )}
       {lead && (
         <InfoNote tone="brand" icon={Landmark} className="mb-5">
           <strong className="text-on-surface">Registering from lead {lead.number} · {lead.name}</strong>
@@ -172,11 +223,21 @@ function PatientForm({ editing, refresh, lead }) {
                   <StatusPill tone="success"><Lock className="size-3" aria-hidden="true" />Auto-reserved</StatusPill>
                 </p>
               </div>
-              <TextInput label="ABDM national health ID (ABHA)" name="abha" value={values.abha} onChange={update} error={errors.abha} placeholder="14-0000-0000-0000" hint="Optional" />
+              <AbhaField
+                values={values}
+                update={update}
+                error={errors.abha}
+                verified={verifiedProfile}
+                fromShare={Boolean(share)}
+                verifiedOnRecord={verifiedOnRecord}
+                canVerify={!editing && !lead && !share && can('patients.create')}
+                onVerify={() => setJourney(true)}
+                onRemove={() => { setAbhaFlow(null); set('abha', '') }}
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
               <SelectInput label="Title prefix" name="title" required value={values.title} onChange={update} error={errors.title} placeholder="Select" options={TITLE_PREFIXES} />
-              <TextInput label="Full legal name" name="fullName" required value={values.fullName} onChange={update} error={errors.fullName} hint="Matches Indian Government ID records (Aadhaar / Voter ID / Passport)" />
+              <TextInput label="Full legal name" name="fullName" required value={values.fullName} onChange={update} error={errors.fullName} readOnly={locked.fullName} className={locked.fullName ? 'bg-surface-low' : undefined} hint={locked.fullName ? 'From the ABHA; cannot be changed here' : 'Matches Indian Government ID records (Aadhaar / Voter ID / Passport)'} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextInput label="Preferred name / alias" name="alias" value={values.alias} onChange={update} placeholder="Known as, nickname, or clinical alias" hint="Optional" />
@@ -205,13 +266,13 @@ function PatientForm({ editing, refresh, lead }) {
 
           <FormSection number="03" title="Demographics" tag="Clinical Stratification">
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextInput label="Date of birth" name="dob" type="date" required value={values.dob} onChange={update} error={errors.dob} hint={values.dob && values.dob <= localToday() ? `Age ${ageFrom(values.dob, localToday())} yrs` : undefined} />
+              <TextInput label="Date of birth" name="dob" type="date" required value={values.dob} onChange={update} error={errors.dob} readOnly={locked.dob} className={locked.dob ? 'bg-surface-low' : undefined} hint={locked.dob ? 'From the ABHA' : verifiedProfile?.yearOfBirth ? `The ABHA gives the year ${verifiedProfile.yearOfBirth}; enter the day and month in that year.` : values.dob && values.dob <= localToday() ? `Age ${ageFrom(values.dob, localToday())} yrs` : undefined} />
               <fieldset>
-                <legend className="mb-1.5 text-[13px] font-semibold text-slate-800">Gender at birth <span className="text-rose-500">*</span></legend>
+                <legend className="mb-1.5 text-[13px] font-semibold text-slate-800">Gender at birth <span className="text-rose-500">*</span>{locked.gender && <span className="ml-2 text-[11px] font-normal text-outline">From the ABHA</span>}</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {['Male', 'Female', 'Other'].map((option) => (
-                    <label key={option} className={cn('flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border text-[13px]', values.gender === option ? 'border-brand bg-teal-50 font-semibold text-brand' : 'border-slate-200')}>
-                      <input type="radio" name="gender" value={option} checked={values.gender === option} onChange={update} className="sr-only" />
+                    <label key={option} className={cn('flex h-10 items-center justify-center gap-2 rounded-md border text-[13px]', locked.gender ? 'cursor-not-allowed' : 'cursor-pointer', values.gender === option ? 'border-brand bg-teal-50 font-semibold text-brand' : 'border-slate-200', locked.gender && values.gender !== option && 'opacity-50')}>
+                      <input type="radio" name="gender" value={option} checked={values.gender === option} onChange={update} disabled={locked.gender} className="sr-only" />
                       {option}
                     </label>
                   ))}
@@ -262,7 +323,7 @@ function PatientForm({ editing, refresh, lead }) {
             {formError || errors.duplicate ? <p role="alert" className="text-xs text-rose-600">{formError || errors.duplicate}</p> : <p className="text-xs text-outline">Required fields are marked with *</p>}
             <div className="flex gap-2">
               <ActionButton to={editing ? pathFor(ROUTES.patientHub, { patientId: editing.id }) : ROUTES.patients}>Cancel</ActionButton>
-              <ActionButton variant="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Register patient'}</ActionButton>
+              <ActionButton variant="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : abhaFlow || share ? 'Register and link ABHA' : 'Register patient'}</ActionButton>
             </div>
           </div>
         </div>
@@ -300,12 +361,54 @@ function PatientForm({ editing, refresh, lead }) {
             <h2 className="mb-3 flex items-center gap-2 text-base font-semibold"><ShieldCheck className="size-4 text-brand" aria-hidden="true" />Master Data Governance</h2>
             <ul className="flex flex-col gap-3 text-xs leading-5 text-on-surface-variant">
               <li><strong className="text-on-surface">Zero Duplicate Record Policy</strong><br />Enforces a single patient ledger across billing, diagnostics, and appointments.</li>
-              <li><strong className="text-on-surface">ABDM Milestone 1 &amp; 2 Ready</strong><br />Seamlessly shares FHIR-compliant encounter bundles with national health networks.</li>
+              <li><strong className="text-on-surface">One ABHA per record</strong><br />A verified ABHA already on another record opens that record instead of a new one.</li>
               <li><strong className="text-on-surface">Immutable Audit Log</strong><br />Registration attributed to the signed-in user with timestamp.</li>
             </ul>
           </section>
         </div>
       </form>
+      {journey && (
+        <AbhaJourney
+          prefill={{ beneficiaryName: values.fullName, mobile: values.mobile }}
+          onClose={() => setJourney(false)}
+          onLinked={(patientId) => navigate(pathFor(ROUTES.patientHub, { patientId }))}
+          onUse={(flow) => {
+            setAbhaFlow(flow)
+            setValues((current) => valuesFromProfile(current, flow.profile, localToday()))
+            setServerErrors({})
+            setJourney(false)
+          }}
+        />
+      )}
     </WorkspacePage>
+  )
+}
+
+// The ABHA on the form: a verified one (read only), one typed by hand, or the way to create or verify one.
+function AbhaField({ values, update, error, verified, fromShare, verifiedOnRecord, canVerify, onVerify, onRemove }) {
+  if (verified || verifiedOnRecord) {
+    const number = verified?.abhaNumber ?? verifiedOnRecord.abhaNumber
+    const address = verified?.abhaAddress ?? verifiedOnRecord.abhaAddress
+    return (
+      <div>
+        <p className="text-[13px] font-semibold text-slate-800">ABDM national health ID (ABHA)</p>
+        <p className="mt-1 flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm font-semibold">{number}</span>
+          <StatusPill tone="success"><BadgeCheck className="size-3" aria-hidden="true" />Verified with ABDM</StatusPill>
+        </p>
+        {address && <p className="text-xs text-on-surface-variant">{address}</p>}
+        {verifiedOnRecord ? (
+          <p className="mt-1 text-xs text-outline">Manage the ABHA from the patient overview.</p>
+        ) : !fromShare && (
+          <button type="button" onClick={onRemove} className="mt-1 text-xs font-semibold text-brand hover:underline">Register without this ABHA</button>
+        )}
+      </div>
+    )
+  }
+  return (
+    <div>
+      <TextInput label="ABDM national health ID (ABHA)" name="abha" value={values.abha} onChange={update} error={error} placeholder="14-0000-0000-0000" hint="Optional. A number typed here is not verified." />
+      {canVerify && <ActionButton size="sm" variant="soft" className="mt-2" onClick={onVerify}>Create or verify ABHA</ActionButton>}
+    </div>
   )
 }

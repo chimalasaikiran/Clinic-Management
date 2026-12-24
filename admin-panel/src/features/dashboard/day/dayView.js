@@ -107,5 +107,6 @@ export const allergyLine = (allergies) => (allergies.length ? allergies.map((ent
 const EVENT_LABELS = {
   booked: 'Appointment booked', walk_in: 'Walk-in added', confirm: 'Booking confirmed', checkIn: 'Patient checked in', start: 'Consultation started',
   complete: 'Visit completed', reschedule: 'Appointment rescheduled', cancel: 'Appointment cancelled', noShow: 'Marked as no-show',
+  held: 'Time held for online payment', paid_online: 'Paid online and confirmed', payment_expired: 'Released: not paid in time', order_failed: 'Released: payment could not start', cancelled: 'Cancelled before paying',
 }
 export const eventLabel = (action) => EVENT_LABELS[action] ?? 'Appointment updated'

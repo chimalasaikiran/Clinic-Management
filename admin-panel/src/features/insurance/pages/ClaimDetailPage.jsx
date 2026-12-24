@@ -19,6 +19,7 @@ import ClaimReferencesDialog from '../components/ClaimReferencesDialog'
 import ClaimStatusDialog from '../components/ClaimStatusDialog'
 import DocumentList from '../components/DocumentList'
 import InsuranceFrame from '../components/InsuranceFrame'
+import NhcxClaimPanel from '../components/NhcxClaimPanel'
 
 const VARIANTS = { approved: 'primary', submitted: 'primary', settled: 'primary', rejected: 'danger' }
 const day = (iso) => (iso ? formatDate(iso) : '—')
@@ -56,6 +57,13 @@ export default function ClaimDetailPage() {
   const move = async (body) => applied(await insuranceApi.moveClaim(claim.id, body), `${claim.reference} is now ${CLAIM_STATUS[body.to].label.toLowerCase()}.`)
   const updateReferences = async (body) => applied(await insuranceApi.updateReferences(claim.id, body), 'References and notes saved.')
   const invoicePath = pathFor(ROUTES.billingInvoice, { invoiceId: claim.invoice.reference })
+  // While the insurer has the claim through NHCX it is not edited here; once pre-authorised it is not discarded.
+  const withInsurer = (claim.nhcxClaim && claim.nhcxClaim !== 'failed') || ['sent', 'acknowledged', 'query'].includes(claim.nhcxPreauth)
+  const keep = withInsurer || claim.nhcxPreauth === 'approved'
+  const reloadClaim = () => {
+    setChanged(null)
+    resource.reload()
+  }
 
   return (
     <InsuranceFrame
@@ -64,8 +72,8 @@ export default function ClaimDetailPage() {
       description={`${claim.patient.fullName} · ${claim.insurer.name} · ${METHODS[claim.method]}`}
       actions={
         <>
-          {prepares && claim.status === 'draft' && <ActionButton variant="danger" onClick={() => setDialog({ type: 'discard' })}>Discard</ActionButton>}
-          {prepares && claim.status === 'draft' && <ActionButton to={pathFor(ROUTES.insuranceClaimEdit, { claimId })}>Edit draft</ActionButton>}
+          {prepares && claim.status === 'draft' && !keep && <ActionButton variant="danger" onClick={() => setDialog({ type: 'discard' })}>Discard</ActionButton>}
+          {prepares && claim.status === 'draft' && !withInsurer && <ActionButton to={pathFor(ROUTES.insuranceClaimEdit, { claimId })}>Edit draft</ActionButton>}
           {processes && claim.nextStatuses.map((to) => <ActionButton key={to} variant={VARIANTS[to]} onClick={() => setDialog({ type: 'status', to })}>{claim.status === 'query' && to === 'submitted' ? 'Submit again' : CLAIM_STATUS[to].action}</ActionButton>)}
         </>
       }
@@ -120,6 +128,7 @@ export default function ClaimDetailPage() {
               onRemove={worksClaims && open ? async (documentId) => setChanged(await insuranceApi.removeClaimDocument(claim.id, documentId)) : undefined}
             />
           </Panel>
+          <NhcxClaimPanel claim={claim} processes={processes} onChanged={reloadClaim} />
         </div>
 
         <div className="flex flex-col gap-5 self-start">

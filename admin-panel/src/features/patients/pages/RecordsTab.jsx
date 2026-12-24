@@ -7,6 +7,8 @@ import { pathFor, ROUTES } from '../../../config/routes'
 import { cn } from '../../../lib/cn'
 import { formatDate, formatTime } from '../format'
 import CareProgressDrawer from '../../clinical/drawers/CareProgressDrawer'
+import OtherFacilitiesCard from '../../abha/OtherFacilitiesCard'
+import { useAuth } from '../../auth/context/useAuth'
 import { AllergyDrawer, CarePlanDrawer, NoteDrawer, SafetyAlertDrawer, VitalDetailDrawer } from '../drawers/RecordDrawers'
 import { clinicalApi } from '../api'
 import { usePatient } from '../context/usePatient'
@@ -29,6 +31,7 @@ const SEVERITY_BG = { Severe: 'border-red-200 bg-red-50', Moderate: 'border-ambe
 
 export default function RecordsTab() {
   const { patient, patientId, mine, refresh } = usePatient()
+  const { can } = useAuth()
   const [drawer, setDrawer] = useState(null)
   const alerts = mine('alerts')
   const active = activeAlerts(alerts)
@@ -211,6 +214,8 @@ export default function RecordsTab() {
           </Card>
         </div>
       </div>
+
+      {can('clinical.abdm_records') && <OtherFacilitiesCard patientId={patientId} branchId={patient.branchId} />}
 
       {drawer?.type === 'alert' && <SafetyAlertDrawer key={drawer.id} alert={alerts.find((entry) => entry.id === drawer.id)} onClose={close} onAcknowledge={acknowledge} />}
       {drawer?.type === 'allergy' && <AllergyDrawer allergy={allergies.find((entry) => entry.id === drawer.id)} onClose={close} />}

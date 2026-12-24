@@ -13,9 +13,11 @@ import { useAuth } from '../../auth/context/useAuth'
 import { TARIFF_NOTE } from '../adapters'
 import { appointmentsApi } from '../api'
 import { useAppointment } from '../context/useAppointment'
-import { formatDate, formatLongDate, formatTime } from '../format'
+import { PAYMENT_STATUS } from '../../online-payments/transactionView'
+import { formatDate, formatINR, formatLongDate, formatTime } from '../format'
 import { appointmentTone, isChangeable } from '../selectors'
 
+const REFUNDED = { partial: 'Partially refunded', full: 'Refunded' }
 const STAGES = ['Pending Confirmation', 'Confirmed', 'Arrived', 'In Progress', 'Completed']
 const GATE_COPY = {
   'Pending Confirmation': 'This is a tentative booking. Confirm it with the patient, or mark arrival when the patient reports.',
@@ -25,6 +27,16 @@ const GATE_COPY = {
   Completed: 'This visit is complete. The appointment is preserved in the audit history.',
   Cancelled: 'This appointment was cancelled. Its record is preserved for audit and can no longer be changed.',
   'No-show': 'The patient did not attend. The record is preserved in audit history and the slot was released.',
+}
+
+const OnlinePayment = ({ payment, linked }) => {
+  const refund = REFUNDED[payment.refundState]
+  return (
+    <>
+      {linked ? <Link to={pathFor(ROUTES.onlineTransaction, { transactionId: payment.id })} className="text-brand hover:underline">{payment.reference}</Link> : payment.reference}
+      {` · ${formatINR(payment.amount, 2)} · ${PAYMENT_STATUS[payment.status].label}${refund ? ` · ${refund}` : ''}`}
+    </>
+  )
 }
 
 function Lifecycle({ status }) {
@@ -144,6 +156,7 @@ export default function AppointmentDetailPage() {
                 ['Branch & facility location', `${appointment.branch} · ${appointment.room}`],
                 ['Scheduled window', `${formatDate(appointment.date)}, ${formatTime(appointment.time)} (${appointment.minutes} min)`],
                 ['Booking channel & operator', `${appointment.channel ?? 'Reception'} · ${appointment.bookedBy ?? 'Reception desk'}`],
+                ...(appointment.onlinePayment ? [['Online payment', <OnlinePayment key="payment" payment={appointment.onlinePayment} linked={can('accounting.payments')} />]] : []),
                 ['Slot allocation mode', appointment.waitingQueue ? 'Walk-in waiting queue' : 'Fixed slot (double booking blocked)'],
               ].map(([label, value]) => (
                 <div key={label}>
