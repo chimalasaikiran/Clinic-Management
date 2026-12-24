@@ -9,6 +9,8 @@ type Amount = { toString(): string }
 const num = (value: Amount | null) => (value === null ? null : Number(value.toString()))
 const isoDay = (value: Date) => value.toISOString().slice(0, 10)
 const actorName = { select: { fullName: true } } as const
+// Entries nobody at the clinic made: payments patients made online, and refunds made in the Razorpay dashboard.
+const ONLINE = 'Razorpay'
 
 // The finance ledger as one read: catalogue, settings and every charge, invoice, payment, refund and statement
 // line of the organisation (or of one patient). Balances are derived from these by the web app, which shows
@@ -94,13 +96,13 @@ export class LedgerService {
       })),
       payments: payments.map((row) => ({
         id: row.id, reference: row.reference, receiptNumber: row.receiptNumber, patientId: row.patientId, branch: row.branch, amount: num(row.amount), channel: row.channel, payer: row.payer,
-        purpose: row.purpose, txnReference: row.txnReference, narration: row.narration, received: this.support.stamp(row.receivedAt), recordedBy: row.recordedBy.fullName,
-        allocations: row.allocations.map((allocation) => ({ id: allocation.id, reference: allocation.reference, invoiceId: allocation.invoiceId, invoiceReference: allocation.invoice.reference, amount: num(allocation.amount), refundId: allocation.refundId, at: this.support.stamp(allocation.createdAt), by: allocation.createdBy.fullName })),
+        purpose: row.purpose, txnReference: row.txnReference, narration: row.narration, received: this.support.stamp(row.receivedAt), recordedBy: row.recordedBy?.fullName ?? ONLINE,
+        allocations: row.allocations.map((allocation) => ({ id: allocation.id, reference: allocation.reference, invoiceId: allocation.invoiceId, invoiceReference: allocation.invoice.reference, amount: num(allocation.amount), refundId: allocation.refundId, at: this.support.stamp(allocation.createdAt), by: allocation.createdBy?.fullName ?? ONLINE })),
       })),
       refunds: refunds.map((row) => ({
         id: row.id, reference: row.reference, paymentId: row.paymentId, paymentReference: row.payment.reference, patientId: row.patientId, amount: num(row.amount), reason: row.reason, method: row.method,
         internalReference: row.internalReference, notes: row.notes, releasesAllocations: row.releasesAllocations, status: row.status, outcomeReference: row.outcomeReference, outcomeNote: row.outcomeNote,
-        requested: this.support.stamp(row.createdAt), requestedBy: row.requestedBy.fullName, decidedAt: row.decidedAt?.toISOString() ?? null, completedAt: row.completedAt?.toISOString() ?? null,
+        requested: this.support.stamp(row.createdAt), requestedBy: row.requestedBy?.fullName ?? ONLINE, decidedAt: row.decidedAt?.toISOString() ?? null, completedAt: row.completedAt?.toISOString() ?? null,
         version: row.version, events: eventsOf(row.id),
       })),
       statementImports: imports.map((row) => ({ id: row.id, reference: row.reference, source: row.source, fileName: row.fileName, lineCount: row.lineCount, importedBy: row.importedBy.fullName, at: this.support.stamp(row.createdAt) })),

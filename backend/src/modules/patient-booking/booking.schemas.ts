@@ -32,6 +32,8 @@ export const bookSchema = z.object({
     .max(500, 'Use at most 500 characters.')
     .nullish()
     .transform((value) => value || null),
+  // Paying at the clinic books at once; paying online holds the time until the payment is verified.
+  payment: z.enum(['clinic', 'online']).default('clinic'),
 })
 
 export const moveSchema = z.object({ date: isoDate, time: clockTime })

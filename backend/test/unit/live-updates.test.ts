@@ -35,6 +35,16 @@ describe('who hears a change', () => {
     expect(patientSees(forMember, { accountId: 'acc', patientIds: new Set(['pat']) })).toBe(false)
   })
 
+  it('tells finance staff at the branch and the patient about an online payment', () => {
+    const payment: LiveEvent = { topic: 'payments', orgId: 'org', entityId: 'txn', branchId: 'north', patientId: 'pat' }
+    const finance: StaffViewer = { ...desk, permissions: new Set(['accounting.payments']) }
+    expect(staffSees(payment, finance)).toBe(true)
+    expect(staffSees(payment, desk)).toBe(false)
+    expect(staffSees(payment, { ...finance, scope: { ...desk.scope, branches: ['south'] } })).toBe(false)
+    expect(patientSees(payment, { accountId: 'acc', patientIds: new Set(['pat']) })).toBe(true)
+    expect(patientSees(payment, { accountId: 'acc', patientIds: new Set() })).toBe(false)
+  })
+
   it('tells clinicians about chart changes at their branches, and nobody else on staff', () => {
     const chart: LiveEvent = { topic: 'records', orgId: 'org', entityId: 'vitals', patientId: 'pat', branchId: 'north' }
     const clinician: StaffViewer = { ...desk, permissions: new Set(['clinical.read']) }

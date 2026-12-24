@@ -12,5 +12,7 @@ export const PATIENT_LIMITS = {
   linkCodeIp: { name: 'patient-link-code:ip', max: 20, windowSeconds: 15 * MINUTE },
   linkCodeAccount: { name: 'patient-link-code:account', max: 5, windowSeconds: 15 * MINUTE },
   bookingAccount: { name: 'patient-booking:account', max: 30, windowSeconds: HOUR },
+  // The app asks again while a payment is being confirmed.
+  paymentAccount: { name: 'patient-payment:account', max: 120, windowSeconds: HOUR },
   requestsAccount: { name: 'patient-requests:account', max: 30, windowSeconds: HOUR },
 } satisfies Record<string, Limit>

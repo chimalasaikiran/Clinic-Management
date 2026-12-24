@@ -65,7 +65,7 @@ describe('booking requests', () => {
 
   it('drops fields a patient must not choose', () => {
     const parsed = bookSchema.parse({ branchId: ID, serviceId: ID, date: '2026-12-01', time: '09:30', patientId: ID, practitionerId: ID, status: 'completed', quotedFee: 0 })
-    expect(Object.keys(parsed).sort()).toEqual(['branchId', 'date', 'reason', 'serviceId', 'time'])
+    expect(Object.keys(parsed).sort()).toEqual(['branchId', 'date', 'payment', 'reason', 'serviceId', 'time'])
   })
 
   it('limits how much one request can ask for', () => {

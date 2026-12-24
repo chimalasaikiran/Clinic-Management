@@ -31,6 +31,7 @@ const rowSelect = {
 const detailSelect = {
   ...rowSelect,
   policyId: true, agreementId: true, practitionerId: true, policyNumber: true, insurerReference: true, tpaReference: true, settlementReference: true, rejectionReason: true, queryDetails: true, staffNotes: true, updatedAt: true,
+  nhcxPreauth: true, nhcxPreauthAmount: true, nhcxPreauthRef: true, nhcxPreauthNote: true, nhcxClaim: true, nhcxClaimNote: true,
   patient: { select: { id: true, mrn: true, fullName: true, mobile: true } },
   policy: { select: { id: true, holderName: true, relationship: true, startDate: true, expiryDate: true, sumInsured: true, policyType: true, verification: true, documents: { select: documentSelect, orderBy: { createdAt: 'desc' } } } },
   agreement: { select: { id: true, code: true, reference: true, startDate: true, endDate: true, status: true } },
@@ -60,6 +61,10 @@ const dayOrNull = (date: Date | null) => (date ? isoDay(date) : null)
 const money = (value: Prisma.Decimal | null) => (value === null ? null : Number(value))
 const inr = (paise: number) => `₹${rupees(paise).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
 const LIVE: ClaimStatus[] = ['draft', 'submitted', 'query', 'approved', 'settled']
+// NHCX steps still with the insurer, or decided by it: the claim then follows the insurer's answers, not edits.
+const WITH_INSURER = new Set(['sent', 'acknowledged', 'query'])
+const nhcxLock = (claim: { nhcxPreauth: string | null; nhcxClaim: string | null }) =>
+  (claim.nhcxClaim && claim.nhcxClaim !== 'failed') || (claim.nhcxPreauth && WITH_INSURER.has(claim.nhcxPreauth))
 
 // Insurance claims, tracked by hand: staff submit on the insurer's or TPA's portal and record here what happened.
 // A claim reads its invoice but never changes it, and recording a settlement does not record a payment.
@@ -99,8 +104,13 @@ export class ClaimsService {
 
   async summary(access: AccessContext, filter: ClaimFilter) {
     const where = await this.where(access, filter)
-    const groups = await this.prisma.insuranceClaim.groupBy({ by: ['status', 'method'], where, _count: { _all: true }, _sum: { requestedAmount: true, approvedAmount: true, settledAmount: true } })
-    return this.totals(groups)
+    const sums = { _count: { _all: true }, _sum: { requestedAmount: true, approvedAmount: true, settledAmount: true } } as const
+    // The same figures for claims sent through NHCX, whose statuses the insurer confirmed; the rest were recorded by hand.
+    const [groups, exchanged] = await Promise.all([
+      this.prisma.insuranceClaim.groupBy({ by: ['status', 'method'], where, ...sums }),
+      this.prisma.insuranceClaim.groupBy({ by: ['status', 'method'], where: { AND: [where, { nhcxClaim: { not: null } }, { nhcxClaim: { not: 'failed' } }] }, ...sums }),
+    ])
+    return { ...this.totals(groups), nhcx: this.totals(exchanged) }
   }
 
   async report(access: AccessContext, filter: ClaimFilter) {
@@ -213,6 +223,7 @@ export class ClaimsService {
   async update(access: AccessContext, id: string, actorUserId: string, input: UpdateClaimInput, client: ClientInfo) {
     const current = await this.find(access, id)
     if (current.status !== 'draft') throw conflict('CLAIM_LOCKED', 'Only a draft claim can be edited.')
+    if (nhcxLock(current)) throw conflict('NHCX_CLAIM', 'This claim is with the insurer through NHCX; it cannot be edited until the insurer answers.')
     const { version, ...fields } = input
     await this.assertPractitioner(access.orgId, fields.practitionerId)
     await this.prisma.transaction(async (tx) => {
@@ -226,6 +237,7 @@ export class ClaimsService {
   // A draft was never sent to anyone, so it can be discarded; this frees its invoice for another claim.
   async discard(access: AccessContext, id: string, actorUserId: string, client: ClientInfo) {
     const current = await this.find(access, id)
+    if (nhcxLock(current) || current.nhcxPreauth === 'approved') throw conflict('NHCX_CLAIM', 'This claim was sent to the insurer through NHCX, so it cannot be discarded.')
     await this.prisma.transaction(async (tx) => {
       const { count } = await tx.insuranceClaim.deleteMany({ where: { id, orgId: access.orgId, status: 'draft' } })
       if (count === 0) throw conflict('CLAIM_LOCKED', 'Only a draft claim can be discarded.')
@@ -249,6 +261,8 @@ export class ClaimsService {
   async move(access: AccessContext, id: string, actorUserId: string, input: ClaimStatusInput, client: ClientInfo) {
     const current = await this.find(access, id)
     if (!canMove(current.status, input.to)) throw conflict('INVALID_STATUS_CHANGE', `A claim that is ${current.status} cannot become ${input.to}.`)
+    // A claim sent through NHCX moves on the insurer's answers. The settlement is still recorded by hand.
+    if (current.nhcxClaim && current.nhcxClaim !== 'failed' && input.to !== 'settled') throw conflict('NHCX_CLAIM', 'This claim was sent through NHCX: its status changes when the insurer answers.')
     const change = this.change(current, input)
     await this.prisma.transaction(async (tx) => {
       // The agreement or policy may have ended since the draft was written.
@@ -260,6 +274,16 @@ export class ClaimsService {
       await this.record(access, actorUserId, `insurance.claim_${input.to}`, id, { reference: current.reference, from: current.status }, client, tx)
     })
     return this.get(access, id)
+  }
+
+  // Whether a draft can go to the insurer as it stands: the same checks as submitting it by hand. For NHCX.
+  async assertSendable(access: AccessContext, id: string) {
+    const current = await this.find(access, id)
+    if (current.status !== 'draft') throw conflict('CLAIM_LOCKED', 'Only a draft claim can be sent to the insurer.')
+    await this.prisma.transaction(async (tx) => {
+      await this.check(tx, access, current.invoice.id, { policyId: current.policyId, agreementId: current.agreementId, method: current.method as ClaimMethod, requestedAmount: Number(current.requestedAmount) }, id)
+    })
+    return current
   }
 
   // ─── Documents ─────────────────────────────────────────────────────────────
@@ -489,8 +513,11 @@ export class ClaimsService {
       createdBy: row.createdBy.fullName,
       updatedBy: row.updatedBy?.fullName ?? null,
       documents: row.documents.map(documentView),
-      history: row.history.map(({ changedBy, ...entry }) => ({ ...entry, changedBy: changedBy.fullName })),
-      nextStatuses: nextStatuses(row.status),
+      // No person is named when the insurer's answer through NHCX made the change.
+      history: row.history.map(({ changedBy, ...entry }) => ({ ...entry, changedBy: changedBy?.fullName ?? 'Insurer (NHCX)' })),
+      nhcxPreauthAmount: money(row.nhcxPreauthAmount),
+      // A claim sent through NHCX moves on the insurer's answers; staff only record the settlement.
+      nextStatuses: row.nhcxClaim && row.nhcxClaim !== 'failed' ? nextStatuses(row.status).filter((to) => to === 'settled') : nextStatuses(row.status),
     }
   }
 

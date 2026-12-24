@@ -24,6 +24,8 @@ export type LiveEvent =
   | { topic: 'records'; orgId: string; entityId: string; patientId: string; branchId: string }
   // A refill or help request changed: the clinic's queues and the patient's screens reload.
   | { topic: 'requests'; orgId: string; entityId: string; branchId: string; patientId: string; kind: 'refill' | 'support' }
+  // An online payment or one of its refunds changed.
+  | { topic: 'payments'; orgId: string; entityId: string; branchId: string; patientId: string }
   // The clinic's insurance partners, agreements or patient policies changed.
   | { topic: 'insurance'; orgId: string; entityId: string }
   // Which clinic records an account may read has changed.

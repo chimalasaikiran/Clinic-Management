@@ -83,10 +83,47 @@ const schema = z
       .optional()
       .refine((value) => !value || Buffer.from(value, 'base64').length === 32, 'must be 32 random bytes, base64-encoded'),
     MESSAGING_WORKER: bool.default(true),
+    // Online payments. Each clinic connects its own Razorpay account in the admin panel; no key is set here. Live keys
+    // are refused until this is true, so a server cannot take real money before testing is finished. The worker asks
+    // Razorpay about payments and refunds whose webhook or app callback never arrived; the tests run it by hand.
+    RAZORPAY_LIVE_MODE: bool.default(false),
+    RAZORPAY_WORKER: bool.default(true),
     // Where providers reach this API, shown on the Channels screen as the webhook address (an https tunnel in development).
     PUBLIC_API_URL: z.url().optional(),
     // Neon's direct (unpooled) connection, used only to LISTEN for live updates from other API instances.
     REALTIME_DATABASE_URL: postgresUrl.optional(),
+
+    // ABDM (ABHA, health records exchange). Clinic OS is one ABDM integrator: the client ID and secret come from the ABDM
+    // sandbox (or, after approval, production) and are shared by every clinic; each branch adds its own HFR facility ID.
+    // Without a client ID the ABDM features stay off. ABDM_SECRET_KEY (32 random bytes, base64) encrypts the personal
+    // data ABDM exchanges carry while they are kept; the worker sends queued calls and the tests turn it off.
+    ABDM_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
+    ABDM_CLIENT_ID: z.string().trim().max(200).optional(),
+    ABDM_CLIENT_SECRET: z.string().max(500).optional(),
+    // The gateway (HIE-CM) host. Sandbox: https://dev.abdm.gov.in. Production must be set explicitly.
+    ABDM_GATEWAY_URL: z.url().refine((value) => value.startsWith('https://'), 'must use https').optional(),
+    // X-CM-ID: "sbx" in the sandbox, "abdm" in production.
+    ABDM_CM_ID: z.string().trim().regex(/^[a-z]{2,20}$/, 'is the consent manager suffix, such as sbx or abdm').optional(),
+    // The ABHA service (M1) host. Sandbox: https://abhasbx.abdm.gov.in. ABDM has not published the production host in
+    // the sources checked, so production has no default: without it ABHA creation and verification stay off.
+    ABDM_ABHA_URL: z.url().refine((value) => value.startsWith('https://'), 'must use https').optional(),
+    // The PHR app host the counter QR codes for Scan & Share point at. Sandbox: https://phrsbx.abdm.gov.in.
+    ABDM_PHR_URL: z.url().refine((value) => value.startsWith('https://'), 'must use https').optional(),
+    ABDM_SECRET_KEY: z
+      .string()
+      .optional()
+      .refine((value) => !value || Buffer.from(value, 'base64').length === 32, 'must be 32 random bytes, base64-encoded'),
+    ABDM_WORKER: bool.default(true),
+    // How long request and callback bodies are kept (encrypted) after they are settled, for troubleshooting.
+    ABDM_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    // NHCX (claims exchange) uses the same ABDM client and session. Sandbox hosts are defaulted; production hosts
+    // (https://apisprod.nha.gov.in/hcx and .../pmjay/hcx/participanthcxservice per NHA's docs) must be set explicitly.
+    NHCX_EXCHANGE_URL: z.url().refine((value) => value.startsWith('https://'), 'must use https').optional(),
+    NHCX_REGISTRY_URL: z.url().refine((value) => value.startsWith('https://'), 'must use https').optional(),
+
+    // Lists the demo accounts (npm run demo:seed) and their passwords on the sign-in page. Leave off wherever real
+    // clinics sign in.
+    DEMO_ACCOUNTS: bool.default(false),
 
     // Local time zone of the clinics: appointment slots and dates are shown and generated in this zone.
     CLINIC_TIMEZONE: z
@@ -109,6 +146,15 @@ const schema = z
     const emailJs = EMAILJS_KEYS.filter((key) => env[key])
     if (emailJs.length > 0 && emailJs.length < EMAILJS_KEYS.length) {
       for (const key of EMAILJS_KEYS) if (!env[key]) problem(key, 'is required when any EMAILJS_ setting is set')
+    }
+    if (env.ABDM_CLIENT_ID || env.ABDM_CLIENT_SECRET) {
+      if (!env.ABDM_CLIENT_ID) problem('ABDM_CLIENT_ID', 'is required when ABDM_CLIENT_SECRET is set')
+      if (!env.ABDM_CLIENT_SECRET) problem('ABDM_CLIENT_SECRET', 'is required when ABDM_CLIENT_ID is set')
+      if (!env.ABDM_SECRET_KEY) problem('ABDM_SECRET_KEY', 'is required when ABDM is connected')
+      if (env.ABDM_ENVIRONMENT === 'production') {
+        if (!env.ABDM_GATEWAY_URL) problem('ABDM_GATEWAY_URL', 'must be set explicitly for production')
+        if (!env.ABDM_CM_ID) problem('ABDM_CM_ID', 'must be set explicitly for production')
+      }
     }
     if (env.NODE_ENV !== 'production') return
 

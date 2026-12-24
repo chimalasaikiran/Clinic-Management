@@ -9,7 +9,7 @@ import { PrismaService } from '../../src/database/prisma.service'
 
 export const WEB_ORIGIN = 'http://localhost:5173'
 
-export const testEnv = () =>
+export const testEnv = (extra: Record<string, string> = {}) =>
   loadEnv({
     NODE_ENV: 'test',
     // TEST_LOG_LEVEL=error shows server errors behind unexpected 500s.
@@ -24,7 +24,9 @@ export const testEnv = () =>
     MESSAGING_SECRET_KEY: Buffer.alloc(32, 7).toString('base64'),
     // Tests run the sending worker by hand, so each step is deterministic.
     MESSAGING_WORKER: 'false',
+    RAZORPAY_WORKER: 'false',
     PUBLIC_API_URL: 'https://api.clinic.test',
+    ...extra,
   })
 
 // Records outgoing email so tests can read the codes and links a person would receive.
@@ -74,9 +76,10 @@ export interface TestContext {
 }
 
 // `overrides` replace further providers, for example the messaging transport with fake WhatsApp / SMS / email.
-export async function startApp(overrides: Array<{ provide: unknown; useValue: unknown }> = []): Promise<TestContext> {
+// `env` adds settings, for example ABDM credentials for the ABDM tests.
+export async function startApp(overrides: Array<{ provide: unknown; useValue: unknown }> = [], env: Record<string, string> = {}): Promise<TestContext> {
   const mail = new CaptureMailSender()
-  const app = await createTestApp(testEnv(), [{ provide: MailSender, useValue: mail }, { provide: PhoneIdentityVerifier, useValue: new FakePhoneVerifier() }, ...overrides])
+  const app = await createTestApp(testEnv(env), [{ provide: MailSender, useValue: mail }, { provide: PhoneIdentityVerifier, useValue: new FakePhoneVerifier() }, ...overrides])
   return {
     app,
     mail,
@@ -91,7 +94,7 @@ export async function stopApp(ctx: TestContext) {
 
 export async function resetState(ctx: TestContext) {
   await ctx.prisma.$executeRaw`
-    truncate table staff_app_challenges, support_messages, support_tickets, refill_requests, notifications, saved_clinics, patient_consents, patient_link_codes, patient_links, patient_sessions, patient_registration_tickets, patient_accounts,
+    truncate table abdm_shares, abdm_counters, patient_abha_links, abha_enrolment_consents, abha_flows, abdm_callbacks, abdm_transactions, abdm_facilities, staff_app_challenges, support_messages, support_tickets, refill_requests, notifications, saved_clinics, patient_consents, patient_link_codes, patient_links, patient_sessions, patient_registration_tickets, patient_accounts,
       insurance_agreement_branches, insurance_agreements, insurance_documents, insurance_partners, department_branches, departments, branch_closures, branch_hours,
       escalations, review_notes, review_responses, reviews, special_hours, branch_profiles, content_events, content_publications, content_posts, content_templates, media_assets, growth_integrations,
       workflow_runs, workflows, broadcast_recipients, campaign_broadcasts, campaign_events, campaign_spend, campaigns, audience_versions, audiences,
@@ -99,6 +102,7 @@ export async function resetState(ctx: TestContext) {
       dispense_lines, dispenses, pharmacy_cases, stock_adjustments, receipt_discrepancies, goods_receipt_lines, goods_receipts,
       purchase_order_lines, purchase_orders, stock_reservations, stock_transfer_lines, stock_transfers, stock_request_lines, stock_requests,
       inventory_events, stock_movements, stock_batches, stock_item_suppliers, stock_items, suppliers, stock_locations,
+      online_refunds, online_payment_events, online_payments, razorpay_webhook_events, payment_gateways,
       reconciliation_exceptions, statement_lines, statement_imports, payment_allocations, refunds, payments,
       invoice_lines, charges, invoices, billing_service_prices, billing_services, billing_settings, finance_events,
       incidents, care_plan_reviews, care_plan_interventions, care_plan_goals, care_plans, referral_events, referrals,

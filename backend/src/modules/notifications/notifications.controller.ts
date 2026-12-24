@@ -8,7 +8,7 @@ import { PatientLinksService } from '../patient-auth/patient-links.service'
 import { CurrentPatient, PatientRealm } from '../patient-auth/patient.decorators'
 import { CurrentAccess, OrgFromQuery, OrgMember } from '../permissions/access.decorators'
 import { CareScopeService } from '../scheduling/care-scope.service'
-import { liveStream, patientSees, REQUEST_QUEUES, staffSees } from './live.logic'
+import { liveStream, patientSees, PAYMENT_VIEWERS, REQUEST_QUEUES, staffSees } from './live.logic'
 import { listNotificationsSchema, markReadSchema } from './notifications.schemas'
 import { NotificationsService } from './notifications.service'
 
@@ -18,6 +18,7 @@ const NOTICE_PERMISSIONS: Record<string, readonly string[]> = {
   appointment: ['bookings.view'],
   refill_request: REQUEST_QUEUES.refill,
   support_ticket: REQUEST_QUEUES.support,
+  online_payment: PAYMENT_VIEWERS,
 }
 
 const ownedByMember = (access: AccessContext): Prisma.NotificationWhereInput => {

@@ -51,6 +51,7 @@ export class PatientsService {
   async create(access: AccessContext, actorUserId: string, input: CreatePatientInput, client: ClientInfo, link?: (tx: Tx, patient: { id: string; mrn: string }) => Promise<void>) {
     const { confirmedNotDuplicate, ...fields } = input
     await this.assertBranch(access.orgId, fields.homeBranchId)
+    await this.assertAbhaFree(access.orgId, fields.abhaNumber)
     if (!confirmedNotDuplicate) {
       const matches = await this.patients.findByMobile(access.orgId, fields.mobile)
       if (matches.length) {
@@ -73,6 +74,10 @@ export class PatientsService {
     await this.findScoped(access.orgId, scope, id)
     const { version, ...fields } = input
     await this.assertBranch(access.orgId, fields.homeBranchId)
+    // A verified ABHA is changed only by unlinking it, never by editing the number.
+    const verified = await this.prisma.patientAbhaLink.findFirst({ where: { orgId: access.orgId, patientId: id, unlinkedAt: null }, select: { abhaNumber: true } })
+    if (verified && verified.abhaNumber !== fields.abhaNumber) throw conflict('ABHA_VERIFIED', 'This patient’s ABHA number was verified with ABDM. Unlink it on the ABHA section before changing it.')
+    await this.assertAbhaFree(access.orgId, fields.abhaNumber, id)
     if ((await this.patients.update(access.orgId, id, version, fields)) === 0) {
       throw conflict('PATIENT_CHANGED', 'Someone else changed this patient while you were editing. Reload to see the latest details, then make your change again.')
     }
@@ -93,6 +98,16 @@ export class PatientsService {
     // Out of scope and missing look the same, so record ids cannot be probed.
     if (!row) throw notFound('Patient not found.')
     return row
+  }
+
+  // One ABHA number belongs to one record (NHA test case TAGGING_UNIQUEPATIENTID_UNIQUEABHANUMBER), whether it was
+  // verified with ABDM or typed in by hand.
+  private async assertAbhaFree(orgId: string, abhaNumber: string | null, exceptId?: string) {
+    if (!abhaNumber) return
+    const except = exceptId ? { NOT: { patientId: exceptId } } : {}
+    const linked = await this.prisma.patientAbhaLink.findFirst({ where: { orgId, abhaNumber, unlinkedAt: null, ...except }, select: { patient: { select: { mrn: true, fullName: true } } } })
+    const typed = linked?.patient ?? (await this.prisma.patient.findFirst({ where: { orgId, abhaNumber, ...(exceptId ? { NOT: { id: exceptId } } : {}) }, select: { mrn: true, fullName: true } }))
+    if (typed) throw conflict('ABHA_ALREADY_LINKED', 'This ABHA number is already on another patient record. Open that record instead of creating a second one.', [{ field: 'abhaNumber', issue: `${typed.fullName} (${typed.mrn})` }])
   }
 
   private async assertBranch(orgId: string, branchId: string) {

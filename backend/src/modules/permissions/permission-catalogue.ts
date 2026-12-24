@@ -63,6 +63,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { id: 'clinical.read', label: 'View encounters, notes & results' },
       { id: 'clinical.vitals', label: 'Record vitals & collect specimens (nursing)' },
       { id: 'clinical.write', label: 'Record encounters, prescriptions & orders' },
+      { id: 'clinical.abdm_records', label: 'Request & view records from other facilities (ABDM)' },
     ],
   },
   {
@@ -150,6 +151,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     permissions: [
       { id: 'settings.organisation', label: 'Manage organization settings' },
       { id: 'settings.roles', label: 'Manage roles & permissions' },
+      { id: 'abdm.manage', label: 'Manage ABDM facilities & view ABDM exchange logs' },
     ],
   },
 ]

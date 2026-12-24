@@ -5,6 +5,7 @@ import { notFound } from '../../common/errors/app-error'
 import type { AppRequest, AuthContext, ClientInfo } from '../../common/utils/request'
 import { parse, uuid } from '../../common/validation/validation'
 import { ENV, Env } from '../../config/env'
+import { DEMO_ACCOUNTS } from '../demo/demo-accounts'
 import { AllowUnverified, CurrentAuth, Public } from './auth.decorators'
 import { changePasswordSchema, confirmEmailSchema, emailOnlySchema, loginSchema, registerSchema, resetSchema } from './auth.schemas'
 import { AuthService } from './auth.service'
@@ -46,6 +47,14 @@ export class AuthController {
     const result = await this.auth.login(parse(loginSchema, body), client)
     setSessionCookie(res, this.env, result.token, result.expiresAt)
     return { data: result.payload }
+  }
+
+  // The test accounts for the sign-in page; not found unless DEMO_ACCOUNTS is on.
+  @Public()
+  @Get('demo-accounts')
+  demoAccounts() {
+    if (!this.env.DEMO_ACCOUNTS) throw notFound()
+    return { data: DEMO_ACCOUNTS.map(({ email, fullName, role, password, summary }) => ({ email, fullName, role, password, summary })) }
   }
 
   // Public so a browser holding an expired or revoked cookie can still clear it.

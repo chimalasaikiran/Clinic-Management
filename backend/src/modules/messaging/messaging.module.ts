@@ -19,7 +19,8 @@ import { WebhooksService } from './webhooks.service'
     // Integration tests replace this with fake providers.
     { provide: MESSAGING_TRANSPORT, useClass: DefaultTransport },
   ],
-  // Campaign broadcasts and workflows send through the same checks and queue.
-  exports: [AutomatedSendService, ChannelsService, ConsentService, RealtimeService],
+  // Campaign broadcasts and workflows send through the same checks and queue. ABDM linking sends its one-time code
+  // straight through the SMS transport, so the code never reaches the inbox or the outbox.
+  exports: [AutomatedSendService, ChannelsService, ConsentService, RealtimeService, MESSAGING_TRANSPORT],
 })
 export class MessagingModule {}

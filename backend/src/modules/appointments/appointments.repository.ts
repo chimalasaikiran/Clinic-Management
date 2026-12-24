@@ -27,6 +27,7 @@ export const appointmentSelect = {
   branch: { select: { id: true, name: true, city: true } },
   bookedBy: { select: { fullName: true } },
   service: { select: { name: true } },
+  onlinePayment: { select: { id: true, reference: true, status: true, amount: true, refundState: true } },
 } as const satisfies Prisma.AppointmentSelect
 
 export const eventSelect = {
@@ -40,6 +41,7 @@ export const eventSelect = {
   note: true,
   createdAt: true,
   actor: { select: { fullName: true } },
+  actorAccountId: true,
 } as const satisfies Prisma.AppointmentEventSelect
 
 export type AppointmentRow = Prisma.AppointmentGetPayload<{ select: typeof appointmentSelect }>

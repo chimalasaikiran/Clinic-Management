@@ -10,5 +10,7 @@ import { PoliciesService } from './policies.service'
   imports: [PatientsModule, SchedulingModule],
   controllers: [PoliciesController, ClaimsController],
   providers: [PoliciesService, ClaimsService],
+  // NHCX sends claims after the same checks as a manual submission.
+  exports: [ClaimsService],
 })
 export class InsuranceModule {}

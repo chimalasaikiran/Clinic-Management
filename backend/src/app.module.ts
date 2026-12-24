@@ -5,6 +5,9 @@ import { ErrorFilter } from './common/errors/error.filter'
 import { ConfigModule } from './config/config.module'
 import { Env } from './config/env'
 import { DatabaseModule } from './database/database.module'
+import { AbdmModule } from './modules/abdm/abdm.module'
+import { NhcxModule } from './modules/nhcx/nhcx.module'
+import { AbhaModule } from './modules/abha/abha.module'
 import { AppointmentsModule } from './modules/appointments/appointments.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { BillingModule } from './modules/billing/billing.module'
@@ -27,6 +30,7 @@ import { PayrollModule } from './modules/payroll/payroll.module'
 import { ReportsModule } from './modules/reports/reports.module'
 import { InvitationsModule } from './modules/invitations/invitations.module'
 import { MembersModule } from './modules/members/members.module'
+import { OnlinePaymentsModule } from './modules/online-payments/online-payments.module'
 import { OrganisationsModule } from './modules/organisations/organisations.module'
 import { PatientAuthModule } from './modules/patient-auth/patient-auth.module'
 import { PatientGuard } from './modules/patient-auth/patient.guard'
@@ -72,6 +76,7 @@ export class AppModule {
         StaffModule,
         ClinicalModule,
         BillingModule,
+        OnlinePaymentsModule,
         InsuranceModule,
         InventoryModule,
         PayrollModule,
@@ -85,6 +90,9 @@ export class AppModule {
         IntegrationsModule,
         ContentModule,
         ReviewsModule,
+        AbdmModule,
+        NhcxModule,
+        AbhaModule,
       ],
       providers: [
         // Order matters: authenticate the session first, then check organisation access.

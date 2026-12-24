@@ -83,6 +83,7 @@ export class AppointmentsService {
       closedReason: row.closedReason,
       bookedBy: row.bookedBy?.fullName ?? 'Patient app',
       service: row.service?.name ?? null,
+      onlinePayment: row.onlinePayment && { ...row.onlinePayment, amount: Number(row.onlinePayment.amount) },
       createdAt: row.createdAt.toISOString(),
       version: row.version,
       ...(events && {
@@ -95,7 +96,7 @@ export class AppointmentsService {
           to: event.toStartsAt ? this.stamp(event.toStartsAt) : null,
           reason: event.reason,
           note: showNotes ? event.note : null,
-          actor: event.actor?.fullName ?? 'Patient app',
+          actor: event.actor?.fullName ?? (event.actorAccountId ? 'Patient app' : 'Automatic'),
           at: event.createdAt.toISOString(),
           ...this.stamp(event.createdAt),
         })),

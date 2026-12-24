@@ -3,6 +3,7 @@ import { notFound } from '../../common/errors/app-error'
 import { ENV, Env } from '../../config/env'
 import { PrismaService } from '../../database/prisma.service'
 import type { Prisma } from '../../generated/prisma/client'
+import { CheckoutService } from '../online-payments/checkout.service'
 import { addDays, localDate } from '../scheduling/clinic-time'
 import { AvailabilityService } from './availability.service'
 import type { ClinicsQuery } from './booking.schemas'
@@ -35,6 +36,7 @@ export class ClinicDirectoryService {
     private readonly prisma: PrismaService,
     private readonly availability: AvailabilityService,
     private readonly records: PatientRecordService,
+    private readonly checkout: CheckoutService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -74,7 +76,7 @@ export class ClinicDirectoryService {
   async detail(accountId: string, branchId: string) {
     const row = await this.find(branchId)
     const today = localDate(new Date(), this.env.CLINIC_TIMEZONE)
-    const [cards, services, hours, closures, booking] = await Promise.all([
+    const [cards, services, hours, closures, booking, online] = await Promise.all([
       this.cards(accountId, [row]),
       this.availability.services(row.orgId, branchId),
       this.prisma.branchHours.findMany({ where: { branchId }, orderBy: [{ weekday: 'asc' }, { start: 'asc' }], select: { weekday: true, start: true, end: true } }),
@@ -84,10 +86,13 @@ export class ClinicDirectoryService {
         select: { date: true, kind: true, reason: true },
       }),
       this.records.preview(accountId, row.orgId),
+      this.checkout.offer(row.orgId),
     ])
     return {
       ...cards[0]!,
       services,
+      // Whether a booking here can be paid online now; paying at the clinic is always possible.
+      onlinePayment: online !== null,
       hours,
       closures: closures.map((closure) => ({ ...closure, date: closure.date.toISOString().slice(0, 10) })),
       // Whose record a booking here would go on, so the app can say so before the patient confirms.

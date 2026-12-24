@@ -4,7 +4,7 @@ import { ENV, Env } from '../../config/env'
 import { PrismaService, Tx } from '../../database/prisma.service'
 import type { Prisma } from '../../generated/prisma/client'
 import { REQUEST_QUEUES } from './live.logic'
-import { AppointmentNotice, ChangedBy, Message, noticeTime, patientMessage, RecordNotice, recordMessage, staffMessage } from './notification.logic'
+import { AppointmentNotice, ChangedBy, Message, noticeTime, patientMessage, paymentMessage, PaymentNotice, RecordNotice, recordMessage, staffMessage } from './notification.logic'
 import type { ListNotificationsQuery, MarkReadInput } from './notifications.schemas'
 
 export interface AppointmentChange {
@@ -132,6 +132,29 @@ export class NotificationsService {
     })
     events.push(...created.map((item): LiveEvent => ({ topic: 'notifications', orgId, entityId: item.id, accountId: item.accountId! })))
     return events
+  }
+
+  // An online payment or refund reached a point someone should know about: the account that paid, or the staff who
+  // decide refunds.
+  async paymentChanged(tx: Tx, change: { onlinePaymentId: string; kind: PaymentNotice; amount?: number }): Promise<LiveEvent[]> {
+    const row = await tx.onlinePayment.findUniqueOrThrow({
+      where: { id: change.onlinePaymentId },
+      select: { orgId: true, branchId: true, patientId: true, accountId: true, reference: true, amount: true, patient: { select: { fullName: true } }, branch: { select: { name: true } }, appointment: { select: { startsAt: true } } },
+    })
+    const { orgId, branchId, patientId, accountId } = row
+    const message = paymentMessage(change.kind, {
+      patientName: row.patient.fullName,
+      reference: row.reference,
+      amount: `₹${(change.amount ?? Number(row.amount)).toLocaleString('en-IN')}`,
+      when: noticeTime(row.appointment.startsAt, this.env.CLINIC_TIMEZONE),
+      branchName: row.branch.name,
+    })
+    const base = { orgId, patientId, kind: change.kind, entityType: 'online_payment', entityId: change.onlinePaymentId }
+    const rows: Prisma.NotificationCreateManyInput[] = []
+    if (message.patient) rows.push({ ...base, ...message.patient, accountId })
+    if (message.staff) rows.push(...(await this.staffWith(tx, orgId, branchId, ['accounting.settlements'])).map((membershipId) => ({ ...base, ...message.staff!, membershipId })))
+    const created = await tx.notification.createManyAndReturn({ data: rows, select: { id: true, membershipId: true, accountId: true } })
+    return created.map((item): LiveEvent => ({ topic: 'notifications', orgId, entityId: item.id, ...(item.membershipId ? { membershipId: item.membershipId } : { accountId: item.accountId! }) }))
   }
 
   // `where` is the recipient's own filter, built by the caller from the signed-in identity.

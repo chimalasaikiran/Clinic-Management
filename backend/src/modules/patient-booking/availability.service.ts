@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { badRequest } from '../../common/errors/app-error'
 import { ENV, Env } from '../../config/env'
 import { PrismaService } from '../../database/prisma.service'
+import { lineTotals, rupees, toPaise } from '../billing/money'
 import { addDays, localDate, localMinute, weekdayOf, zonedInstant } from '../scheduling/clinic-time'
 import { BOOKING_HORIZON_DAYS, OPEN_STATUSES } from '../scheduling/scheduling.constants'
 import { blockedRanges, daySlots, LeaveBlock } from '../scheduling/slots'
@@ -28,6 +29,12 @@ export interface PooledDay {
   // The reason, when the branch is closed that day.
   closed?: string
   slots: PooledSlot[]
+}
+
+// What one visit costs with GST, worked out the way an invoice would.
+function payable(fee: number, gstPct: number) {
+  const { tax, total } = lineTotals({ quantity: 1, unitPrice: toPaise(fee), discountPct: 0, gstPct })
+  return { tax: rupees(tax), total: rupees(total) }
 }
 
 // Which services patients may book at a branch, and which times are free, across all the therapists who take them.
@@ -74,6 +81,7 @@ export class AvailabilityService {
         // The branch's own price where it has one, otherwise the standard price.
         fee: Number(prices[0]?.price ?? price),
         gstRate: Number(gstRate),
+        ...payable(Number(prices[0]?.price ?? price), Number(gstRate)),
         slotMinutes: Math.min(...practitioners.filter((practitioner) => practitioner.department === row.department).map((practitioner) => practitioner.slotMinutes)),
       }))
   }

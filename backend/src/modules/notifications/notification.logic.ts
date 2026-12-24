@@ -66,6 +66,38 @@ export function recordMessage(kind: RecordNotice, place: string): Message {
   }
 }
 
+export type PaymentNotice = 'payment_received' | 'payment_unplaced' | 'payment_expired' | 'paid_visit_cancelled' | 'refund_processed' | 'refund_failed'
+
+export interface PaymentFacts {
+  patientName: string
+  reference: string
+  amount: string
+  when: string
+  branchName: string
+}
+
+// Who hears about an online payment, and what they read.
+export function paymentMessage(kind: PaymentNotice, facts: PaymentFacts): { patient?: Message; staff?: Message } {
+  const { patientName, reference, amount, when, branchName } = facts
+  switch (kind) {
+    case 'payment_received':
+      return { patient: { title: 'Payment received', body: `${amount} for your visit on ${when}. Your receipt is ready.` } }
+    case 'payment_unplaced':
+      return {
+        patient: { title: 'Payment received, visit not booked', body: `We received ${amount}, but ${when} was no longer free. ${branchName} will contact you to rebook or refund it.` },
+        staff: { title: 'Paid, but the visit is not booked', body: `${patientName} paid ${amount} (${reference}) after the slot was released. Rebook or refund.` },
+      }
+    case 'payment_expired':
+      return { patient: { title: 'Booking not completed', body: `We did not receive your payment, so ${when} at ${branchName} was released.` } }
+    case 'paid_visit_cancelled':
+      return { staff: { title: 'Paid visit cancelled by the patient', body: `${patientName} had paid ${amount} (${reference}). Decide whether to refund it.` } }
+    case 'refund_processed':
+      return { patient: { title: 'Refund sent', body: `${amount} was returned to the account you paid from. Banks can take a few days to show it.` } }
+    case 'refund_failed':
+      return { staff: { title: 'Refund failed', body: `${amount} to ${patientName} (${reference}) could not be returned. Open the transaction for the reason.` } }
+  }
+}
+
 export function noticeTime(instant: Date, timeZone: string): string {
   // Assembled from parts: the punctuation Node puts between them differs from one version to the next.
   const parts = Object.fromEntries(

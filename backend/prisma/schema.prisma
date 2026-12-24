@@ -51,6 +51,7 @@ model User {
   createdRoles          Role[]                 @relation("RoleCreatedBy")
   updatedRoles          Role[]                 @relation("RoleUpdatedBy")
   sentInvitations       Invitation[]           @relation("InvitationInvitedBy")
+  abdmConsentRequests   AbdmConsentRequest[]   @relation("AbdmConsentRequestedBy")
   acceptedInvitations   Invitation[]           @relation("InvitationAcceptedBy")
   createdPatients       Patient[]              @relation("PatientCreatedBy")
   portalPatients        Patient[]              @relation("PatientPortalUser")
@@ -161,12 +162,24 @@ model User {
   insuranceClaimsUpdated    InsuranceClaim[]              @relation("InsuranceClaimUpdatedBy")
   insuranceClaimDocuments   InsuranceClaimDocument[]      @relation("InsuranceClaimDocumentCreatedBy")
   insuranceClaimChanges     InsuranceClaimStatusHistory[] @relation("InsuranceClaimChangedBy")
+  abdmFacilitiesCreated     AbdmFacility[]                @relation("AbdmFacilityCreatedBy")
+  abdmFacilitiesUpdated     AbdmFacility[]                @relation("AbdmFacilityUpdatedBy")
+  abdmTransactionsCreated   AbdmTransaction[]             @relation("AbdmTransactionCreatedBy")
+  abhaFlowsStarted          AbhaFlow[]                    @relation("AbhaFlowCreatedBy")
+  abhaConsentsWitnessed     AbhaEnrolmentConsent[]        @relation("AbhaConsentWorker")
+  abhaLinksMade             PatientAbhaLink[]             @relation("AbhaLinkedBy")
+  abhaLinksRemoved          PatientAbhaLink[]             @relation("AbhaUnlinkedBy")
+  abdmCountersCreated       AbdmCounter[]                 @relation("AbdmCounterCreatedBy")
+  abdmSharesClosed          AbdmShare[]                   @relation("AbdmShareClosedBy")
 
-  patientLinkCodesIssued PatientLinkCode[]   @relation("LinkCodeIssuedBy")
-  patientLinksRevoked    PatientLink[]       @relation("LinkRevokedBy")
-  refillDecisions        RefillRequest[]     @relation("RefillDecidedBy")
-  supportReplies         SupportMessage[]    @relation("SupportReplyAuthor")
+  patientLinkCodesIssued PatientLinkCode[]    @relation("LinkCodeIssuedBy")
+  patientLinksRevoked    PatientLink[]        @relation("LinkRevokedBy")
+  refillDecisions        RefillRequest[]      @relation("RefillDecidedBy")
+  supportReplies         SupportMessage[]     @relation("SupportReplyAuthor")
   staffAppChallenges     StaffAppChallenge[]
+  gatewaysUpdated        PaymentGateway[]     @relation("PaymentGatewayUpdatedBy")
+  onlineRefunds          OnlineRefund[]       @relation("OnlineRefundRequestedBy")
+  onlinePaymentEvents    OnlinePaymentEvent[] @relation("OnlinePaymentEventActor")
 
   @@map("users")
 }
@@ -320,24 +333,51 @@ model Organisation {
 
   growthIntegrations GrowthIntegration[]
   mediaAssets        MediaAsset[]
-  contentTemplates   ContentTemplate[]
-  contentPosts       ContentPost[]
-  branchProfiles     BranchProfile[]
-  reviews            Review[]
-  escalations        Escalation[]
 
-  logo                MediaAsset?              @relation("OrganisationLogo", fields: [logoId], references: [id])
-  departments         Department[]
-  insurancePartners   InsurancePartner[]
-  insuranceAgreements InsuranceAgreement[]
-  insuranceDocuments  InsuranceDocument[]
-  insurancePolicies   PatientInsurancePolicy[]
-  insuranceClaims     InsuranceClaim[]
-  patientLinks        PatientLink[]
-  patientLinkCodes    PatientLinkCode[]
-  notifications       Notification[]
-  refillRequests      RefillRequest[]
-  supportTickets      SupportTicket[]
+  abdmFacilities      AbdmFacility[]
+  abdmTransactions    AbdmTransaction[]
+  abdmCallbacks       AbdmCallback[]
+  abhaFlows           AbhaFlow[]
+  abhaConsents        AbhaEnrolmentConsent[]
+  abhaLinks           PatientAbhaLink[]
+  abdmCounters        AbdmCounter[]
+  abdmShares          AbdmShare[]
+  abdmLinkTokens      AbdmLinkToken[]
+  abdmCareLinks       AbdmCareContextLink[]
+  abdmLinkRequests    AbdmLinkRequest[]
+  abdmSmsNotices      AbdmSmsNotice[]
+  abdmConsents        AbdmConsent[]
+  abdmTransfers       AbdmDataTransfer[]
+  abdmDisclosures     AbdmDisclosure[]
+  abdmConsentRequests AbdmConsentRequest[]
+  nhcxParticipants    NhcxParticipant[]
+  nhcxMessages        NhcxMessage[]
+  nhcxCommunications  NhcxCommunication[]
+  nhcxPaymentNotices  NhcxPaymentNotice[]
+  abdmArtefacts       AbdmConsentArtefact[]
+  abdmReceived        AbdmReceivedRecord[]
+  contentTemplates    ContentTemplate[]
+  contentPosts        ContentPost[]
+  branchProfiles      BranchProfile[]
+  reviews             Review[]
+  escalations         Escalation[]
+
+  logo                  MediaAsset?              @relation("OrganisationLogo", fields: [logoId], references: [id])
+  departments           Department[]
+  insurancePartners     InsurancePartner[]
+  insuranceAgreements   InsuranceAgreement[]
+  insuranceDocuments    InsuranceDocument[]
+  insurancePolicies     PatientInsurancePolicy[]
+  insuranceClaims       InsuranceClaim[]
+  patientLinks          PatientLink[]
+  patientLinkCodes      PatientLinkCode[]
+  notifications         Notification[]
+  refillRequests        RefillRequest[]
+  supportTickets        SupportTicket[]
+  paymentGateway        PaymentGateway?
+  onlinePayments        OnlinePayment[]
+  onlineRefunds         OnlineRefund[]
+  razorpayWebhookEvents RazorpayWebhookEvent[]
 
   @@map("organisations")
 }
@@ -405,6 +445,10 @@ model Branch {
   profile      BranchProfile?
   reviews      Review[]
 
+  abdmFacility AbdmFacility?
+  abdmCounters AbdmCounter[]
+  abdmShares   AbdmShare[]
+
   hours               BranchHours[]
   closures            BranchClosure[]
   departments         DepartmentBranch[]
@@ -413,6 +457,7 @@ model Branch {
   savedBy             SavedClinic[]
   refillRequests      RefillRequest[]
   supportTickets      SupportTicket[]
+  onlinePayments      OnlinePayment[]
 
   @@unique([orgId, code])
   @@map("branches")
@@ -685,6 +730,19 @@ model Patient {
   supportTickets      SupportTicket[]
   insurancePolicies   PatientInsurancePolicy[]
   insuranceClaims     InsuranceClaim[]
+  abhaLinks           PatientAbhaLink[]
+  abhaFlows           AbhaFlow[]
+  abhaConsents        AbhaEnrolmentConsent[]
+  abdmShares          AbdmShare[]
+  abdmLinkTokens      AbdmLinkToken[]
+  abdmCareLinks       AbdmCareContextLink[]
+  abdmLinkRequests    AbdmLinkRequest[]
+  abdmSmsNotices      AbdmSmsNotice[]
+  abdmConsents        AbdmConsent[]
+  abdmDisclosures     AbdmDisclosure[]
+  abdmConsentRequests AbdmConsentRequest[]
+  abdmReceived        AbdmReceivedRecord[]
+  onlinePayments      OnlinePayment[]
 
   @@unique([orgId, mrn])
   @@index([orgId, mobile])
@@ -824,6 +882,7 @@ model Appointment {
   service         BillingService?    @relation(fields: [serviceId], references: [id])
   events          AppointmentEvent[]
   encounter       Encounter?
+  onlinePayment   OnlinePayment?
 
   workflowRuns WorkflowRun[]
 
@@ -1091,21 +1150,24 @@ model Encounter {
   version        Int             @default(1)
   updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organisation  Organisation      @relation(fields: [orgId], references: [id])
-  patient       Patient           @relation(fields: [patientId], references: [id])
-  appointment   Appointment?      @relation(fields: [appointmentId], references: [id])
-  practitioner  Practitioner?     @relation(fields: [practitionerId], references: [id])
-  branch        Branch            @relation(fields: [branchId], references: [id])
-  signedBy      User?             @relation("EncounterSignedBy", fields: [signedById], references: [id])
-  createdBy     User              @relation("EncounterCreatedBy", fields: [createdById], references: [id])
-  vitals        VitalSign[]
-  diagnoses     Diagnosis[]
-  notes         ClinicalNote[]
-  prescriptions Prescription[]
-  orders        DiagnosticOrder[]
-  referrals     Referral[]
-  charges       Charge[]
-  invoices      Invoice[]
+  organisation    Organisation          @relation(fields: [orgId], references: [id])
+  patient         Patient               @relation(fields: [patientId], references: [id])
+  appointment     Appointment?          @relation(fields: [appointmentId], references: [id])
+  practitioner    Practitioner?         @relation(fields: [practitionerId], references: [id])
+  branch          Branch                @relation(fields: [branchId], references: [id])
+  signedBy        User?                 @relation("EncounterSignedBy", fields: [signedById], references: [id])
+  createdBy       User                  @relation("EncounterCreatedBy", fields: [createdById], references: [id])
+  vitals          VitalSign[]
+  diagnoses       Diagnosis[]
+  notes           ClinicalNote[]
+  prescriptions   Prescription[]
+  orders          DiagnosticOrder[]
+  referrals       Referral[]
+  charges         Charge[]
+  invoices        Invoice[]
+  abdmLinks       AbdmCareContextLink[]
+  abdmSmsNotice   AbdmSmsNotice?
+  abdmDisclosures AbdmDisclosure[]
 
   @@unique([orgId, reference])
   @@index([orgId, patientId, startedAt])
@@ -1955,15 +2017,17 @@ model Payment {
   txnReference  String?  @map("txn_reference") @db.VarChar(120)
   narration     String   @default("") @db.VarChar(500)
   receivedAt    DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
-  recordedById  String   @map("recorded_by") @db.Uuid
+  // Null for a payment confirmed by Razorpay: nobody at the clinic recorded it.
+  recordedById  String?  @map("recorded_by") @db.Uuid
 
   organisation   Organisation        @relation(fields: [orgId], references: [id])
   patient        Patient             @relation(fields: [patientId], references: [id])
   branch         Branch              @relation(fields: [branchId], references: [id])
-  recordedBy     User                @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
+  recordedBy     User?               @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
   allocations    PaymentAllocation[]
   refunds        Refund[]
   statementLines StatementLine[]
+  onlinePayment  OnlinePayment?
 
   @@unique([orgId, reference])
   @@unique([orgId, receiptNumber])
@@ -1982,14 +2046,15 @@ model PaymentAllocation {
   invoiceId   String   @map("invoice_id") @db.Uuid
   amount      Decimal  @db.Decimal(12, 2)
   refundId    String?  @map("refund_id") @db.Uuid
-  createdById String   @map("created_by") @db.Uuid
+  // Null when a refund made in the Razorpay dashboard took the money back.
+  createdById String?  @map("created_by") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   organisation Organisation @relation(fields: [orgId], references: [id])
   payment      Payment      @relation(fields: [paymentId], references: [id])
   invoice      Invoice      @relation(fields: [invoiceId], references: [id])
   refund       Refund?      @relation(fields: [refundId], references: [id])
-  createdBy    User         @relation("AllocationCreatedBy", fields: [createdById], references: [id])
+  createdBy    User?        @relation("AllocationCreatedBy", fields: [createdById], references: [id])
 
   @@unique([orgId, reference])
   @@index([paymentId])
@@ -2014,7 +2079,8 @@ model Refund {
   status              RefundStatus @default(pending)
   outcomeReference    String?      @map("outcome_reference") @db.VarChar(120)
   outcomeNote         String?      @map("outcome_note") @db.VarChar(1000)
-  requestedById       String       @map("requested_by") @db.Uuid
+  // Null for a refund made in the Razorpay dashboard rather than here.
+  requestedById       String?      @map("requested_by") @db.Uuid
   createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   decidedAt           DateTime?    @map("decided_at") @db.Timestamptz(6)
   completedAt         DateTime?    @map("completed_at") @db.Timestamptz(6)
@@ -2023,8 +2089,9 @@ model Refund {
   organisation Organisation        @relation(fields: [orgId], references: [id])
   payment      Payment             @relation(fields: [paymentId], references: [id])
   patient      Patient             @relation(fields: [patientId], references: [id])
-  requestedBy  User                @relation("RefundRequestedBy", fields: [requestedById], references: [id])
+  requestedBy  User?               @relation("RefundRequestedBy", fields: [requestedById], references: [id])
   releases     PaymentAllocation[]
+  onlineRefund OnlineRefund?
 
   @@unique([orgId, reference])
   @@index([paymentId])
@@ -4100,6 +4167,8 @@ model InsurancePartner {
   // From the built-in list, or added by the clinic.
   listed    Boolean              @default(false)
   active    Boolean              @default(true)
+  // The insurer's or TPA's NHCX participant code, for claims sent through the exchange. Null: claims stay manual.
+  nhcxCode  String?              @map("nhcx_code") @db.VarChar(80)
   createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
   organisation      Organisation             @relation(fields: [orgId], references: [id])
@@ -4111,6 +4180,7 @@ model InsurancePartner {
   tpaClaims         InsuranceClaim[]         @relation("ClaimTpa")
 
   @@unique([orgId, type, name])
+  @@unique([orgId, nhcxCode])
   @@map("insurance_partners")
 }
 
@@ -4246,6 +4316,8 @@ model PatientAccount {
   refillRequests     RefillRequest[]
   supportTickets     SupportTicket[]
   supportMessages    SupportMessage[]
+  abhaFlows          AbhaFlow[]
+  onlinePayments     OnlinePayment[]
 
   @@map("patient_accounts")
 }
@@ -4505,31 +4577,37 @@ enum PolicyVerification {
 
 // A patient's own insurance cover. Policies are archived, not deleted, because claims keep pointing at them.
 model PatientInsurancePolicy {
-  id             String             @id @default(uuid(7)) @db.Uuid
-  orgId          String             @map("org_id") @db.Uuid
-  patientId      String             @map("patient_id") @db.Uuid
-  insurerId      String             @map("insurer_id") @db.Uuid
-  tpaId          String?            @map("tpa_id") @db.Uuid
-  policyNumber   String             @map("policy_number") @db.VarChar(60)
-  memberId       String?            @map("member_id") @db.VarChar(60)
-  holderName     String             @map("holder_name") @db.VarChar(120)
-  relationship   String             @db.VarChar(30)
-  startDate      DateTime           @map("start_date") @db.Date
-  expiryDate     DateTime           @map("expiry_date") @db.Date
-  sumInsured     Decimal            @map("sum_insured") @db.Decimal(12, 2)
-  availableCover Decimal?           @map("available_cover") @db.Decimal(12, 2)
-  policyType     String             @map("policy_type") @db.VarChar(40)
-  cashless       Boolean            @default(false)
-  reimbursement  Boolean            @default(false)
-  verification   PolicyVerification @default(pending)
-  verifiedById   String?            @map("verified_by") @db.Uuid
-  verifiedAt     DateTime?          @map("verified_at") @db.Timestamptz(6)
-  archivedAt     DateTime?          @map("archived_at") @db.Timestamptz(6)
-  version        Int                @default(1)
-  createdById    String             @map("created_by") @db.Uuid
-  updatedById    String?            @map("updated_by") @db.Uuid
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                  String             @id @default(uuid(7)) @db.Uuid
+  orgId               String             @map("org_id") @db.Uuid
+  patientId           String             @map("patient_id") @db.Uuid
+  insurerId           String             @map("insurer_id") @db.Uuid
+  tpaId               String?            @map("tpa_id") @db.Uuid
+  policyNumber        String             @map("policy_number") @db.VarChar(60)
+  memberId            String?            @map("member_id") @db.VarChar(60)
+  holderName          String             @map("holder_name") @db.VarChar(120)
+  relationship        String             @db.VarChar(30)
+  startDate           DateTime           @map("start_date") @db.Date
+  expiryDate          DateTime           @map("expiry_date") @db.Date
+  sumInsured          Decimal            @map("sum_insured") @db.Decimal(12, 2)
+  availableCover      Decimal?           @map("available_cover") @db.Decimal(12, 2)
+  policyType          String             @map("policy_type") @db.VarChar(40)
+  cashless            Boolean            @default(false)
+  reimbursement       Boolean            @default(false)
+  verification        PolicyVerification @default(pending)
+  verifiedById        String?            @map("verified_by") @db.Uuid
+  verifiedAt          DateTime?          @map("verified_at") @db.Timestamptz(6)
+  archivedAt          DateTime?          @map("archived_at") @db.Timestamptz(6)
+  // The last NHCX eligibility check, as the insurer answered it. It informs staff; it never verifies the policy.
+  nhcxEligibility     NhcxStepStatus?    @map("nhcx_eligibility")
+  nhcxInforce         Boolean?           @map("nhcx_inforce")
+  nhcxBalance         Decimal?           @map("nhcx_balance") @db.Decimal(12, 2)
+  nhcxEligibilityNote String?            @map("nhcx_eligibility_note") @db.VarChar(1000)
+  nhcxCheckedAt       DateTime?          @map("nhcx_checked_at") @db.Timestamptz(6)
+  version             Int                @default(1)
+  createdById         String             @map("created_by") @db.Uuid
+  updatedById         String?            @map("updated_by") @db.Uuid
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   organisation Organisation              @relation(fields: [orgId], references: [id])
   patient      Patient                   @relation(fields: [patientId], references: [id])
@@ -4579,55 +4657,65 @@ enum ClaimStatus {
 // A claim staff submit on the insurer's or TPA's own portal and track here. It never changes the invoice or its
 // payments. Insurer, TPA, policy number and invoice amount are copied so the claim reads the same later.
 model InsuranceClaim {
-  id                    String      @id @default(uuid(7)) @db.Uuid
-  orgId                 String      @map("org_id") @db.Uuid
-  reference             String      @db.VarChar(20)
-  patientId             String      @map("patient_id") @db.Uuid
-  policyId              String      @map("policy_id") @db.Uuid
-  agreementId           String      @map("agreement_id") @db.Uuid
-  invoiceId             String      @map("invoice_id") @db.Uuid
-  insurerId             String      @map("insurer_id") @db.Uuid
-  tpaId                 String?     @map("tpa_id") @db.Uuid
-  branchId              String      @map("branch_id") @db.Uuid
-  practitionerId        String?     @map("practitioner_id") @db.Uuid
-  policyNumber          String      @map("policy_number") @db.VarChar(60)
-  method                String      @db.VarChar(20)
-  treatment             String      @db.VarChar(1000)
-  status                ClaimStatus @default(draft)
-  invoiceAmount         Decimal     @map("invoice_amount") @db.Decimal(12, 2)
-  requestedAmount       Decimal     @map("requested_amount") @db.Decimal(12, 2)
-  approvedAmount        Decimal?    @map("approved_amount") @db.Decimal(12, 2)
-  patientResponsibility Decimal?    @map("patient_responsibility") @db.Decimal(12, 2)
-  settledAmount         Decimal?    @map("settled_amount") @db.Decimal(12, 2)
-  submittedOn           DateTime?   @map("submitted_on") @db.Date
+  id                    String          @id @default(uuid(7)) @db.Uuid
+  orgId                 String          @map("org_id") @db.Uuid
+  reference             String          @db.VarChar(20)
+  patientId             String          @map("patient_id") @db.Uuid
+  policyId              String          @map("policy_id") @db.Uuid
+  agreementId           String          @map("agreement_id") @db.Uuid
+  invoiceId             String          @map("invoice_id") @db.Uuid
+  insurerId             String          @map("insurer_id") @db.Uuid
+  tpaId                 String?         @map("tpa_id") @db.Uuid
+  branchId              String          @map("branch_id") @db.Uuid
+  practitionerId        String?         @map("practitioner_id") @db.Uuid
+  policyNumber          String          @map("policy_number") @db.VarChar(60)
+  method                String          @db.VarChar(20)
+  treatment             String          @db.VarChar(1000)
+  status                ClaimStatus     @default(draft)
+  invoiceAmount         Decimal         @map("invoice_amount") @db.Decimal(12, 2)
+  requestedAmount       Decimal         @map("requested_amount") @db.Decimal(12, 2)
+  approvedAmount        Decimal?        @map("approved_amount") @db.Decimal(12, 2)
+  patientResponsibility Decimal?        @map("patient_responsibility") @db.Decimal(12, 2)
+  settledAmount         Decimal?        @map("settled_amount") @db.Decimal(12, 2)
+  submittedOn           DateTime?       @map("submitted_on") @db.Date
   // The day the insurer approved or rejected it.
-  decidedOn             DateTime?   @map("decided_on") @db.Date
-  settledOn             DateTime?   @map("settled_on") @db.Date
-  insurerReference      String?     @map("insurer_reference") @db.VarChar(80)
-  tpaReference          String?     @map("tpa_reference") @db.VarChar(80)
-  settlementReference   String?     @map("settlement_reference") @db.VarChar(80)
-  rejectionReason       String?     @map("rejection_reason") @db.VarChar(1000)
-  queryDetails          String?     @map("query_details") @db.VarChar(1000)
-  staffNotes            String      @default("") @map("staff_notes") @db.VarChar(2000)
-  version               Int         @default(1)
-  createdById           String      @map("created_by") @db.Uuid
-  updatedById           String?     @map("updated_by") @db.Uuid
-  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  decidedOn             DateTime?       @map("decided_on") @db.Date
+  settledOn             DateTime?       @map("settled_on") @db.Date
+  insurerReference      String?         @map("insurer_reference") @db.VarChar(80)
+  tpaReference          String?         @map("tpa_reference") @db.VarChar(80)
+  settlementReference   String?         @map("settlement_reference") @db.VarChar(80)
+  rejectionReason       String?         @map("rejection_reason") @db.VarChar(1000)
+  queryDetails          String?         @map("query_details") @db.VarChar(1000)
+  staffNotes            String          @default("") @map("staff_notes") @db.VarChar(2000)
+  // NHCX: where the pre-authorisation and the claim stand with the insurer. Only the insurer's answers move them.
+  nhcxPreauth           NhcxStepStatus? @map("nhcx_preauth")
+  nhcxPreauthAmount     Decimal?        @map("nhcx_preauth_amount") @db.Decimal(12, 2)
+  nhcxPreauthRef        String?         @map("nhcx_preauth_ref") @db.VarChar(80)
+  nhcxPreauthNote       String?         @map("nhcx_preauth_note") @db.VarChar(1000)
+  nhcxClaim             NhcxStepStatus? @map("nhcx_claim")
+  nhcxClaimNote         String?         @map("nhcx_claim_note") @db.VarChar(1000)
+  version               Int             @default(1)
+  createdById           String          @map("created_by") @db.Uuid
+  updatedById           String?         @map("updated_by") @db.Uuid
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organisation Organisation                  @relation(fields: [orgId], references: [id])
-  patient      Patient                       @relation(fields: [patientId], references: [id])
-  policy       PatientInsurancePolicy        @relation(fields: [policyId], references: [id])
-  agreement    InsuranceAgreement            @relation(fields: [agreementId], references: [id])
-  invoice      Invoice                       @relation(fields: [invoiceId], references: [id])
-  insurer      InsurancePartner              @relation("ClaimInsurer", fields: [insurerId], references: [id])
-  tpa          InsurancePartner?             @relation("ClaimTpa", fields: [tpaId], references: [id], onDelete: Restrict)
-  branch       Branch                        @relation(fields: [branchId], references: [id])
-  practitioner Practitioner?                 @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
-  createdBy    User                          @relation("InsuranceClaimCreatedBy", fields: [createdById], references: [id])
-  updatedBy    User?                         @relation("InsuranceClaimUpdatedBy", fields: [updatedById], references: [id])
-  documents    InsuranceClaimDocument[]
-  history      InsuranceClaimStatusHistory[]
+  organisation       Organisation                  @relation(fields: [orgId], references: [id])
+  patient            Patient                       @relation(fields: [patientId], references: [id])
+  policy             PatientInsurancePolicy        @relation(fields: [policyId], references: [id])
+  agreement          InsuranceAgreement            @relation(fields: [agreementId], references: [id])
+  invoice            Invoice                       @relation(fields: [invoiceId], references: [id])
+  insurer            InsurancePartner              @relation("ClaimInsurer", fields: [insurerId], references: [id])
+  tpa                InsurancePartner?             @relation("ClaimTpa", fields: [tpaId], references: [id], onDelete: Restrict)
+  branch             Branch                        @relation(fields: [branchId], references: [id])
+  practitioner       Practitioner?                 @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  createdBy          User                          @relation("InsuranceClaimCreatedBy", fields: [createdById], references: [id])
+  updatedBy          User?                         @relation("InsuranceClaimUpdatedBy", fields: [updatedById], references: [id])
+  documents          InsuranceClaimDocument[]
+  history            InsuranceClaimStatusHistory[]
+  nhcxMessages       NhcxMessage[]
+  nhcxCommunications NhcxCommunication[]
+  nhcxPaymentNotices NhcxPaymentNotice[]
 
   @@unique([orgId, reference])
   @@index([orgId, status])
@@ -4665,12 +4753,1171 @@ model InsuranceClaimStatusHistory {
   fromStatus  ClaimStatus? @map("from_status")
   toStatus    ClaimStatus  @map("to_status")
   remarks     String       @default("") @db.VarChar(1000)
-  changedById String       @map("changed_by") @db.Uuid
+  // Null when the insurer's answer through NHCX made the change.
+  changedById String?      @map("changed_by") @db.Uuid
   changedAt   DateTime     @default(now()) @map("changed_at") @db.Timestamptz(6)
 
   claim     InsuranceClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
-  changedBy User           @relation("InsuranceClaimChangedBy", fields: [changedById], references: [id])
+  changedBy User?          @relation("InsuranceClaimChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
 
   @@index([claimId, changedAt])
   @@map("insurance_claim_status_history")
+}
+
+// ─── ABDM (Ayushman Bharat Digital Mission) ────────────────────────────────────
+// Clinic OS is one ABDM integrator: one client ID and one callback (bridge) URL, held in the environment. Each branch
+// that joins ABDM is a health facility with its own HFR ID, which is its HIP and HIU identifier in every exchange.
+
+enum AbdmTransactionStatus {
+  // Waiting for the worker.
+  queued
+  sending
+  // ABDM answered 202: received, not done. The outcome arrives later on a callback.
+  accepted
+  // The callback that answers it arrived.
+  completed
+  failed
+  // No answer in time: ABDM may or may not have received it. Never resent automatically.
+  unknown
+  // ABDM accepted it, but the answering callback never came.
+  timed_out
+
+  @@map("abdm_transaction_status")
+}
+
+enum AbdmCallbackStatus {
+  received
+  // Claimed by a worker.
+  processing
+  processed
+  // ABDM asked and this version of Clinic OS has nothing that answers it yet.
+  unhandled
+  failed
+
+  @@map("abdm_callback_status")
+}
+
+// A branch registered as a health facility in the HFR. The facility ID is entered by the clinic; whether ABDM has it
+// linked to our bridge (as HIP and/or HIU) is read back from ABDM, never assumed.
+model AbdmFacility {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  orgId              String    @map("org_id") @db.Uuid
+  branchId           String    @unique @map("branch_id") @db.Uuid
+  // HFR facility ID, which ABDM calls the HIP ID / HIU ID. One facility belongs to one branch across all clinics.
+  facilityId         String    @unique @map("facility_id") @db.VarChar(50)
+  hipEnabled         Boolean   @default(false) @map("hip_enabled")
+  hiuEnabled         Boolean   @default(false) @map("hiu_enabled")
+  // What ABDM reported at the last check: the facility's name and the roles it is linked to our bridge for.
+  abdmName           String?   @map("abdm_name") @db.VarChar(200)
+  linkedAsHip        Boolean   @default(false) @map("linked_as_hip")
+  linkedAsHiu        Boolean   @default(false) @map("linked_as_hiu")
+  abdmActive         Boolean?  @map("abdm_active")
+  lastCheckedAt      DateTime? @map("last_checked_at") @db.Timestamptz(6)
+  lastError          String?   @map("last_error") @db.VarChar(500)
+  // The MSG91 flow id of the clinic's DLT-registered template for the code a patient enters to link records from
+  // their PHR app (var1 = the code, var2 = the branch name). Without it, patient-started linking is refused.
+  linkOtpTemplateRef String?   @map("link_otp_template_ref") @db.VarChar(120)
+  createdById        String    @map("created_by") @db.Uuid
+  updatedById        String?   @map("updated_by") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  branch       Branch       @relation(fields: [branchId], references: [id])
+  createdBy    User         @relation("AbdmFacilityCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?        @relation("AbdmFacilityUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([orgId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("abdm_facilities")
+}
+
+// One call Clinic OS makes to ABDM. The REQUEST-ID header is the idempotency key: ABDM treats a repeated id as a
+// duplicate, and the callback that answers the call carries it back as response.requestId.
+model AbdmTransaction {
+  id                 String                @id @default(uuid(7)) @db.Uuid
+  orgId              String?               @map("org_id") @db.Uuid
+  branchId           String?               @map("branch_id") @db.Uuid
+  // The HIP or HIU the call is made for, when it is made for one.
+  facilityId         String?               @map("facility_id") @db.VarChar(50)
+  requestId          String                @unique @map("request_id") @db.Uuid
+  // Ids this transaction was sent under before a manual retry, so a late answer to an earlier attempt still matches.
+  previousRequestIds String[]              @default([]) @map("previous_request_ids") @db.Uuid
+  // What the call is, for people and for the handler of its answer (for example "hip.link.generate-token").
+  operation          String                @db.VarChar(80)
+  method             String                @db.VarChar(6)
+  path               String                @db.VarChar(200)
+  expectsCallback    Boolean               @default(true) @map("expects_callback")
+  status             AbdmTransactionStatus @default(queued)
+  attempts           Int                   @default(0)
+  nextAttemptAt      DateTime              @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  // Request body, encrypted (it can hold personal data). Cleared once the transaction is settled and old.
+  payload            String?
+  httpStatus         Int?                  @map("http_status")
+  errorCode          String?               @map("error_code") @db.VarChar(60)
+  errorMessage       String?               @map("error_message") @db.VarChar(500)
+  acceptedAt         DateTime?             @map("accepted_at") @db.Timestamptz(6)
+  completedAt        DateTime?             @map("completed_at") @db.Timestamptz(6)
+  failedAt           DateTime?             @map("failed_at") @db.Timestamptz(6)
+  createdById        String?               @map("created_by") @db.Uuid
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation?  @relation(fields: [orgId], references: [id])
+  createdBy    User?          @relation("AbdmTransactionCreatedBy", fields: [createdById], references: [id])
+  callbacks    AbdmCallback[]
+
+  @@index([status, nextAttemptAt])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([createdById])
+  @@map("abdm_transactions")
+}
+
+// One call ABDM made to our bridge that passed the authenticity checks. Calls that fail them are logged and dropped,
+// never stored. The body is kept encrypted, because several callback payloads are not documented and the first
+// delivery of each path has to be readable in full; it is cleared after the retention period.
+model AbdmCallback {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  orgId         String             @map("org_id") @db.Uuid
+  branchId      String             @map("branch_id") @db.Uuid
+  facilityId    String             @map("facility_id") @db.VarChar(50)
+  // ABDM's REQUEST-ID for this delivery. A redelivery with the same id is acknowledged and not processed twice.
+  requestId     String             @unique @map("request_id") @db.VarChar(64)
+  path          String             @db.VarChar(200)
+  // The transaction this callback answers (response.requestId), when it answers one.
+  transactionId String?            @map("transaction_id") @db.Uuid
+  status        AbdmCallbackStatus @default(received)
+  // Header names only: values can be credentials.
+  headerNames   String[]           @default([]) @map("header_names")
+  body          String?
+  errorCode     String?            @map("error_code") @db.VarChar(60)
+  errorMessage  String?            @map("error_message") @db.VarChar(500)
+  receivedAt    DateTime           @default(now()) @map("received_at") @db.Timestamptz(6)
+  // When a worker took it; a claim this old belonged to a process that stopped.
+  claimedAt     DateTime?          @map("claimed_at") @db.Timestamptz(6)
+  processedAt   DateTime?          @map("processed_at") @db.Timestamptz(6)
+
+  organisation Organisation     @relation(fields: [orgId], references: [id])
+  transaction  AbdmTransaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([orgId, receivedAt(sort: Desc)])
+  @@index([transactionId])
+  @@index([status])
+  @@map("abdm_callbacks")
+}
+
+// ─── ABHA (ABDM M1) ─────────────────────────────────────────────────────────
+
+enum AbhaFlowKind {
+  create_aadhaar
+  login_aadhaar
+  login_abha_number
+  login_abha_address
+  find_mobile
+}
+
+// One ABHA journey: creating an ABHA by Aadhaar OTP, or finding and verifying an existing one. ABDM keeps the
+// transaction (txnId) and issues short-lived user tokens; both live in `state`, encrypted with ABDM_SECRET_KEY, and are
+// cleared when the journey ends or expires. No Aadhaar number, mobile number or OTP is ever stored in plain text: only
+// the RSA ciphertext ABDM needs to resend an OTP, inside the encrypted state.
+model AbhaFlow {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  orgId            String       @map("org_id") @db.Uuid
+  kind             AbhaFlowKind
+  // Where the journey stands, for example otp_sent, choose_account, verified, completed.
+  step             String       @db.VarChar(30)
+  // Started from an existing patient record, to verify and link that patient's ABHA.
+  patientId        String?      @map("patient_id") @db.Uuid
+  state            String?
+  // OTP sends and resends, enforced here so the 60-second wait and the two-resend limit cannot be skipped.
+  otpSends         Int          @default(0) @map("otp_sends")
+  resends          Int          @default(0)
+  lastOtpAt        DateTime?    @map("last_otp_at") @db.Timestamptz(6)
+  // Known once ABDM has returned the account; kept after the state is cleared, for the audit trail.
+  abhaNumber       String?      @map("abha_number") @db.VarChar(17)
+  expiresAt        DateTime     @map("expires_at") @db.Timestamptz(6)
+  completedAt      DateTime?    @map("completed_at") @db.Timestamptz(6)
+  // Started by a staff member at the desk, or by a patient account verifying its own ABHA: exactly one is set.
+  createdById      String?      @map("created_by") @db.Uuid
+  patientAccountId String?      @map("patient_account_id") @db.Uuid
+  version          Int          @default(1)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation   Organisation          @relation(fields: [orgId], references: [id])
+  patient        Patient?              @relation(fields: [patientId], references: [id])
+  createdBy      User?                 @relation("AbhaFlowCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  patientAccount PatientAccount?       @relation(fields: [patientAccountId], references: [id], onDelete: Restrict)
+  consent        AbhaEnrolmentConsent?
+
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@index([patientId])
+  @@index([patientAccountId])
+  @@map("abha_flows")
+}
+
+// The ABHA enrolment consent (CRT_ABHA_102), recorded before the Aadhaar number leaves Clinic OS: the terms version
+// sent to ABDM, the five declarations as ticked, and who explained and who agreed.
+model AbhaEnrolmentConsent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  orgId           String   @map("org_id") @db.Uuid
+  flowId          String   @unique @map("flow_id") @db.Uuid
+  patientId       String?  @map("patient_id") @db.Uuid
+  code            String   @db.VarChar(40)
+  termsVersion    String   @map("terms_version") @db.VarChar(10)
+  language        String   @db.VarChar(10)
+  declarations    Json
+  beneficiaryName String   @map("beneficiary_name") @db.VarChar(120)
+  workerUserId    String?  @map("worker_user_id") @db.Uuid
+  workerName      String   @map("worker_name") @db.VarChar(120)
+  agreedAt        DateTime @default(now()) @map("agreed_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  flow         AbhaFlow     @relation(fields: [flowId], references: [id])
+  patient      Patient?     @relation(fields: [patientId], references: [id])
+  worker       User?        @relation("AbhaConsentWorker", fields: [workerUserId], references: [id], onDelete: Restrict)
+
+  @@index([orgId, patientId])
+  @@map("abha_enrolment_consents")
+}
+
+// A verified ABHA on a patient record, with its history: unlinking keeps the row and sets unlinked_at. One active link
+// per patient and one active patient per ABHA number within an organisation (partial unique indexes in the migration).
+model PatientAbhaLink {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  orgId        String    @map("org_id") @db.Uuid
+  patientId    String    @map("patient_id") @db.Uuid
+  // As ABDM writes it: 14 digits in the form 91-1234-5678-9012.
+  abhaNumber   String    @map("abha_number") @db.VarChar(17)
+  // The preferred ABHA address; `addresses` keeps every address the patient has used with this clinic.
+  abhaAddress  String?   @map("abha_address") @db.VarChar(100)
+  addresses    String[]  @db.VarChar(100)
+  kycVerified  Boolean?  @map("kyc_verified")
+  // How it was verified: created, aadhaar_otp, abha_number, abha_address, find_mobile, scan_share or patient_app.
+  source       String    @db.VarChar(20)
+  flowId       String?   @map("flow_id") @db.Uuid
+  linkedById   String?   @map("linked_by") @db.Uuid
+  linkedAt     DateTime  @default(now()) @map("linked_at") @db.Timestamptz(6)
+  unlinkedAt   DateTime? @map("unlinked_at") @db.Timestamptz(6)
+  unlinkedById String?   @map("unlinked_by") @db.Uuid
+  unlinkReason String?   @map("unlink_reason") @db.VarChar(240)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  patient      Patient      @relation(fields: [patientId], references: [id])
+  linkedBy     User?        @relation("AbhaLinkedBy", fields: [linkedById], references: [id], onDelete: Restrict)
+  unlinkedBy   User?        @relation("AbhaUnlinkedBy", fields: [unlinkedById], references: [id], onDelete: Restrict)
+
+  @@index([orgId, patientId])
+  @@map("patient_abha_links")
+}
+
+// A registration counter for Scan & Share. Its QR code carries the branch's HFR ID and this counter id, and a share
+// arrives with the counter id in metaData.context.
+model AbdmCounter {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  // 1 to 20 letters and digits, chosen by the clinic and never changed: a new id starts a new queue.
+  counterId   String   @map("counter_id") @db.VarChar(20)
+  name        String   @db.VarChar(80)
+  active      Boolean  @default(true)
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  branch       Branch       @relation(fields: [branchId], references: [id])
+  createdBy    User         @relation("AbdmCounterCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  shares       AbdmShare[]
+
+  @@unique([branchId, counterId])
+  @@index([orgId])
+  @@map("abdm_counters")
+}
+
+enum AbdmShareStatus {
+  // Registered (or matched) with a token, waiting at the counter.
+  waiting
+  // A token was issued but the desk must finish it: an uncertain match or a profile missing what a record needs.
+  held
+  closed
+}
+
+// A profile a patient shared by scanning a counter QR code, and the counter token it was given. The desk turns it into
+// a visit or closes it.
+model AbdmShare {
+  id                   String          @id @default(uuid(7)) @db.Uuid
+  orgId                String          @map("org_id") @db.Uuid
+  branchId             String          @map("branch_id") @db.Uuid
+  counterId            String          @map("counter_id") @db.Uuid
+  callbackId           String          @unique @map("callback_id") @db.Uuid
+  patientId            String?         @map("patient_id") @db.Uuid
+  abhaNumber           String?         @map("abha_number") @db.VarChar(17)
+  abhaAddress          String          @map("abha_address") @db.VarChar(100)
+  tokenNumber          String          @map("token_number") @db.VarChar(10)
+  // registered, matched, address_added, repeat or held.
+  outcome              String          @db.VarChar(20)
+  status               AbdmShareStatus
+  heldReason           String?         @map("held_reason") @db.VarChar(400)
+  // The shared profile, encrypted, so a held share can be finished at the desk. Cleared when the share is closed.
+  profile              String?
+  expiresAt            DateTime        @map("expires_at") @db.Timestamptz(6)
+  onShareTransactionId String?         @map("on_share_transaction_id") @db.Uuid
+  closedAt             DateTime?       @map("closed_at") @db.Timestamptz(6)
+  closedById           String?         @map("closed_by") @db.Uuid
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  branch       Branch       @relation(fields: [branchId], references: [id])
+  counter      AbdmCounter  @relation(fields: [counterId], references: [id])
+  patient      Patient?     @relation(fields: [patientId], references: [id])
+  closedBy     User?        @relation("AbdmShareClosedBy", fields: [closedById], references: [id], onDelete: Restrict)
+
+  @@index([orgId, branchId, status, createdAt(sort: Desc)])
+  @@index([counterId, patientId, status])
+  @@index([patientId])
+  @@map("abdm_shares")
+}
+
+// ─── ABDM record sharing (M2): linking ──────────────────────────────────────
+
+enum AbdmLinkTokenStatus {
+  // Asked for; ABDM answers on /hip/token/on-generate-token.
+  requested
+  issued
+  // ABDM refused it. Kept, not replaced: a repeat of the same request is answered ABDM-1092 (duplicate), which hides
+  // the reason this refusal gives. A person retries once the details are corrected.
+  refused
+
+  @@map("abdm_link_token_status")
+}
+
+// The link token ABDM issues for one patient's ABHA address at one HIP. It is valid for six months and reused for
+// every visit linked in that time (HIP_INTI_LINK_504).
+model AbdmLinkToken {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  orgId         String              @map("org_id") @db.Uuid
+  branchId      String              @map("branch_id") @db.Uuid
+  facilityId    String              @map("facility_id") @db.VarChar(50)
+  patientId     String              @map("patient_id") @db.Uuid
+  abhaAddress   String              @map("abha_address") @db.VarChar(100)
+  status        AbdmLinkTokenStatus @default(requested)
+  // The token, encrypted with ABDM_SECRET_KEY. It is a credential: it is never returned by the API or logged.
+  token         String?
+  expiresAt     DateTime?           @map("expires_at") @db.Timestamptz(6)
+  // The generate-token call that asked for it.
+  transactionId String?             @map("transaction_id") @db.Uuid
+  errorCode     String?             @map("error_code") @db.VarChar(60)
+  errorMessage  String?             @map("error_message") @db.VarChar(500)
+  requestedAt   DateTime            @default(now()) @map("requested_at") @db.Timestamptz(6)
+  issuedAt      DateTime?           @map("issued_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  patient      Patient      @relation(fields: [patientId], references: [id])
+
+  @@unique([facilityId, patientId, abhaAddress])
+  @@index([transactionId])
+  @@index([orgId, patientId])
+  @@map("abdm_link_tokens")
+}
+
+enum AbdmCareContextLinkStatus {
+  // The link call was queued; ABDM answers on /link/on_carecontext.
+  pending
+  linked
+  failed
+
+  @@map("abdm_care_context_link_status")
+}
+
+// A care context (one signed consultation) linked to a patient's ABHA address, by the clinic (HIP-initiated, as soon
+// as the visit is signed) or by the patient from their PHR app (user-initiated, with a code the clinic sends).
+model AbdmCareContextLink {
+  id                  String                    @id @default(uuid(7)) @db.Uuid
+  orgId               String                    @map("org_id") @db.Uuid
+  branchId            String                    @map("branch_id") @db.Uuid
+  facilityId          String                    @map("facility_id") @db.VarChar(50)
+  patientId           String                    @map("patient_id") @db.Uuid
+  encounterId         String                    @map("encounter_id") @db.Uuid
+  abhaAddress         String                    @map("abha_address") @db.VarChar(100)
+  // hip_initiated or user_initiated.
+  source              String                    @db.VarChar(20)
+  status              AbdmCareContextLinkStatus
+  // The record types ABDM has been told this care context holds.
+  hiTypes             String[]                  @default([]) @map("hi_types") @db.VarChar(40)
+  // Types added since, sent on /link/context/notify and moved into hi_types once ABDM acknowledges them.
+  notifyHiTypes       String[]                  @default([]) @map("notify_hi_types") @db.VarChar(40)
+  // The link call (HIP-initiated) and the latest change notice.
+  transactionId       String?                   @map("transaction_id") @db.Uuid
+  notifyTransactionId String?                   @map("notify_transaction_id") @db.Uuid
+  linkedAt            DateTime?                 @map("linked_at") @db.Timestamptz(6)
+  // When the record types were last compared with what ABDM was told.
+  checkedAt           DateTime?                 @map("checked_at") @db.Timestamptz(6)
+  errorCode           String?                   @map("error_code") @db.VarChar(60)
+  errorMessage        String?                   @map("error_message") @db.VarChar(500)
+  createdAt           DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  patient      Patient      @relation(fields: [patientId], references: [id])
+  encounter    Encounter    @relation(fields: [encounterId], references: [id])
+
+  @@unique([encounterId, abhaAddress])
+  @@index([orgId, patientId])
+  @@index([transactionId])
+  @@index([notifyTransactionId])
+  @@index([status, checkedAt])
+  @@map("abdm_care_context_links")
+}
+
+enum AbdmLinkRequestStatus {
+  // Records were offered in answer to a discovery.
+  discovered
+  // The patient chose records and a code was sent to the mobile on the record.
+  otp_sent
+  linked
+  failed
+  expired
+
+  @@map("abdm_link_request_status")
+}
+
+// A patient linking records from their PHR app (user-initiated linking): the discovery, the records offered, the
+// ones chosen, and the code sent to the patient's mobile. Only a keyed hash of the code is stored, never the code.
+model AbdmLinkRequest {
+  id                String                @id @default(uuid(7)) @db.Uuid
+  orgId             String                @map("org_id") @db.Uuid
+  branchId          String                @map("branch_id") @db.Uuid
+  facilityId        String                @map("facility_id") @db.VarChar(50)
+  // ABDM's transactionId for the discovery, which the init request repeats.
+  abdmTransactionId String                @map("abdm_transaction_id") @db.VarChar(64)
+  abhaAddress       String                @map("abha_address") @db.VarChar(100)
+  // Null when no single record matched: nothing was offered.
+  patientId         String?               @map("patient_id") @db.Uuid
+  matchedBy         String[]              @default([]) @map("matched_by") @db.VarChar(20)
+  // Encounter ids offered on discovery, and those the patient chose on init.
+  offered           String[]              @default([]) @db.Uuid
+  selected          String[]              @default([]) @db.Uuid
+  status            AbdmLinkRequestStatus
+  // The link reference number sent on on-init, which the confirm request repeats.
+  linkReference     String?               @unique @map("link_reference") @db.Uuid
+  otpHash           String?               @map("otp_hash") @db.VarChar(64)
+  otpExpiresAt      DateTime?             @map("otp_expires_at") @db.Timestamptz(6)
+  otpSends          Int                   @default(0) @map("otp_sends")
+  attempts          Int                   @default(0)
+  errorCode         String?               @map("error_code") @db.VarChar(60)
+  errorMessage      String?               @map("error_message") @db.VarChar(500)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  patient      Patient?     @relation(fields: [patientId], references: [id])
+
+  @@unique([facilityId, abdmTransactionId])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@map("abdm_link_requests")
+}
+
+// The SMS ABDM sends, at the clinic's request, to a patient with no ABHA on record when a new visit is signed: a link
+// to find the clinic's records from a PHR app (HIP_INIT_NOTIFY_HIECM). One per visit.
+model AbdmSmsNotice {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  orgId         String   @map("org_id") @db.Uuid
+  facilityId    String   @map("facility_id") @db.VarChar(50)
+  patientId     String   @map("patient_id") @db.Uuid
+  encounterId   String   @unique @map("encounter_id") @db.Uuid
+  transactionId String?  @map("transaction_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  patient      Patient      @relation(fields: [patientId], references: [id])
+  encounter    Encounter    @relation(fields: [encounterId], references: [id])
+
+  @@index([orgId, patientId])
+  @@map("abdm_sms_notices")
+}
+
+// ─── ABDM record sharing (M2): consent and transfer ─────────────────────────
+
+enum AbdmConsentStatus {
+  granted
+  revoked
+  expired
+  denied
+
+  @@map("abdm_consent_status")
+}
+
+// A consent artefact ABDM sent to this HIP after the patient approved a request in their PHR app. The artefact is
+// stored whole (consentDetail, encrypted) because every transfer is checked against it: only its care contexts, only
+// its record types, only inside its date range, and never after it expires or is revoked.
+model AbdmConsent {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  orgId         String            @map("org_id") @db.Uuid
+  branchId      String            @map("branch_id") @db.Uuid
+  facilityId    String            @map("facility_id") @db.VarChar(50)
+  consentId     String            @map("consent_id") @db.VarChar(64)
+  status        AbdmConsentStatus
+  abhaAddress   String            @map("abha_address") @db.VarChar(100)
+  // The patient the consented care contexts belong to, once matched.
+  patientId     String?           @map("patient_id") @db.Uuid
+  hiTypes       String[]          @default([]) @map("hi_types") @db.VarChar(40)
+  // careContextReference values: the visit references this consent covers.
+  careContexts  String[]          @default([]) @map("care_contexts") @db.VarChar(64)
+  dateFrom      DateTime          @map("date_from") @db.Timestamptz(6)
+  dateTo        DateTime          @map("date_to") @db.Timestamptz(6)
+  // The consent's expiry: no data is served after it.
+  eraseAt       DateTime          @map("erase_at") @db.Timestamptz(6)
+  purposeCode   String?           @map("purpose_code") @db.VarChar(40)
+  purposeText   String?           @map("purpose_text") @db.VarChar(200)
+  hiuId         String?           @map("hiu_id") @db.VarChar(80)
+  hiuName       String?           @map("hiu_name") @db.VarChar(200)
+  requesterName String?           @map("requester_name") @db.VarChar(200)
+  // consentDetail as received, encrypted with ABDM_SECRET_KEY, and the consent manager's signature over it.
+  detail        String
+  signature     String?
+  grantedAt     DateTime          @default(now()) @map("granted_at") @db.Timestamptz(6)
+  endedAt       DateTime?         @map("ended_at") @db.Timestamptz(6)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation       @relation(fields: [orgId], references: [id])
+  patient      Patient?           @relation(fields: [patientId], references: [id])
+  transfers    AbdmDataTransfer[]
+  disclosures  AbdmDisclosure[]
+
+  @@unique([facilityId, consentId])
+  @@index([orgId, patientId])
+  @@index([status, eraseAt])
+  @@map("abdm_consents")
+}
+
+enum AbdmTransferStatus {
+  // Acknowledged to ABDM; waiting for the worker to build, encrypt and push the records.
+  acknowledged
+  sending
+  transferred
+  failed
+
+  @@map("abdm_transfer_status")
+}
+
+// One health-information request under a consent: the records found, encrypted for the requester's key and pushed
+// to the requester's data push URL in pages, then reported to ABDM.
+model AbdmDataTransfer {
+  id                  String             @id @default(uuid(7)) @db.Uuid
+  orgId               String             @map("org_id") @db.Uuid
+  branchId            String             @map("branch_id") @db.Uuid
+  facilityId          String             @map("facility_id") @db.VarChar(50)
+  consentRowId        String             @map("consent_row_id") @db.Uuid
+  // ABDM's transactionId for the request.
+  abdmTransactionId   String             @map("abdm_transaction_id") @db.VarChar(64)
+  status              AbdmTransferStatus
+  dateFrom            DateTime           @map("date_from") @db.Timestamptz(6)
+  dateTo              DateTime           @map("date_to") @db.Timestamptz(6)
+  dataPushUrl         String             @map("data_push_url") @db.VarChar(500)
+  // The requester's key material (public key, nonce, expiry), encrypted with ABDM_SECRET_KEY.
+  keyMaterial         String             @map("key_material")
+  attempts            Int                @default(0)
+  nextAttemptAt       DateTime           @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  pageCount           Int?               @map("page_count")
+  entryCount          Int?               @map("entry_count")
+  errorCode           String?            @map("error_code") @db.VarChar(60)
+  errorMessage        String?            @map("error_message") @db.VarChar(500)
+  transferredAt       DateTime?          @map("transferred_at") @db.Timestamptz(6)
+  notifyTransactionId String?            @map("notify_transaction_id") @db.Uuid
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation     @relation(fields: [orgId], references: [id])
+  consent      AbdmConsent      @relation(fields: [consentRowId], references: [id])
+  disclosures  AbdmDisclosure[]
+
+  @@unique([facilityId, abdmTransactionId])
+  @@index([status, nextAttemptAt])
+  @@index([consentRowId])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@map("abdm_data_transfers")
+}
+
+enum AbdmDisclosureStatus {
+  delivered
+  errored
+
+  @@map("abdm_disclosure_status")
+}
+
+// The disclosure log: every record type of every visit sent out of the clinic through ABDM, to whom and under which
+// consent. Kept after consents end; it is the clinic's answer to "who was shown my records".
+model AbdmDisclosure {
+  id           String               @id @default(uuid(7)) @db.Uuid
+  orgId        String               @map("org_id") @db.Uuid
+  transferId   String               @map("transfer_id") @db.Uuid
+  consentRowId String               @map("consent_row_id") @db.Uuid
+  patientId    String               @map("patient_id") @db.Uuid
+  encounterId  String               @map("encounter_id") @db.Uuid
+  hiType       String               @map("hi_type") @db.VarChar(40)
+  status       AbdmDisclosureStatus
+  hiuId        String?              @map("hiu_id") @db.VarChar(80)
+  hiuName      String?              @map("hiu_name") @db.VarChar(200)
+  purposeCode  String?              @map("purpose_code") @db.VarChar(40)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organisation Organisation     @relation(fields: [orgId], references: [id])
+  transfer     AbdmDataTransfer @relation(fields: [transferId], references: [id])
+  consent      AbdmConsent      @relation(fields: [consentRowId], references: [id])
+  patient      Patient          @relation(fields: [patientId], references: [id])
+  encounter    Encounter        @relation(fields: [encounterId], references: [id])
+
+  @@index([orgId, patientId, createdAt(sort: Desc)])
+  @@index([transferId])
+  @@index([consentRowId])
+  @@index([encounterId])
+  @@map("abdm_disclosures")
+}
+
+// ─── ABDM M3: requesting records as a Health Information User (HIU) ───────────
+
+enum AbdmConsentRequestStatus {
+  // Queued for ABDM, or sent and not yet given an id.
+  requested
+  // ABDM gave the request an id; the patient decides in their PHR app.
+  awaiting_patient
+  granted
+  denied
+  revoked
+  expired
+  // ABDM refused the request, or never answered it.
+  failed
+
+  @@map("abdm_consent_request_status")
+}
+
+enum AbdmArtefactStatus {
+  // Granted; its detail is being fetched from ABDM.
+  fetching
+  granted
+  revoked
+  expired
+  failed
+
+  @@map("abdm_artefact_status")
+}
+
+enum AbdmDataRequestStatus {
+  none
+  // Asked ABDM for the data; waiting for the facility to push it.
+  requested
+  // Some pages have arrived.
+  receiving
+  received
+  failed
+
+  @@map("abdm_data_request_status")
+}
+
+// A request, made by a doctor, for a patient's records held by other facilities. The patient approves or denies it in
+// their PHR app; a granted request yields one consent artefact per facility that holds records.
+model AbdmConsentRequest {
+  id                  String                   @id @default(uuid(7)) @db.Uuid
+  orgId               String                   @map("org_id") @db.Uuid
+  branchId            String                   @map("branch_id") @db.Uuid
+  // The branch's HFR ID, acting as HIU.
+  facilityId          String                   @map("facility_id") @db.VarChar(50)
+  patientId           String                   @map("patient_id") @db.Uuid
+  abhaAddress         String                   @map("abha_address") @db.VarChar(100)
+  requestedById       String                   @map("requested_by") @db.Uuid
+  // As sent to ABDM: the doctor's name and medical council registration number.
+  requesterName       String                   @map("requester_name") @db.VarChar(120)
+  requesterRegNo      String                   @map("requester_reg_no") @db.VarChar(60)
+  purposeCode         String                   @map("purpose_code") @db.VarChar(10)
+  hiTypes             String[]                 @map("hi_types") @db.VarChar(40)
+  dateFrom            DateTime                 @map("date_from") @db.Timestamptz(6)
+  dateTo              DateTime                 @map("date_to") @db.Timestamptz(6)
+  eraseAt             DateTime                 @map("erase_at") @db.Timestamptz(6)
+  status              AbdmConsentRequestStatus @default(requested)
+  // Our queued call (abdm_transactions.id) for the request and, when asked, for its status.
+  transactionId       String?                  @map("transaction_id") @db.Uuid
+  statusTransactionId String?                  @map("status_transaction_id") @db.Uuid
+  // ABDM's id for the request, from on-init.
+  consentRequestId    String?                  @map("consent_request_id") @db.VarChar(64)
+  errorCode           String?                  @map("error_code") @db.VarChar(60)
+  errorMessage        String?                  @map("error_message") @db.VarChar(500)
+  decidedAt           DateTime?                @map("decided_at") @db.Timestamptz(6)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation          @relation(fields: [orgId], references: [id])
+  patient      Patient               @relation(fields: [patientId], references: [id])
+  requestedBy  User                  @relation("AbdmConsentRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  artefacts    AbdmConsentArtefact[]
+
+  @@unique([facilityId, consentRequestId])
+  @@index([orgId, patientId, createdAt(sort: Desc)])
+  @@index([transactionId])
+  @@index([statusTransactionId])
+  @@index([status])
+  @@map("abdm_consent_requests")
+}
+
+// What the patient granted to one facility (HIP) under a request, which may be less than was asked for, and the
+// request for its data. The push address carries a one-off secret whose hash is kept here.
+model AbdmConsentArtefact {
+  id                  String                @id @default(uuid(7)) @db.Uuid
+  orgId               String                @map("org_id") @db.Uuid
+  requestRowId        String                @map("request_row_id") @db.Uuid
+  facilityId          String                @map("facility_id") @db.VarChar(50)
+  consentId           String                @map("consent_id") @db.VarChar(64)
+  status              AbdmArtefactStatus    @default(fetching)
+  hipId               String?               @map("hip_id") @db.VarChar(80)
+  hipName             String?               @map("hip_name") @db.VarChar(200)
+  hiTypes             String[]              @map("hi_types") @db.VarChar(40)
+  careContexts        String[]              @map("care_contexts") @db.VarChar(200)
+  dateFrom            DateTime?             @map("date_from") @db.Timestamptz(6)
+  dateTo              DateTime?             @map("date_to") @db.Timestamptz(6)
+  eraseAt             DateTime?             @map("erase_at") @db.Timestamptz(6)
+  // consentDetail as fetched, sealed.
+  detail              String?
+  signature           String?
+  fetchTransactionId  String?               @map("fetch_transaction_id") @db.Uuid
+  dataStatus          AbdmDataRequestStatus @default(none) @map("data_status")
+  dataTransactionId   String?               @map("data_transaction_id") @db.Uuid
+  // ABDM's transaction id for the data flow, from on-request or the first page.
+  abdmTransactionId   String?               @map("abdm_transaction_id") @db.VarChar(64)
+  // Our key pair and nonce for this data request, sealed.
+  keyMaterial         String?               @map("key_material")
+  pushTokenHash       String?               @unique @map("push_token_hash") @db.VarChar(64)
+  pageCount           Int?                  @map("page_count")
+  pagesReceived       Int[]                 @map("pages_received")
+  dataRequestedAt     DateTime?             @map("data_requested_at") @db.Timestamptz(6)
+  receivedAt          DateTime?             @map("received_at") @db.Timestamptz(6)
+  notifyTransactionId String?               @map("notify_transaction_id") @db.Uuid
+  endedAt             DateTime?             @map("ended_at") @db.Timestamptz(6)
+  errorCode           String?               @map("error_code") @db.VarChar(60)
+  errorMessage        String?               @map("error_message") @db.VarChar(500)
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation         @relation(fields: [orgId], references: [id])
+  request      AbdmConsentRequest   @relation(fields: [requestRowId], references: [id])
+  records      AbdmReceivedRecord[]
+
+  @@unique([facilityId, consentId])
+  @@index([requestRowId])
+  @@index([fetchTransactionId])
+  @@index([dataTransactionId])
+  @@index([status, eraseAt])
+  @@index([dataStatus, dataRequestedAt])
+  @@map("abdm_consent_artefacts")
+}
+
+// One FHIR document received from another facility, decrypted and sealed again with Clinic OS's own key. Deleted when
+// the consent is revoked or its erase date passes.
+model AbdmReceivedRecord {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  orgId                String    @map("org_id") @db.Uuid
+  artefactId           String    @map("artefact_id") @db.Uuid
+  patientId            String    @map("patient_id") @db.Uuid
+  careContextReference String    @map("care_context_reference") @db.VarChar(200)
+  hiType               String?   @map("hi_type") @db.VarChar(40)
+  title                String?   @db.VarChar(200)
+  recordDate           DateTime? @map("record_date") @db.Timestamptz(6)
+  // SHA-256 of the encrypted entry, so a page pushed twice is stored once.
+  contentHash          String    @map("content_hash") @db.VarChar(64)
+  content              String
+  // Whether the checksum the facility sent matched; null when it sent none we could compare.
+  checksumOk           Boolean?  @map("checksum_ok")
+  receivedAt           DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  eraseAt              DateTime  @map("erase_at") @db.Timestamptz(6)
+
+  organisation Organisation        @relation(fields: [orgId], references: [id])
+  artefact     AbdmConsentArtefact @relation(fields: [artefactId], references: [id], onDelete: Cascade)
+  patient      Patient             @relation(fields: [patientId], references: [id])
+
+  @@unique([artefactId, contentHash])
+  @@index([orgId, patientId, receivedAt(sort: Desc)])
+  @@index([eraseAt])
+  @@map("abdm_received_records")
+}
+
+// ─── NHCX (National Health Claims Exchange) ───────────────────────────────────
+// Each branch with an HFR ID can be one NHCX provider participant. Clinic OS makes its encryption key and self-signed
+// certificate; the clinic registers the certificate with NHCX and enters the participant code NHCX issues. Messages
+// to insurers are encrypted for the insurer's certificate (JWE, RSA-OAEP-256 + A256GCM); answers come back encrypted
+// for ours.
+model NhcxParticipant {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  orgId                String    @map("org_id") @db.Uuid
+  branchId             String    @unique @map("branch_id") @db.Uuid
+  // The branch's HFR ID when the key was made.
+  facilityId           String    @map("facility_id") @db.VarChar(50)
+  // Issued by NHCX when the certificate is registered; null until the clinic enters it.
+  participantCode      String?   @unique @map("participant_code") @db.VarChar(80)
+  // PKCS#8 PEM, encrypted with ABDM_SECRET_KEY.
+  privateKey           String    @map("private_key")
+  // The self-signed X.509 certificate (PEM) registered with NHCX as encryption_cert.
+  certificate          String
+  certificateExpiresAt DateTime  @map("certificate_expires_at") @db.Timestamptz(6)
+  // What NHCX's participant registry said at the last check.
+  registryStatus       String?   @map("registry_status") @db.VarChar(40)
+  registryEndpoint     String?   @map("registry_endpoint") @db.VarChar(500)
+  registryCertMatches  Boolean?  @map("registry_cert_matches")
+  lastCheckedAt        DateTime? @map("last_checked_at") @db.Timestamptz(6)
+  lastError            String?   @map("last_error") @db.VarChar(500)
+  createdById          String    @map("created_by") @db.Uuid
+  updatedById          String?   @map("updated_by") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@map("nhcx_participants")
+}
+
+// One NHCX step (eligibility, pre-auth or claim): sent and waiting; acknowledged by the insurer; queried; approved;
+// rejected; answered (eligibility); or failed (the exchange or insurer refused the message, so it can be sent again).
+enum NhcxStepStatus {
+  sent
+  acknowledged
+  query
+  approved
+  rejected
+  answered
+  failed
+
+  @@map("nhcx_step_status")
+}
+
+enum NhcxDirection {
+  outgoing
+  incoming
+
+  @@map("nhcx_direction")
+}
+
+enum NhcxMessageStatus {
+  // Outgoing: waiting for the worker, being sent, accepted by the exchange (202), refused, or sent with no answer.
+  queued
+  sending
+  accepted
+  failed
+  unknown
+  // Incoming: stored and answered with a receipt, acted on, or of a kind nothing acts on yet.
+  received
+  processed
+  unhandled
+
+  @@map("nhcx_message_status")
+}
+
+// Every NHCX message sent or received. The decrypted payload (protocol header and FHIR bundle) is kept encrypted
+// with ABDM_SECRET_KEY and cleared after the retention period; the rest is the exchange history.
+model NhcxMessage {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  orgId          String            @map("org_id") @db.Uuid
+  branchId       String            @map("branch_id") @db.Uuid
+  direction      NhcxDirection
+  // The use-case path without /v1/, e.g. claim/submit or preauth/on_submit.
+  action         String            @db.VarChar(60)
+  senderCode     String            @map("sender_code") @db.VarChar(80)
+  recipientCode  String            @map("recipient_code") @db.VarChar(80)
+  apiCallId      String            @map("api_call_id") @db.VarChar(64)
+  correlationId  String            @map("correlation_id") @db.VarChar(64)
+  workflowId     String?           @map("workflow_id") @db.VarChar(40)
+  // x-hcx-status as sent or received.
+  protocolStatus String            @map("protocol_status") @db.VarChar(30)
+  status         NhcxMessageStatus
+  claimId        String?           @map("claim_id") @db.Uuid
+  policyId       String?           @map("policy_id") @db.Uuid
+  payload        String?
+  httpStatus     Int?              @map("http_status")
+  errorCode      String?           @map("error_code") @db.VarChar(60)
+  errorMessage   String?           @map("error_message") @db.VarChar(500)
+  attempts       Int               @default(0)
+  nextAttemptAt  DateTime          @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  acceptedAt     DateTime?         @map("accepted_at") @db.Timestamptz(6)
+  processedAt    DateTime?         @map("processed_at") @db.Timestamptz(6)
+  claimedAt      DateTime?         @map("claimed_at") @db.Timestamptz(6)
+  createdById    String?           @map("created_by") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation    @relation(fields: [orgId], references: [id])
+  claim        InsuranceClaim? @relation(fields: [claimId], references: [id])
+
+  @@unique([direction, apiCallId])
+  @@index([status, nextAttemptAt])
+  @@index([correlationId])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([claimId])
+  @@map("nhcx_messages")
+}
+
+enum NhcxCommunicationStatus {
+  // The insurer asked; the clinic has not answered.
+  open
+  // The answer is queued or with the exchange.
+  sent
+  // The answer could not be delivered; it can be sent again.
+  failed
+
+  @@map("nhcx_communication_status")
+}
+
+// A question an insurer sent through NHCX (communication/request), usually asking for documents, and the clinic's
+// answer (communication/on_request). The insurer's request bundle is kept, encrypted, so the answer can refer to it
+// whenever staff reply.
+model NhcxCommunication {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  orgId            String                  @map("org_id") @db.Uuid
+  branchId         String                  @map("branch_id") @db.Uuid
+  // Null when the question names no claim of this clinic sent to that insurer.
+  claimId          String?                 @map("claim_id") @db.Uuid
+  messageId        String                  @unique @map("message_id") @db.Uuid
+  senderCode       String                  @map("sender_code") @db.VarChar(80)
+  correlationId    String                  @map("correlation_id") @db.VarChar(64)
+  workflowId       String?                 @map("workflow_id") @db.VarChar(40)
+  question         String                  @db.VarChar(2000)
+  // The insurer's bundle, encrypted with ABDM_SECRET_KEY.
+  request          String
+  status           NhcxCommunicationStatus @default(open)
+  reply            String?                 @db.VarChar(2000)
+  replyDocumentIds String[]                @default([]) @map("reply_document_ids") @db.Uuid
+  repliedById      String?                 @map("replied_by") @db.Uuid
+  repliedAt        DateTime?               @map("replied_at") @db.Timestamptz(6)
+  replyMessageId   String?                 @map("reply_message_id") @db.Uuid
+  errorMessage     String?                 @map("error_message") @db.VarChar(500)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation    @relation(fields: [orgId], references: [id])
+  claim        InsuranceClaim? @relation(fields: [claimId], references: [id])
+
+  @@index([orgId, status])
+  @@index([claimId])
+  @@map("nhcx_communications")
+}
+
+// A payment notice an insurer sent through NHCX (paymentnotice/request), as received. A settled notice for an
+// approved claim records the settlement on the claim; no billing payment is ever posted (user's decision,
+// 2026-12-20). Every notice is acknowledged, which confirms receipt, not agreement.
+model NhcxPaymentNotice {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  orgId         String    @map("org_id") @db.Uuid
+  branchId      String    @map("branch_id") @db.Uuid
+  claimId       String?   @map("claim_id") @db.Uuid
+  messageId     String    @unique @map("message_id") @db.Uuid
+  senderCode    String    @map("sender_code") @db.VarChar(80)
+  correlationId String    @map("correlation_id") @db.VarChar(64)
+  workflowId    String?   @map("workflow_id") @db.VarChar(40)
+  // initiated (30), processed (31) or settled (33), from the workflow id.
+  stage         String?   @db.VarChar(20)
+  claimNumber   String?   @map("claim_number") @db.VarChar(80)
+  // PaymentNotice.amount: the net paid to the clinic's account.
+  noticeAmount  Decimal?  @map("notice_amount") @db.Decimal(12, 2)
+  paymentAmount Decimal?  @map("payment_amount") @db.Decimal(12, 2)
+  paymentDate   DateTime? @map("payment_date") @db.Date
+  utr           String?   @db.VarChar(80)
+  // PaymentReconciliation.detail entries other than the payment itself, e.g. TDS: [{ type, amount }].
+  deductions    Json      @default("[]")
+  // settled (recorded on the claim), recorded, unmatched (no claim found), or not_settled (with the reason in note).
+  outcome       String    @db.VarChar(20)
+  note          String?   @db.VarChar(500)
+  ackMessageId  String?   @map("ack_message_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organisation Organisation    @relation(fields: [orgId], references: [id])
+  claim        InsuranceClaim? @relation(fields: [claimId], references: [id])
+
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([claimId])
+  @@map("nhcx_payment_notices")
+}
+
+// ── Online payments (Razorpay) ──
+
+// Failed is not final: the patient may try again on the same order until it expires, and a late success still counts.
+// Paid is final; refunds are tracked beside it.
+enum OnlinePaymentStatus {
+  pending
+  paid
+  failed
+  cancelled
+
+  @@map("online_payment_status")
+}
+
+enum OnlineRefundState {
+  none
+  partial
+  full
+
+  @@map("online_refund_state")
+}
+
+enum OnlineRefundStatus {
+  // Accepted here; Razorpay has not confirmed receiving it yet.
+  requested
+  // Razorpay has it and is returning the money.
+  pending
+  processed
+  failed
+
+  @@map("online_refund_status")
+}
+
+// An organisation's own Razorpay account. Money goes straight to the clinic, so each clinic connects its own.
+model PaymentGateway {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  orgId         String        @unique @map("org_id") @db.Uuid
+  // Public: the app needs it to open checkout. rzp_test_… or rzp_live_….
+  keyId         String?       @map("key_id") @db.VarChar(60)
+  // AES-256-GCM ciphertext of the key secret and webhook secret. Never returned by the API.
+  secret        String?       @db.Text
+  status        ChannelStatus @default(not_connected)
+  // Whether patients are offered online payment when they book.
+  enabled       Boolean       @default(false)
+  webhookToken  String        @unique @map("webhook_token") @db.VarChar(64)
+  // Last time a correctly signed webhook arrived.
+  webhookSeenAt DateTime?     @map("webhook_seen_at") @db.Timestamptz(6)
+  verifiedAt    DateTime?     @map("verified_at") @db.Timestamptz(6)
+  lastError     String?       @map("last_error") @db.VarChar(500)
+  updatedById   String?       @map("updated_by") @db.Uuid
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+  updatedBy    User?        @relation("PaymentGatewayUpdatedBy", fields: [updatedById], references: [id])
+
+  @@map("payment_gateways")
+}
+
+// One online payment for one app booking: a Razorpay order and what became of it. The booking holds its slot as
+// pending and is confirmed only when Razorpay confirms the money. A paid transaction has a row in payments too, so
+// the billing ledger stays complete.
+model OnlinePayment {
+  id                String              @id @default(uuid(7)) @db.Uuid
+  orgId             String              @map("org_id") @db.Uuid
+  // The transaction ID people quote (TXN-000001).
+  reference         String              @db.VarChar(20)
+  patientId         String              @map("patient_id") @db.Uuid
+  accountId         String              @map("account_id") @db.Uuid
+  appointmentId     String              @unique @map("appointment_id") @db.Uuid
+  branchId          String              @map("branch_id") @db.Uuid
+  // From the key used: test payments are never added to live totals.
+  live              Boolean
+  amount            Decimal             @db.Decimal(12, 2)
+  // The GST included in the amount.
+  tax               Decimal             @default(0) @db.Decimal(12, 2)
+  currency          String              @default("INR") @db.Char(3)
+  status            OnlinePaymentStatus @default(pending)
+  razorpayOrderId   String?             @unique @map("razorpay_order_id") @db.VarChar(40)
+  razorpayPaymentId String?             @unique @map("razorpay_payment_id") @db.VarChar(40)
+  // upi, card, netbanking, wallet, emi, paylater…
+  method            String?             @db.VarChar(20)
+  // Safe to show: card network and last four digits, bank code or wallet name.
+  methodDetail      String?             @map("method_detail") @db.VarChar(80)
+  errorCode         String?             @map("error_code") @db.VarChar(60)
+  errorMessage      String?             @map("error_message") @db.VarChar(300)
+  // The slot is held for the patient until then.
+  expiresAt         DateTime            @map("expires_at") @db.Timestamptz(6)
+  paidAt            DateTime?           @map("paid_at") @db.Timestamptz(6)
+  refundedAmount    Decimal             @default(0) @map("refunded_amount") @db.Decimal(12, 2)
+  refundState       OnlineRefundState   @default(none) @map("refund_state")
+  // The ledger entry and receipt, once paid.
+  paymentId         String?             @unique @map("payment_id") @db.Uuid
+  // When the worker next asks Razorpay about it; null once settled.
+  nextCheckAt       DateTime?           @map("next_check_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organisation Organisation         @relation(fields: [orgId], references: [id])
+  patient      Patient              @relation(fields: [patientId], references: [id])
+  account      PatientAccount       @relation(fields: [accountId], references: [id])
+  appointment  Appointment          @relation(fields: [appointmentId], references: [id])
+  branch       Branch               @relation(fields: [branchId], references: [id])
+  payment      Payment?             @relation(fields: [paymentId], references: [id])
+  refunds      OnlineRefund[]
+  events       OnlinePaymentEvent[]
+
+  @@unique([orgId, reference])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([orgId, status, createdAt(sort: Desc)])
+  @@index([patientId])
+  @@index([accountId])
+  @@index([branchId])
+  @@index([nextCheckAt])
+  @@map("online_payments")
+}
+
+// Append-only history of a transaction: every attempt, confirmation, refund step and refusal, and where it came from.
+model OnlinePaymentEvent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  onlinePaymentId String   @map("online_payment_id") @db.Uuid
+  action          String   @db.VarChar(40)
+  // app, webhook, reconcile, staff or system.
+  source          String   @db.VarChar(20)
+  note            String   @default("") @db.VarChar(500)
+  actorId         String?  @map("actor_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  onlinePayment OnlinePayment @relation(fields: [onlinePaymentId], references: [id], onDelete: Restrict)
+  actor         User?         @relation("OnlinePaymentEventActor", fields: [actorId], references: [id])
+
+  @@index([onlinePaymentId, createdAt])
+  @@map("online_payment_events")
+}
+
+model OnlineRefund {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  orgId            String             @map("org_id") @db.Uuid
+  onlinePaymentId  String             @map("online_payment_id") @db.Uuid
+  // The refund in the billing ledger.
+  refundId         String             @unique @map("refund_id") @db.Uuid
+  razorpayRefundId String?            @unique @map("razorpay_refund_id") @db.VarChar(40)
+  amount           Decimal            @db.Decimal(12, 2)
+  status           OnlineRefundStatus @default(requested)
+  errorMessage     String?            @map("error_message") @db.VarChar(300)
+  // Null for a refund made in the Razorpay dashboard.
+  requestedById    String?            @map("requested_by") @db.Uuid
+  nextCheckAt      DateTime?          @map("next_check_at") @db.Timestamptz(6)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt      DateTime?          @map("completed_at") @db.Timestamptz(6)
+
+  organisation  Organisation  @relation(fields: [orgId], references: [id])
+  onlinePayment OnlinePayment @relation(fields: [onlinePaymentId], references: [id])
+  refund        Refund        @relation(fields: [refundId], references: [id])
+  requestedBy   User?         @relation("OnlineRefundRequestedBy", fields: [requestedById], references: [id])
+
+  @@index([onlinePaymentId])
+  @@index([orgId, status])
+  @@index([nextCheckAt])
+  @@map("online_refunds")
+}
+
+// Webhook deliveries already handled. Razorpay sends an event again until it gets a success answer, so the same id
+// can arrive several times.
+model RazorpayWebhookEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  orgId       String    @map("org_id") @db.Uuid
+  eventId     String    @map("event_id") @db.VarChar(80)
+  type        String    @db.VarChar(60)
+  // What it was about (order, payment or refund id), never the payload, which holds the payer's contact details.
+  subject     String?   @db.VarChar(40)
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  // Null while being handled, or if handling failed: the next delivery tries again.
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+
+  @@unique([orgId, eventId])
+  @@map("razorpay_webhook_events")
 }

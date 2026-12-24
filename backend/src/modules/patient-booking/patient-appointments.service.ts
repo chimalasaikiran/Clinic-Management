@@ -10,7 +10,10 @@ import { PrismaService, Tx } from '../../database/prisma.service'
 import type { Prisma } from '../../generated/prisma/client'
 import { AppointmentsRepository } from '../appointments/appointments.repository'
 import { canTransition, transition } from '../appointments/lifecycle'
+import { toPaise } from '../billing/money'
 import { NotificationsService } from '../notifications/notifications.service'
+import { CheckoutService } from '../online-payments/checkout.service'
+import { MIN_PAISE } from '../online-payments/online-payments.logic'
 import { PatientLinksService } from '../patient-auth/patient-links.service'
 import { addDays, localDate, localMinute, minuteToTime, timeToMinute, zonedInstant } from '../scheduling/clinic-time'
 import { OPEN_STATUSES } from '../scheduling/scheduling.constants'
@@ -22,6 +25,9 @@ import { PatientRecordService } from './patient-record.service'
 
 // Upcoming visits one account may hold through the app, so it cannot fill a clinic's diary.
 export const MAX_OPEN_APP_BOOKINGS = 10
+
+// Changes this server makes on its own when an online payment falls through.
+const SYSTEM_ACTIONS = new Set(['payment_expired', 'order_failed'])
 
 const PRACTITIONER_OVERLAP = 'appointments_practitioner_no_overlap'
 const PATIENT_OVERLAP = 'appointments_patient_no_overlap'
@@ -48,6 +54,7 @@ const appointmentSelect = {
   service: { select: { name: true, department: true, patientBookable: true, status: true } },
   branch: { select: { id: true, name: true, addressLine1: true, addressLine2: true, city: true, state: true, pinCode: true, phone: true, latitude: true, longitude: true, listedInPatientApp: true, status: true } },
   organisation: { select: { displayName: true } },
+  onlinePayment: { select: { id: true, accountId: true, status: true, amount: true, refundedAmount: true, refundState: true, expiresAt: true } },
 } as const satisfies Prisma.AppointmentSelect
 
 type Row = Prisma.AppointmentGetPayload<{ select: typeof appointmentSelect }>
@@ -64,6 +71,7 @@ export class PatientAppointmentsService {
     private readonly links: PatientLinksService,
     private readonly notifications: NotificationsService,
     private readonly live: LiveService,
+    private readonly checkout: CheckoutService,
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -110,7 +118,7 @@ export class PatientAppointmentsService {
       this.prisma.appointment.count({ where }),
       this.prisma.appointment.findMany({ where, orderBy: [{ startsAt: order }, { id: order }], skip: (query.page - 1) * query.pageSize, take: query.pageSize, select: appointmentSelect }),
     ])
-    return { items: rows.map((row) => this.view(row, now)), page: query.page, pageSize: query.pageSize, total }
+    return { items: rows.map((row) => this.view(row, accountId, now)), page: query.page, pageSize: query.pageSize, total }
   }
 
   async get(accountId: string, id: string, now = new Date()) {
@@ -121,12 +129,12 @@ export class PatientAppointmentsService {
       select: { id: true, action: true, fromStartsAt: true, toStartsAt: true, toStatus: true, actorAccountId: true, createdAt: true },
     })
     return {
-      ...this.view(row, now),
+      ...this.view(row, accountId, now),
       events: events.map((event) => ({
         id: event.id,
         action: event.action,
         status: event.toStatus,
-        by: event.actorAccountId === accountId ? ('you' as const) : ('clinic' as const),
+        by: event.actorAccountId === accountId ? ('you' as const) : SYSTEM_ACTIONS.has(event.action) ? ('system' as const) : ('clinic' as const),
         from: event.fromStartsAt ? this.stamp(event.fromStartsAt) : null,
         to: event.toStartsAt ? this.stamp(event.toStartsAt) : null,
         at: event.createdAt.toISOString(),
@@ -140,6 +148,7 @@ export class PatientAppointmentsService {
     const branch = await this.directory.find(input.branchId)
     const orgId = branch.orgId
     const service = await this.bookableService(orgId, input.branchId, input.serviceId)
+    const online = input.payment === 'online' ? await this.onlineOffer(orgId, service.total) : null
     await this.assertBelowLimit(accountId, now)
     await this.records.matchExisting(accountId, client)
 
@@ -150,13 +159,15 @@ export class PatientAppointmentsService {
     const booked = await this.firstFree(free, async (practitioner) => {
       return this.prisma.transaction(async (tx) => {
         const { patientId, created } = await this.records.forBooking(tx, accountId, orgId, input.branchId, client)
-        await this.assertBookable(tx, orgId, patientId, service.id, input.date)
+        await this.assertBookable(tx, orgId, patientId, service.id, input.date, undefined, accountId)
         const reference = formatNumber('APT-', await this.counters.next(tx, orgId, 'appointment_reference'))
         const account = await tx.patientAccount.findUniqueOrThrow({
           where: { id: accountId },
           select: { consents: { where: { purpose: 'visit_alerts' }, orderBy: { createdAt: 'desc' }, take: 1, select: { granted: true } } },
         })
         const alerts = account.consents[0]?.granted ?? false
+        // Unpaid, an online booking only holds the time.
+        const status = online ? 'pending' : 'confirmed'
         const appointment = await this.appointments.create(tx, {
           orgId,
           reference,
@@ -166,7 +177,7 @@ export class PatientAppointmentsService {
           startsAt,
           endsAt: new Date(startsAt.getTime() + practitioner.slotMinutes * 60_000),
           type: 'consultation',
-          status: 'confirmed',
+          status,
           channel: 'portal',
           waitingQueue: false,
           reason: input.reason ?? service.name,
@@ -179,14 +190,17 @@ export class PatientAppointmentsService {
           serviceId: service.id,
           quotedFee: service.fee,
         })
-        await this.appointments.addEvent(tx, { appointmentId: appointment.id, action: 'booked', fromStatus: null, toStatus: 'confirmed', toStartsAt: startsAt, actorAccountId: accountId })
-        await this.audit.record({ action: 'appointment.booked', entityType: 'appointment', entityId: appointment.id, orgId, details: { reference, accountId, source: 'patient_app' } }, client, tx)
-        const events = await this.notifications.appointmentChanged(tx, { appointmentId: appointment.id, notice: 'booked', by: 'patient' })
+        await this.appointments.addEvent(tx, { appointmentId: appointment.id, action: online ? 'held' : 'booked', fromStatus: null, toStatus: status, toStartsAt: startsAt, actorAccountId: accountId })
+        await this.audit.record({ action: 'appointment.booked', entityType: 'appointment', entityId: appointment.id, orgId, details: { reference, accountId, source: 'patient_app', payment: input.payment } }, client, tx)
+        const events = await this.notifications.appointmentChanged(tx, { appointmentId: appointment.id, ...(!online && { notice: 'booked' }), by: 'patient' })
+        const payment = online && (await this.checkout.open(tx, { orgId, patientId, accountId, appointmentId: appointment.id, branchId: input.branchId, live: online.live, total: toPaise(service.total), tax: toPaise(service.tax) }, now))
+        if (payment) events.push(payment.event)
         if (created) events.unshift({ topic: 'app_access', orgId, entityId: patientId, accountId })
-        return { id: appointment.id, events }
+        return { id: appointment.id, paymentId: payment?.id, events }
       })
     })
     await this.live.publish(booked.events)
+    if (booked.paymentId) await this.checkout.createOrder(booked.paymentId)
     return this.get(accountId, booked.id)
   }
 
@@ -224,13 +238,16 @@ export class PatientAppointmentsService {
   async cancel(accountId: string, id: string, reason: string, client: ClientInfo, now = new Date()) {
     const row = await this.owned(accountId, id)
     const events: LiveEvent[] = await this.prisma.transaction(async (tx) => {
+      const settlePayment = await this.checkout.visitCancelled(tx, id)
       const current = await this.locked(tx, row.orgId, id)
       this.assertCanChange(current, 'cancel', now)
       const status = transition('cancel', current.status)
       await this.appointments.update(tx, id, { status, closedReason: reason })
       await this.appointments.addEvent(tx, { appointmentId: id, action: 'cancel', fromStatus: current.status, toStatus: status, reason, actorAccountId: accountId })
       await this.audit.record({ action: 'appointment.cancel', entityType: 'appointment', entityId: id, orgId: row.orgId, details: { accountId, source: 'patient_app' } }, client, tx)
-      return this.notifications.appointmentChanged(tx, { appointmentId: id, notice: 'cancelled', by: 'patient' })
+      // The clinic never heard of a held time nobody paid for, so its release is not announced.
+      const events = await this.notifications.appointmentChanged(tx, { appointmentId: id, ...(!this.awaitingPayment(current) && { notice: 'cancelled' }), by: 'patient' })
+      return [...events, ...(await settlePayment())]
     })
     await this.live.publish(events)
     return this.get(accountId, id)
@@ -255,7 +272,19 @@ export class PatientAppointmentsService {
     return tx.appointment.findUniqueOrThrow({ where: { id }, select: appointmentSelect })
   }
 
+  private awaitingPayment(row: Row) {
+    return row.status === 'pending' && row.onlinePayment !== null && row.onlinePayment.status !== 'paid'
+  }
+
+  private async onlineOffer(orgId: string, total: number) {
+    const offer = await this.checkout.offer(orgId)
+    if (!offer || toPaise(total) < MIN_PAISE) throw unprocessable('ONLINE_PAYMENT_UNAVAILABLE', 'This clinic is not taking online payments right now. Choose to pay at the clinic.')
+    return offer
+  }
+
   private canChange(row: Row, action: 'reschedule' | 'cancel', now: Date) {
+    // The time is held only for this payment, so it is moved by cancelling and booking again.
+    if (action === 'reschedule' && this.awaitingPayment(row)) return false
     return canTransition(action, row.status) && row.startsAt.getTime() > now.getTime()
   }
 
@@ -325,7 +354,7 @@ export class PatientAppointmentsService {
     }
   }
 
-  private async assertBookable(tx: Tx, orgId: string, patientId: string, serviceId: string | null, date: string, excludeId?: string) {
+  private async assertBookable(tx: Tx, orgId: string, patientId: string, serviceId: string | null, date: string, excludeId?: string, accountId?: string) {
     const status = await this.appointments.lockPatient(tx, orgId, patientId)
     if (status !== 'active') throw unprocessable('PATIENT_INACTIVE', 'This clinic record is not active. Call the clinic to book.')
     if (!serviceId) return
@@ -337,12 +366,15 @@ export class PatientAppointmentsService {
         startsAt: { gte: zonedInstant(date, 0, this.zone), lt: zonedInstant(addDays(date, 1), 0, this.zone) },
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
-      select: { startsAt: true },
+      select: { startsAt: true, status: true, onlinePayment: { select: { id: true, status: true, accountId: true } } },
     })
+    const unpaid = duplicate?.status === 'pending' && duplicate.onlinePayment?.status !== 'paid' && duplicate.onlinePayment?.accountId === accountId ? duplicate.onlinePayment : null
+    // The app opens that payment instead of starting a second one.
+    if (duplicate && unpaid) throw conflict('PAYMENT_IN_PROGRESS', `You are already booking this service at ${this.stamp(duplicate.startsAt).time} that day. Finish or cancel that payment first.`, [{ field: 'paymentId', issue: unpaid.id }])
     if (duplicate) throw conflict('DUPLICATE_BOOKING', `You already have this service booked at ${this.stamp(duplicate.startsAt).time} that day.`)
   }
 
-  private view(row: Row, now: Date) {
+  private view(row: Row, accountId: string, now: Date) {
     const start = this.stamp(row.startsAt)
     const { latitude, longitude, listedInPatientApp: _listed, status: _status, ...branch } = row.branch
     const { onlineBooking: _online, status: _therapistStatus, id: _therapistId, ...practitioner } = row.practitioner
@@ -366,6 +398,17 @@ export class PatientAppointmentsService {
       queueToken: row.queueToken,
       cancelReason: row.status === 'cancelled' ? row.closedReason : null,
       bookedInApp: row.bookedByAccountId !== null,
+      // Only the account that paid can open the payment itself.
+      payment: row.onlinePayment && row.onlinePayment.accountId === accountId
+        ? {
+            id: row.onlinePayment.id,
+            status: row.onlinePayment.status,
+            amount: Number(row.onlinePayment.amount),
+            refundedAmount: Number(row.onlinePayment.refundedAmount),
+            refundState: row.onlinePayment.refundState,
+            expiresAt: row.onlinePayment.expiresAt.toISOString(),
+          }
+        : null,
       canCancel: this.canChange(row, 'cancel', now),
       canReschedule: this.canChange(row, 'reschedule', now) && this.movableOnline(row),
     }

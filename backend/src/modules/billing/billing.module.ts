@@ -13,5 +13,6 @@ import { RefundsService } from './refunds.service'
 @Module({
   controllers: [BillingController],
   providers: [FinanceSupport, BalancesRepository, CatalogueService, ChargesService, InvoicesService, PaymentsService, RefundsService, ReconciliationService, LedgerService],
+  exports: [FinanceSupport, BalancesRepository, RefundsService],
 })
 export class BillingModule {}

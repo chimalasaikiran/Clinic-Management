@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core'
 import { NestExpressApplication } from '@nestjs/platform-express'
 import { Test } from '@nestjs/testing'
 import cookieParser from 'cookie-parser'
-import type { Request, Response } from 'express'
+import { json, type Request, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import pino from 'pino'
@@ -13,6 +13,9 @@ import { originCheck } from './common/middleware/origin-check.middleware'
 import { requestContext } from './common/middleware/request-context.middleware'
 import type { AppRequest } from './common/utils/request'
 import { Env } from './config/env'
+import { BRIDGE_PREFIX } from './modules/abdm/abdm.config'
+import { NHCX_PREFIX } from './modules/nhcx/nhcx.logic'
+import { DATA_PUSH_ROUTE } from './modules/abdm/hiu.service'
 import { sessionCookieName } from './modules/auth/session-cookie'
 
 export function createLogger(env: Env) {
@@ -26,6 +29,9 @@ export function createLogger(env: Env) {
     base: { service: 'clinicos-backend' },
   })
 }
+
+const PUSH_SECRET = new RegExp(`(/${BRIDGE_PREFIX}/${DATA_PUSH_ROUTE}/)[^/?#]+`)
+export const maskPushSecret = (url: string | undefined) => url?.replace(PUSH_SECRET, '$1[redacted]')
 
 // Nest's Logger is called two ways in this code base: logger.warn('text') and, pino-style,
 // logger.warn({ err }, 'text'). Both end up as structured JSON lines with the Nest context attached.
@@ -52,7 +58,8 @@ export function configureHttp(app: NestExpressApplication, env: Env, logger: pin
       genReqId: (req) => (req as AppRequest).traceId,
       customLogLevel: (_req, res, error) => (error || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info'),
       serializers: {
-        req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+        // The ABDM data push address carries a one-off secret; it is masked like a credential.
+        req: (req) => ({ id: req.id, method: req.method, url: maskPushSecret(req.url) }),
         res: (res) => ({ statusCode: res.statusCode }),
       },
     }),
@@ -80,6 +87,11 @@ export function configureHttp(app: NestExpressApplication, env: Env, logger: pin
     }),
   )
   app.use(cookieParser())
+  // Records pushed by other facilities (ABDM M3) arrive as pages of up to 50 encrypted FHIR documents, so that one
+  // route takes larger bodies. Parsed here, the general parser below leaves it alone.
+  app.use(`/${BRIDGE_PREFIX}/${DATA_PUSH_ROUTE}/`, json({ limit: '20mb' }))
+  // NHCX messages are encrypted FHIR bundles; an insurer's answer may carry documents.
+  app.use(`/${NHCX_PREFIX}/`, json({ limit: '10mb' }))
   // rawBody (set when the app is created) keeps the exact bytes, so webhook signatures can be checked.
   app.useBodyParser('json', { limit: '100kb' })
   // Post images are uploaded as the raw request body (POST /v1/media). Slightly over 5 MB so the service, not the

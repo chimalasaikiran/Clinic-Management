@@ -48,7 +48,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     scope: 'branch',
     system: false,
     description: 'Sees their patients, records encounters, prescriptions and orders.',
-    permissions: ['dashboard.view', 'bookings.view', 'bookings.notes', 'patients.view', 'clinical.read', 'clinical.write', 'pharmacy.view', 'insurance.view'],
+    permissions: ['dashboard.view', 'bookings.view', 'bookings.notes', 'patients.view', 'clinical.read', 'clinical.write', 'clinical.abdm_records', 'pharmacy.view', 'insurance.view'],
   },
   {
     name: 'Nurse',

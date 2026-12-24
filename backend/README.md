@@ -379,6 +379,36 @@ npm run dev                # http://localhost:5173
 With no email delivery configured, emails (including verification and reset codes) are printed in the backend
 terminal.
 
+### Demo accounts
+
+For testing each role, `npm run demo:seed` (after `npm run build`) creates a separate **ClinicOS Demo Clinic** with
+one account per default role:
+
+| Role | Email | Password | Opens at |
+| --- | --- | --- | --- |
+| Super Admin (owner) | `owner@demo.clinicos.example` | `owner1234` | `/dashboard/owner` |
+| Branch Manager | `branch.manager@demo.clinicos.example` | `manager1234` | `/dashboard/branch-manager` |
+| Front Desk & Reception | `reception@demo.clinicos.example` | `reception1234` | `/dashboard/reception` |
+| Clinician (with a practitioner profile, Mon–Sat 09:00–17:00) | `doctor@demo.clinicos.example` | `doctor1234` | `/dashboard/doctor` |
+| Nurse | `nurse@demo.clinicos.example` | `nurse1234` | `/dashboard/nurse` |
+| Pharmacist | `pharmacist@demo.clinicos.example` | `pharmacist1234` | `/dashboard/pharmacist` |
+| Accountant / Billing | `accounts@demo.clinicos.example` | `accounts1234` | `/dashboard/accounts` |
+| HR & Compliance Officer | `hr@demo.clinicos.example` | `hr1234` | `/dashboard/hr` |
+| Growth & Marketing | `growth@demo.clinicos.example` | `growth1234` | `/growth` |
+
+The list and passwords live in `src/modules/demo/demo-accounts.ts`. In the admin panel `/dashboard` opens the
+address of the signed-in person's role (custom roles use their name, e.g. `/dashboard/lab-technician`); the address
+only names the page, and what it shows still follows the role's permissions. Growth & Marketing has no dashboard
+permission, so it opens the Growth workspace.
+
+They are ordinary accounts in the database DATABASE_URL points at (shell variables override `backend.env`), see
+only the demo clinic, and cannot change their password. `.example` addresses receive no mail, so nobody can take
+one over by password reset. Run the seed again to undo what testers changed: it restores the password, each
+account's role, the default roles' permissions and the doctor's hours, and touches nothing outside the demo clinic.
+With `DEMO_ACCOUNTS=true` the sign-in page lists the accounts and passwords (`GET /v1/auth/demo-accounts`). The
+passwords are public either way, so seed and turn this on only for a test or demo deployment, never where real
+clinics sign in.
+
 ### Email delivery
 
 The backend generates and checks every code; the mail provider only delivers the message. It picks the first
@@ -480,6 +510,8 @@ runs as one always-on web service, not a serverless function.
 | `EMAILJS_*` (all four) or `SMTP_URL` + `MAIL_FROM` | as in `backend.env` |
 | `PUBLIC_API_URL` | `https://api.<your-domain>`, the address Meta and MSG91 call and the base of signed image links |
 | `MESSAGING_WORKER` | `true` |
+| `RAZORPAY_LIVE_MODE` | `false` until every test-mode check has passed, then `true` to accept live Razorpay keys |
+| `RAZORPAY_WORKER` | `true` |
 | `CLINIC_TIMEZONE` | `Asia/Kolkata` |
 
 Never commit these values; Render stores them as secrets. Keep `TEST_DATABASE_URL` and `TEST_DIRECT_URL` out of
@@ -528,6 +560,7 @@ version keeps serving. Never run `migrate dev` or `migrate reset` against the ma
 | `DIRECT_URL` | for migrations | | Neon **direct** connection string (Prisma CLI) |
 | `DATABASE_POOL_MAX` | | `10` | connections per API process |
 | `DATABASE_TX_TIMEOUT_MS` | | `10000` | longest a transaction may run; raise it (for example to `30000`) when the database region is far from the API |
+| `DEMO_ACCOUNTS` | | `false` | `true` lists the demo accounts and passwords on the sign-in page; test or demo deployments only |
 | `SHADOW_DATABASE_URL` | | | only if `migrate dev` cannot create its shadow database |
 | `TEST_DATABASE_URL`, `TEST_DIRECT_URL` | for integration tests | | a separate Neon branch |
 | `CORS_ORIGINS` | yes | | admin panel origin(s), comma-separated, no trailing slash |
@@ -545,8 +578,17 @@ version keeps serving. Never run `migrate dev` or `migrate reset` against the ma
 | `CLINIC_TIMEZONE` | | `Asia/Kolkata` | IANA zone used for appointment dates, slots and daily queue tokens |
 | `MESSAGING_SECRET_KEY` | to connect channels | | 32 random bytes, base64: encrypts each organisation's WhatsApp, SMS and email credentials. Changing it makes saved credentials unreadable |
 | `MESSAGING_WORKER` | | `true` | Send queued messages, start due broadcasts, run workflows, publish approved posts and replies, and fetch Google reviews from this process |
+| `RAZORPAY_LIVE_MODE` | | `false` | Whether live Razorpay keys (`rzp_live_`) are accepted. Test keys always are |
+| `RAZORPAY_WORKER` | | `true` | Check unfinished payments and refunds with Razorpay and free unpaid slots from this process |
 | `PUBLIC_API_URL` | for webhooks and post images | | Public https address of this API, shown as the webhook URL and used for the signed image links Meta fetches (a tunnel in development) |
 | `REALTIME_DATABASE_URL` | | | Neon **direct** connection string, so live updates (inbox, bookings, notifications) reach every API instance |
+| `ABDM_CLIENT_ID`, `ABDM_CLIENT_SECRET` | for ABDM | | the platform's ABDM integrator credentials (one set for every clinic); both or neither. Without them ABDM stays off |
+| `ABDM_SECRET_KEY` | with the ABDM credentials | | 32 random bytes, base64: encrypts ABDM message bodies while they are kept |
+| `ABDM_ENVIRONMENT` | | `sandbox` | `sandbox` or `production` (production only after ABDM grants it) |
+| `ABDM_GATEWAY_URL`, `ABDM_CM_ID` | production | sandbox values | gateway base URL and consent-manager suffix; must be set explicitly for production |
+| `ABDM_ABHA_URL`, `ABDM_PHR_URL` | production | sandbox values | ABHA service base URL (ABHA creation and verification) and PHR host (Scan & Share counter QR codes); no production default |
+| `ABDM_RETENTION_DAYS` | | `7` | days before stored ABDM message bodies are cleared (1–90) |
+| `ABDM_WORKER` | | `true` | send queued ABDM calls and process ABDM messages from this process. ABDM's callback address is `PUBLIC_API_URL` + `/abdm` |
 
 The backend refuses to start with a missing, placeholder or unsafe value and names the variable.
 In production it also requires HTTPS for `APP_URL` and `CORS_ORIGINS`, `COOKIE_SECURE=true`, and EmailJS or SMTP.
@@ -578,7 +620,8 @@ Base path `/v1`. JSON in, JSON out.
 | `DELETE /sessions/:id` | signed in | | `204`, ends one of your sessions |
 | `POST /password-reset/request` | public | `email` | `202` (always) |
 | `POST /password-reset/confirm` | public | `email, code, password` | `200`, ends all sessions |
-| `POST /password/change` | signed in | `currentPassword, newPassword` | `200`, keeps this session, ends the others |
+| `POST /password/change` | signed in | `currentPassword, newPassword` | `200`, keeps this session, ends the others; `403 DEMO_ACCOUNT` for demo accounts |
+| `GET /demo-accounts` | public | | `200 [{ email, fullName, role, password, summary }]` when `DEMO_ACCOUNTS=true`, else `404` |
 
 Session body: `{ user: { id, email, fullName, emailVerified }, memberships: [{ membershipId, organisation: { id, name, status }, roles: [{ id, name, scope, isSystem }], permissions: [string], branchScope: 'all' | [branchId] }] }`.
 
@@ -766,6 +809,42 @@ and 1 MB. Lines already imported from the same source are skipped. Each new line
 transaction reference (in the reference or the narration) and amount → matched; same reference, different amount →
 "Amount mismatch" exception; already matched elsewhere → "Duplicate source line"; no reference but exactly one
 unmatched non-cash payment of that amount on that day → a suggestion to confirm; otherwise "Missing ClinicOS record".
+
+### Online payments (`/v1/online-payments`, `/v1/payment-gateway`, `/v1/patient/payments`, `/v1/webhooks/razorpay`)
+
+Patients pay for a visit through Razorpay while booking in the app. Each organisation connects its own Razorpay
+account; its key secret and webhook secret are encrypted with `MESSAGING_SECRET_KEY` and never returned, and no secret
+is ever sent to an app. Money taken at the clinic stays in the billing ledger and is never counted here.
+
+| Endpoint | Permission | Does |
+| --- | --- | --- |
+| `GET`, `PUT`, `DELETE /v1/payment-gateway` | `settings.organisation` | Reads, saves (and checks with Razorpay) or disconnects the account. A blank secret keeps the saved one; shows the webhook address and when a signed webhook last arrived. Live keys are `422 LIVE_MODE_OFF` until `RAZORPAY_LIVE_MODE=true` |
+| `GET /v1/online-payments`, `/summary`, `/export`, `/:id` | `accounting.payments` | Transactions with search (patient, MRN, transaction, order, payment or booking ID), filters (`from`, `to`, `branchId`, `method`, `status`, `refund`, `mode`) and sorting by date or amount; totals by branch and method; up to 5,000 rows to export; one transaction with its refunds and history. Shows the connected keys' mode unless `mode` says otherwise, so test payments never add to live totals |
+| `POST /v1/online-payments/:id/sync` | `accounting.payments` | Asks Razorpay about the payment and its refunds now |
+| `POST /v1/online-payments/:id/refunds` | `accounting.payments` and `accounting.settlements` | Full or partial refund through Razorpay. `alreadyRefunded` is what the person saw; a different figure is `409 REFUNDS_CHANGED`, so a double click cannot refund twice |
+| `POST /v1/patient/appointments` with `payment: "online"` | patient | Holds the time for 15 minutes and creates the Razorpay order from the clinic's price plus GST. Without `payment` the visit is booked at once, to be paid at the clinic |
+| `GET /v1/patient/payments`, `GET /:id` | patient | The account's payments; one payment with its receipt and, while it can still be paid, what checkout needs |
+| `POST /v1/patient/payments/:id/verify`, `/sync`, `/cancel` | patient | Checks checkout's signature against the stored order and reads the payment from Razorpay; asks Razorpay what happened when checkout gave no result; gives up and frees the slot |
+| `POST /v1/webhooks/razorpay/:token` | none (Razorpay) | Checked against `X-Razorpay-Signature`; each `x-razorpay-event-id` is applied once |
+
+A visit is confirmed only when Razorpay reports the payment captured, for this order and at least its amount. The app's
+callback, the webhooks and a worker (every 30 seconds, `RAZORPAY_WORKER`) all lead to the same step under a lock on the
+transaction, so whichever arrives first records it and the rest change nothing. The worker also frees slots nobody
+paid for (up to 12 minutes later if the bank is still deciding), and keeps looking for late payments for a day. Money
+that arrives after the slot was released gives the visit back if the time is still free; otherwise the transaction is
+marked for review, and staff rebook or refund. Nothing is refunded automatically, including when a paid visit is
+cancelled.
+
+A paid transaction adds a payment (channel `Gateway`) with a receipt number to the billing ledger, and each online
+refund is also a ledger refund. A refund counts only once Razorpay reports it processed. It is stored before it is sent
+and carries an idempotency key, so a lost answer never causes a second one. Refunds made in the Razorpay dashboard are
+recorded when their webhook arrives.
+
+**Setting it up.** In the Razorpay dashboard (test mode first): create API keys; add a webhook with the address shown in
+Online Transactions › Payment gateway, a secret of at least 16 characters, and the events `payment.authorized`, `payment.captured`,
+`payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`; then enter the key ID, key
+secret and webhook secret in the admin panel and turn online payment on. Test-mode payments are written to the ledger
+too, marked `TEST MODE`, so test with a separate organisation rather than a clinic's real books.
 
 ### Inventory & pharmacy (`/v1/inventory`, `/v1/pharmacy`)
 
